@@ -2429,7 +2429,10 @@ pub(crate) fn max_json_bytes() -> u64 {
     if let Some(limits) = crate::test_support::limits() {
         return limits.element_bytes;
     }
-    if cfg!(test) {
+    // //// Neoffice — the benchmark, built with MAILCRAFT_BENCH=1, opens its mailbox with the machine's budget, as
+    // //// for MAX_INDEX: it is a test of this crate, and at 256 MB its 2 GB mailbox was refused at its opening ("it
+    // //// holds more than this computer has the memory to open"), every weekly Bench red since 17.11.2026
+    if cfg!(test) && option_env!("MAILCRAFT_BENCH").is_none() {
         return TEST_ELEMENTS;
     }
     elements_for(physical_memory())

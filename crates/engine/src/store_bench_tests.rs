@@ -8,8 +8,9 @@
 //! ```text
 //! MAILCRAFT_BENCH=1 cargo test --release -p mailcraft-engine open_bench -- --ignored --nocapture
 //! ```
-// //// Neoffice — MAILCRAFT_BENCH=1 at build time lifts the test build's 64 MB cap on a mailbox file
-// //// (store::MAX_INDEX), which the benchmark's mailbox exceeds
+// //// Neoffice — MAILCRAFT_BENCH=1 at build time lifts two caps of a test build, never of the app: the 64 MB of a
+// //// mailbox file (store::MAX_INDEX), which the benchmark's mailbox exceeds, and the 256 MB of parsed values
+// //// (store::max_json_bytes), which its opening exceeds
 //!
 //! The mailbox is made once (about 2 GB, under `MAILCRAFT_BENCH_DIR`, else the system's
 //! temporary folder) and kept for the next run. `MAILCRAFT_BENCH_WARN_MS` names a time past which

@@ -35,8 +35,9 @@ jobs:
         with:
           toolchain: 1.98.1
       - name: Run the benchmark
-        # //// Neoffice — the benchmark is built with the real cap on a mailbox file, not the 64 MB of a test build
-        # //// (store::MAX_INDEX): its mailbox was refused at its first save, every week since 03.11.2026
+        # //// Neoffice — the benchmark is built with the app's caps, not a test build's: the 64 MB of a mailbox file
+        # //// (store::MAX_INDEX), its mailbox refused at its first save every week since 03.11.2026, and the 256 MB
+        # //// of parsed values (store::max_json_bytes), its mailbox refused at its opening every week since 17.11.2026
         env:
           MAILCRAFT_BENCH: '1'
         run: |
