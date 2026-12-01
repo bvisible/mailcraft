@@ -126,7 +126,8 @@ pub(crate) fn ribbon(app: &MailApp, tab: &mut Tab) {
     }
     for group in &mut tab.groups {
         group.items.retain(|item| {
-            item.command.as_ref().is_none_or(|(id, _)| !LATER.contains(id) && *id != SHADED)
+            // //// Neoffice — (and upstream's v0.16.0 commands it doesn't offer, `V016_NOT_HERE`: Move to Contacts Folder.)
+            item.command.as_ref().is_none_or(|(id, _)| !LATER.contains(id) && *id != SHADED && !V016_NOT_HERE.contains(id))
                 && item.menu != Some(Menu::ComposeFollowUp)
                 && (item.menu != Some(Menu::Spelling) || app.services.spelling.is_some())
         });

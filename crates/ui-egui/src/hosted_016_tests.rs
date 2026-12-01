@@ -149,5 +149,10 @@ fn options_about_and_the_folder_pane_offer_none_of_them_in_a_hosting_pages_tab()
         let about = drawn(&h);
         assert!(!about.iter().any(|text| text == "Made by UCS Labs"), "{about:?}");
         run(&mut h, "ui.backstage", json!({"value": false}));
+        // People's ribbon: no Move to Contacts Folder there.
+        run(&mut h, "view.people", json!({}));
+        let tab = crate::ribbon::describe_tab(h.state(), "Home");
+        let moves = tab.items().any(|item| item.command.as_ref().is_some_and(|(id, _)| *id == "people.moveToFolder"));
+        assert_eq!(moves, !hosted, "Move to Contacts Folder (hosted: {hosted})");
     }
 }
