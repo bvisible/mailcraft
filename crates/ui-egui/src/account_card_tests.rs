@@ -21,6 +21,9 @@ fn drawn(shapes: &[Shape], text: &str, out: &mut Vec<(Rect, usize)>) {
 
 #[test]
 fn an_account_cards_buttons_fit_their_labels() {
+    // //// Neoffice — this test turns the window to Georgian and never back: without upstream's lock on the language, a test running
+    // beside it reads Georgian, as the scope button's cap did in a harness without a Georgian font and panicked (CI, 2026-12-01).
+    let _language = crate::i18n::RestoreLanguage::hold();
     let mut w = testing::window("view.mail");
     w.state_mut().execute("ui.language", json!({"language": "ka"})).unwrap();
     w.state_mut().execute("ui.backstage", json!({"value": true, "page": "info"})).unwrap();

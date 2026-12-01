@@ -21,6 +21,9 @@ fn arrow_text(shapes: &[Shape], out: &mut Vec<Rect>) {
 
 #[test]
 fn a_long_scope_name_stays_in_its_button_beside_the_edit_area() {
+    // //// Neoffice — this test turns the window to Georgian and never back: without upstream's lock on the language, a test running
+    // beside it (the scope button's cap) laid out Georgian in a harness without a Georgian font and panicked (CI, 2026-12-01).
+    let _language = crate::i18n::RestoreLanguage::hold();
     let mut w = testing::window("view.mail");
     // Georgian's "Current Folder" is the longest of the four, and wider than the old 104 points.
     w.state_mut().execute("ui.language", json!({"language": "ka"})).unwrap();
