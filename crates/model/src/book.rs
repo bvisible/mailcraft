@@ -15,7 +15,7 @@
 //! by its rights, and a model that takes this one's place is a change of these two files and those two fields.
 //!
 //! **Written back.** A contact made, changed or deleted here in a book whose contacts the account may change is noted
-//! for its server ([`ContactChange`], in [`crate::Mailbox::contact_changes`]), as an event is: the change is made here
+//! for its server ([`ContactChange`], in [`crate::Mailbox::book_changes`]), as an event is: the change is made here
 //! at once, a host tells the server ([`ContactsUpload`]) and brings back what it made of each ([`ContactsUploaded`]),
 //! and the note stays until the server took the change or refused it for good. What is sent of a contact is the part
 //! of it a server's card holds ([`ContactFields`]): its name, its company, its job title, its e-mail addresses and its
@@ -37,7 +37,7 @@ use crate::{Account, Contact, Id, Labeled, MAX_NAME, Mailbox, Origin};
 pub const MAX_REMOTE_BOOKS: usize = 50;
 /// Most address books a mailbox keeps, every account together.
 pub const MAX_BOOKS: usize = 200;
-/// Most changes to contacts that may wait for servers at once ([`crate::Mailbox::contact_changes`]), and most that one
+/// Most changes to contacts that may wait for servers at once ([`crate::Mailbox::book_changes`]), and most that one
 /// [`ContactsUpload`] carries: the rest go with the next.
 pub const MAX_CONTACT_CHANGES: usize = 5_000;
 pub const MAX_CONTACT_OPS: usize = 50;
@@ -529,14 +529,11 @@ pub(crate) fn repair(mailbox: &mut Mailbox, sane: &dyn Fn(&Id) -> bool) -> Vec<S
         fixed.push(format!("{cleared} contact(s) taken out of an address book of another account, or of none"));
     }
     // What waits to be told to a server is for an account here, and no more of it than is ever noted.
-    let waiting = mailbox.contact_changes.len();
-    mailbox.contact_changes.retain(|change| accounts.contains(&change.account));
-    mailbox.contact_changes.truncate(MAX_CONTACT_CHANGES);
-    if mailbox.contact_changes.len() < waiting {
-        fixed.push(format!(
-            "{} change(s) of contacts waiting for a server that no account here keeps dropped",
-            waiting - mailbox.contact_changes.len()
-        ));
+    let waiting = mailbox.book_changes.len();
+    mailbox.book_changes.retain(|change| accounts.contains(&change.account));
+    mailbox.book_changes.truncate(MAX_CONTACT_CHANGES);
+    if mailbox.book_changes.len() < waiting {
+        fixed.push(format!("{} change(s) of contacts waiting for a server that no account here keeps dropped", waiting - mailbox.book_changes.len()));
     }
     fixed
 }
@@ -699,7 +696,7 @@ mod tests {
             origin: Origin { account, id: "c-grace".into(), ..Default::default() },
             ..Default::default()
         };
-        mailbox.contact_changes.push(ContactChange {
+        mailbox.book_changes.push(ContactChange {
             account,
             kind: ContactChangeKind::Update,
             contact: 7,
@@ -718,7 +715,7 @@ mod tests {
         let mut value: serde_json::Value = serde_json::from_str(&json).unwrap();
         value["contactChanges"] = json!([7, {"kind": "explode"}, {"account": account, "kind": "delete", "remote": "c-x"}]);
         let lenient: Mailbox = serde_json::from_value(value).unwrap();
-        assert_eq!(lenient.contact_changes.iter().map(|c| c.kind).collect::<Vec<_>>(), [ContactChangeKind::Delete]);
+        assert_eq!(lenient.book_changes.iter().map(|c| c.kind).collect::<Vec<_>>(), [ContactChangeKind::Delete]);
         // What a host is handed and brings back, from outside: names of many lines, an address that is none, ids that
         // can't be ids, words of a thousand lines.
         let mut op = ContactOp {

@@ -31,7 +31,7 @@ jobs:
       - name: Find the common ancestor with upstream
         run: |
           set -euo pipefail
-          git remote add upstream "https://github.com/UCS-Care-Group/mailcraft.git"
+          git remote add upstream "https://github.com/UCSLabs/mailcraft.git"
           git fetch --no-tags upstream main
           echo "BASE=$(git merge-base HEAD upstream/main)" >> "$GITHUB_ENV"
       - name: Fetch the marker checker (pinned)

@@ -60,6 +60,11 @@ mod gpu_probe;
 // //// Neoffice — upstream's JMAP host (`jmap.rs`, `jmap_rules.rs` and its `fetch.rs`) reads mail only; this fork's
 // //// Neoffice — (jmap_services.rs, host.rs, fetch.rs above) also sends, tells the server of changes and keeps
 // //// Neoffice — calendars, contacts and notes, so it is the one built.
+// //// Neoffice — upstream's keeper of the mailbox kept in the browser (GHSA-v5j8), for a tab that is no hosting page's:
+// a hosting page's mailboxes are its server's, and its copy (hosted/cache.rs) is never read as that mailbox.
+mod keep;
+#[cfg(test)]
+mod keep_tests;
 mod page;
 #[cfg(test)]
 mod page_tests;

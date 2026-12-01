@@ -3,9 +3,9 @@
 // //// Neoffice — added file (no upstream equivalent)
 //! What is made, changed and deleted here of the contacts of a server's address books goes to that server, as what is
 //! done to its events does ([`super::super::remote`]): the change is made here at once and noted
-//! ([`ContactChange`], in [`Mailbox::contact_changes`]: [`note_contact_created`], [`note_contact_changed`],
-//! [`note_contact_deleted`]); `sync.contactChanges` ([`contact_upload`]) says what the server is to be told, a host
-//! carries it out, and `sync.applyContactChanges` ([`apply_contact_outcomes`]) takes in what the server said.
+//! ([`ContactChange`], in [`Mailbox::book_changes`]: [`note_contact_created`], [`note_contact_changed`],
+//! [`note_contact_deleted`]); `sync.bookChanges` ([`contact_upload`]) says what the server is to be told, a host
+//! carries it out, and `sync.applyBookChanges` ([`apply_contact_outcomes`]) takes in what the server said.
 //!
 //! - **What goes** is what a server's card holds of a contact ([`ContactFields`]): a new contact whole, a changed one
 //!   as what differs from what the server has (the note's `base`), with what the parts it names were then (so that a
@@ -130,7 +130,7 @@ fn called_first(contact: Option<&Contact>) -> String {
 /// Whether one more change to a contact may be noted: a mailbox that can't reach its server for a long time doesn't
 /// pile them up without end.
 fn room(mailbox: &Mailbox) -> Result<(), CmdError> {
-    if mailbox.contact_changes.len() >= MAX_CONTACT_CHANGES { Err(fail(NO_ROOM)) } else { Ok(()) }
+    if mailbox.book_changes.len() >= MAX_CONTACT_CHANGES { Err(fail(NO_ROOM)) } else { Ok(()) }
 }
 
 /// The contact `id` was made in an address book of a server (it names the book, and its account): the server is to be
@@ -153,8 +153,8 @@ pub(crate) fn note_contact_created(s: &mut Session, id: Id) -> Result<(), CmdErr
     if contact.uid.is_empty() {
         contact.uid.clone_from(&token);
     }
-    mailbox.contact_changes.retain(|change| !(change.kind == ContactChangeKind::Create && change.contact == id));
-    mailbox.contact_changes.push(ContactChange { account, kind: ContactChangeKind::Create, contact: id, token, ..Default::default() });
+    mailbox.book_changes.retain(|change| !(change.kind == ContactChangeKind::Create && change.contact == id));
+    mailbox.book_changes.push(ContactChange { account, kind: ContactChangeKind::Create, contact: id, token, ..Default::default() });
     Ok(())
 }
 
@@ -171,7 +171,7 @@ pub(crate) fn note_contact_changed(mailbox: &mut Mailbox, before: &Contact) -> R
     // One the server doesn't have yet is sent as it is when it goes.
     if now.origin.id.is_empty() {
         let making = |change: &&mut ContactChange| change.kind == ContactChangeKind::Create && change.account == account && change.contact == now.id;
-        if let Some(change) = mailbox.contact_changes.iter_mut().find(making) {
+        if let Some(change) = mailbox.book_changes.iter_mut().find(making) {
             (change.retry_at, change.stuck) = (0, 0);
         }
         return Ok(());
@@ -180,20 +180,20 @@ pub(crate) fn note_contact_changed(mailbox: &mut Mailbox, before: &Contact) -> R
     let waiting = |change: &ContactChange| {
         change.kind == ContactChangeKind::Update && change.account == account && change.remote == now.origin.id && change.contact == now.id
     };
-    match mailbox.contact_changes.iter().position(waiting) {
+    match mailbox.book_changes.iter().position(waiting) {
         Some(at) => {
             let back =
-                mailbox.contact_changes.get(at).and_then(|change| change.base.as_deref()).is_some_and(|base| changed_fields(base, &now).is_empty());
+                mailbox.book_changes.get(at).and_then(|change| change.base.as_deref()).is_some_and(|base| changed_fields(base, &now).is_empty());
             if back {
-                mailbox.contact_changes.remove(at);
-            } else if let Some(change) = mailbox.contact_changes.get_mut(at) {
+                mailbox.book_changes.remove(at);
+            } else if let Some(change) = mailbox.book_changes.get_mut(at) {
                 (change.retry_at, change.stuck) = (0, 0);
             }
         }
         None if changed_fields(before, &now).is_empty() => {}
         None => {
             room(mailbox)?;
-            mailbox.contact_changes.push(ContactChange {
+            mailbox.book_changes.push(ContactChange {
                 account,
                 kind: ContactChangeKind::Update,
                 contact: now.id,
@@ -215,13 +215,13 @@ pub(crate) fn note_contact_deleted(mailbox: &mut Mailbox, before: &Contact) -> R
     }
     let account = before.origin.account;
     if before.origin.id.is_empty() {
-        mailbox.contact_changes.retain(|change| !(change.account == account && change.contact == before.id && change.remote.is_empty()));
+        mailbox.book_changes.retain(|change| !(change.account == account && change.contact == before.id && change.remote.is_empty()));
         return Ok(());
     }
     let remote = before.origin.id.clone();
     let twin = mailbox.contacts.values().any(|c| c.id != before.id && c.origin.account == account && c.origin.id == remote);
     if twin {
-        mailbox.contact_changes.retain(|change| !(change.account == account && change.contact == before.id));
+        mailbox.book_changes.retain(|change| !(change.account == account && change.contact == before.id));
         log::debug!("contacts: a contact whose card another here has was deleted here only");
         return Ok(());
     }
@@ -229,16 +229,16 @@ pub(crate) fn note_contact_deleted(mailbox: &mut Mailbox, before: &Contact) -> R
     let waiting = |change: &ContactChange| {
         change.kind == ContactChangeKind::Update && change.account == account && change.remote == remote && change.contact == before.id
     };
-    let base = match mailbox.contact_changes.iter().position(waiting) {
-        Some(at) => mailbox.contact_changes.remove(at).base,
+    let base = match mailbox.book_changes.iter().position(waiting) {
+        Some(at) => mailbox.book_changes.remove(at).base,
         None => {
             room(mailbox)?;
             None
         }
     };
     let base = base.unwrap_or_else(|| Box::new(before.clone()));
-    mailbox.contact_changes.retain(|change| !(change.account == account && change.remote == remote));
-    mailbox.contact_changes.push(ContactChange {
+    mailbox.book_changes.retain(|change| !(change.account == account && change.remote == remote));
+    mailbox.book_changes.push(ContactChange {
         account,
         kind: ContactChangeKind::Delete,
         contact: before.id,
@@ -331,7 +331,7 @@ const MAX_HOLDS: u32 = 3;
 /// again yet: when each is due, how many times in a row it failed, and what it was sent with.
 fn holders(mailbox: &Mailbox, account: Id, now: Timestamp) -> Vec<(Timestamp, u32, &Contact)> {
     mailbox
-        .contact_changes
+        .book_changes
         .iter()
         .filter(|change| change.account == account && change.kind == ContactChangeKind::Create && change.retry_at > now)
         .filter_map(|change| change.base.as_deref().map(|sent| (change.retry_at, change.failures, sent)))
@@ -380,12 +380,12 @@ fn may_be(sent: &Contact, deleted: Option<&Contact>) -> bool {
 /// due ([`EventsWaiting`], as for its events).
 pub fn contacts_waiting(s: &Session, account: Id) -> EventsWaiting {
     let mut waiting = EventsWaiting::default();
-    if !s.mailbox.contact_changes.iter().any(|change| change.account == account) {
+    if !s.mailbox.book_changes.iter().any(|change| change.account == account) {
         return waiting;
     }
     let (now, here) = (s.now(), contacts_here(&s.mailbox));
     let holders = holders(&s.mailbox, account, now);
-    for change in s.mailbox.contact_changes.iter().filter(|change| change.account == account && unfit(&s.mailbox, change, &here).is_none()) {
+    for change in s.mailbox.book_changes.iter().filter(|change| change.account == account && unfit(&s.mailbox, change, &here).is_none()) {
         waiting.total += 1;
         let at = due_at(change, &holders);
         if at <= now {
@@ -408,7 +408,7 @@ pub fn contact_upload(s: &Session, account: Id) -> Result<ContactsUpload, CmdErr
     let holders = holders(mailbox, account, now);
     let due = |change: &&ContactChange| change.account == account && due_at(change, &holders) <= now;
     let mut ops = Vec::new();
-    for change in mailbox.contact_changes.iter().filter(due) {
+    for change in mailbox.book_changes.iter().filter(due) {
         if ops.len() >= MAX_CONTACT_OPS {
             break;
         }
@@ -463,7 +463,7 @@ pub fn note_sending(s: &mut Session, upload: &ContactsUpload) {
         let making = |change: &&mut ContactChange| {
             change.kind == ContactChangeKind::Create && change.account == upload.account && change.token == op.token && change.base.is_none()
         };
-        if let Some(change) = s.mailbox.contact_changes.iter_mut().find(making) {
+        if let Some(change) = s.mailbox.book_changes.iter_mut().find(making) {
             change.base = Some(Box::new(sent));
             noted = true;
         }
@@ -487,7 +487,7 @@ pub fn note_unsent(s: &mut Session, upload: &ContactsUpload, uploaded: Option<&C
         let making = |change: &&mut ContactChange| {
             change.kind == ContactChangeKind::Create && change.account == upload.account && change.token == op.token && change.base.is_some()
         };
-        if let Some(change) = s.mailbox.contact_changes.iter_mut().find(making) {
+        if let Some(change) = s.mailbox.book_changes.iter_mut().find(making) {
             change.base = None;
             undone = true;
         }
@@ -502,7 +502,7 @@ pub fn note_unsent(s: &mut Session, upload: &ContactsUpload, uploaded: Option<&C
 /// What the mailbox has of each server's contacts, by account and by what the server calls them: for [`unfit`]. Nothing
 /// is listed when no deletion waits (nothing would ask).
 fn contacts_here(mailbox: &Mailbox) -> HashSet<(Id, &str)> {
-    if !mailbox.contact_changes.iter().any(|change| change.kind == ContactChangeKind::Delete) {
+    if !mailbox.book_changes.iter().any(|change| change.kind == ContactChangeKind::Delete) {
         return HashSet::new();
     }
     mailbox.contacts.values().filter(|c| !c.origin.id.is_empty()).map(|c| (c.origin.account, c.origin.id.as_str())).collect()
@@ -569,7 +569,7 @@ fn says_nothing(mailbox: &Mailbox, change: &ContactChange) -> bool {
 /// contact; none without a word ([`give_up`]). `keeps_local`: whether a contact that can't be on its server stays
 /// here, as one of the mailbox's own.
 fn tidy_contact_changes(mailbox: &mut Mailbox, keeps_local: bool) -> Vec<ContactDropped> {
-    if mailbox.contact_changes.is_empty() {
+    if mailbox.book_changes.is_empty() {
         return Vec::new();
     }
     /// A new contact is known by its id here, a deletion by what the server calls it, a change by both (a copy of a
@@ -587,7 +587,7 @@ fn tidy_contact_changes(mailbox: &mut Mailbox, keeps_local: bool) -> Vec<Contact
     {
         let here = contacts_here(mailbox);
         let mut seen: HashSet<(Id, &str, Id)> = HashSet::new();
-        for change in &mailbox.contact_changes {
+        for change in &mailbox.book_changes {
             let why = unfit(mailbox, change, &here).or_else(|| (!seen.insert(about(change))).then_some(SAID_TWICE));
             match why {
                 Some(reason) => given_up.push((change.clone(), reason)),
@@ -597,13 +597,13 @@ fn tidy_contact_changes(mailbox: &mut Mailbox, keeps_local: bool) -> Vec<Contact
             }
         }
     }
-    if kept.len() == mailbox.contact_changes.len() {
+    if kept.len() == mailbox.book_changes.len() {
         return Vec::new();
     }
     if said_nothing > 0 {
         log::debug!("contacts: {said_nothing} waiting changes had nothing left to send");
     }
-    mailbox.contact_changes = kept;
+    mailbox.book_changes = kept;
     given_up.iter().take(MAX_OUTCOMES).map(|(change, reason)| give_up(mailbox, change, reason, keeps_local)).collect()
 }
 
@@ -678,10 +678,10 @@ fn give_up(mailbox: &mut Mailbox, change: &ContactChange, reason: &'static str, 
 /// Give up the waiting changes that can't be sent any more ([`tidy_contact_changes`]), outside of an answer or a
 /// download: before a host is told what to send. What was given up, for the host to tell the owner and to log.
 pub fn settle_contact_changes(s: &mut Session) -> Vec<ContactDropped> {
-    let before = s.mailbox.contact_changes.len();
+    let before = s.mailbox.book_changes.len();
     let keeps_local = s.keeps_local;
     let dropped = tidy_contact_changes(&mut s.mailbox, keeps_local);
-    if s.mailbox.contact_changes.len() != before || !dropped.is_empty() {
+    if s.mailbox.book_changes.len() != before || !dropped.is_empty() {
         s.mailbox_changed();
     }
     dropped
@@ -790,7 +790,7 @@ struct Taking<'a> {
 pub fn apply_contact_outcomes(s: &mut Session, uploaded: &ContactsUploaded) -> Result<ContactsApplied, CmdError> {
     let account = owner(&s.mailbox, uploaded.account, &uploaded.email)?.id;
     let (now, keeps_local, salt) = (s.now(), s.keeps_local, s.rev());
-    let (changes, contacts) = (s.mailbox.contact_changes.clone(), s.mailbox.contacts.clone());
+    let (changes, contacts) = (s.mailbox.book_changes.clone(), s.mailbox.contacts.clone());
     let mut taking = Taking {
         mailbox: &mut s.mailbox,
         account,
@@ -819,11 +819,11 @@ pub fn apply_contact_outcomes(s: &mut Session, uploaded: &ContactsUploaded) -> R
         applied.say(dropped.message.clone());
         applied.dropped.push(dropped);
     }
-    applied.waiting = s.mailbox.contact_changes.iter().filter(|change| change.account == account).count();
+    applied.waiting = s.mailbox.book_changes.iter().filter(|change| change.account == account).count();
     if told {
         s.forget_history();
     }
-    if told || s.mailbox.contact_changes != changes || s.mailbox.contacts != contacts {
+    if told || s.mailbox.book_changes != changes || s.mailbox.contacts != contacts {
         s.mailbox_changed();
     }
     Ok(applied)
@@ -839,17 +839,17 @@ impl Taking<'_> {
 
     /// The contact a note at `at` is about, while it is here; else the one the server calls `remote`.
     fn contact_of(&self, at: Option<usize>, remote: &str) -> Option<Id> {
-        let noted = at.and_then(|at| self.mailbox.contact_changes.get(at)).map(|change| change.contact);
+        let noted = at.and_then(|at| self.mailbox.book_changes.get(at)).map(|change| change.contact);
         noted.filter(|id| self.mailbox.contact(*id).is_some_and(|c| c.origin.id == remote)).or_else(|| self.by_remote(remote))
     }
 
     /// The server failed with the change at `at` too many times in a row ([`MAX_STUCK`]): it is given up, what it
     /// changed here put back where that can be told, and the owner told, once. The contact follows the server again.
     fn give_up_stuck(&mut self, at: usize, outcome: &ContactOutcome) {
-        if at >= self.mailbox.contact_changes.len() {
+        if at >= self.mailbox.book_changes.len() {
             return;
         }
-        let change = self.mailbox.contact_changes.remove(at);
+        let change = self.mailbox.book_changes.remove(at);
         self.applied.refused += 1;
         let why = because(&outcome.error);
         let message = match change.kind {
@@ -888,7 +888,7 @@ impl Taking<'_> {
     /// Note whether the server has no room for the change at `at` (`outcome`): whether that is new, for the owner to be
     /// told once while it lasts.
     fn first_full(&mut self, at: usize, outcome: &ContactOutcome) -> bool {
-        let Some(change) = self.mailbox.contact_changes.get_mut(at) else { return false };
+        let Some(change) = self.mailbox.book_changes.get_mut(at) else { return false };
         let first = outcome.full && !change.full;
         change.full = outcome.full;
         first
@@ -909,9 +909,9 @@ impl Taking<'_> {
         let noted = |change: &ContactChange| {
             change.kind == ContactChangeKind::Create && change.account == account && !op.token.is_empty() && change.token == op.token
         };
-        let at = self.mailbox.contact_changes.iter().position(noted);
+        let at = self.mailbox.book_changes.iter().position(noted);
         let contact =
-            at.and_then(|at| self.mailbox.contact_changes.get(at)).map(|change| change.contact).filter(|id| self.mailbox.contact(*id).is_some());
+            at.and_then(|at| self.mailbox.book_changes.get(at)).map(|change| change.contact).filter(|id| self.mailbox.contact(*id).is_some());
         match outcome.result {
             EventResult::Done if outcome.remote.is_empty() => {
                 // Made, but under what name wasn't said: it goes again (with its mark, which makes no second one, and
@@ -919,7 +919,7 @@ impl Taking<'_> {
                 // for ever: the contact is kept here, and what the server made comes with the next read.
                 let Some(at) = at else { return };
                 let sent = self.sent_as(contact, op);
-                let nameless = self.mailbox.contact_changes.get_mut(at).map(|change| {
+                let nameless = self.mailbox.book_changes.get_mut(at).map(|change| {
                     change.base = sent;
                     change.failures = change.failures.saturating_add(1);
                     (change.nameless, change.stuck) = (change.nameless.saturating_add(1), 0);
@@ -927,7 +927,7 @@ impl Taking<'_> {
                     change.nameless
                 });
                 if nameless.is_some_and(|n| n >= MAX_NAMELESS) {
-                    self.mailbox.contact_changes.remove(at);
+                    self.mailbox.book_changes.remove(at);
                     let name = called_first(contact.and_then(|id| self.mailbox.contact(id)));
                     let kept = contact.map(|id| keep_here(self.mailbox, id, self.keeps_local)).unwrap_or_default();
                     self.applied.say(format!(
@@ -943,8 +943,8 @@ impl Taking<'_> {
                     // Undone, or deleted again, while it was on its way: the server is to delete it.
                     let about = |change: &ContactChange| change.account == account && change.remote == outcome.remote;
                     let here = self.mailbox.contacts.values().any(|c| c.origin.account == account && c.origin.id == outcome.remote);
-                    if !self.mailbox.contact_changes.iter().any(about) && !here {
-                        self.mailbox.contact_changes.push(ContactChange {
+                    if !self.mailbox.book_changes.iter().any(about) && !here {
+                        self.mailbox.book_changes.push(ContactChange {
                             account,
                             kind: ContactChangeKind::Delete,
                             remote: outcome.remote.clone(),
@@ -959,9 +959,9 @@ impl Taking<'_> {
                 let mut sent = contact.clone();
                 put_fields(&mut sent, &op.fields);
                 let more = !changed_fields(&sent, contact).is_empty();
-                self.mailbox.contact_changes.remove(at);
+                self.mailbox.book_changes.remove(at);
                 if more {
-                    self.mailbox.contact_changes.push(ContactChange {
+                    self.mailbox.book_changes.push(ContactChange {
                         account,
                         kind: ContactChangeKind::Update,
                         contact: id,
@@ -982,7 +982,7 @@ impl Taking<'_> {
                 // A card made of it now has what was sent this time.)
                 let fresh = op.base.is_none() || outcome.none_before;
                 let first = self.first_full(at, outcome);
-                let held = self.mailbox.contact_changes.get_mut(at).map(|change| {
+                let held = self.mailbox.book_changes.get_mut(at).map(|change| {
                     match outcome.made {
                         CardMade::Perhaps if fresh || change.base.is_none() => change.base = sent,
                         CardMade::No => change.base = None,
@@ -1004,7 +1004,7 @@ impl Taking<'_> {
             }
             EventResult::Denied | EventResult::Refused | EventResult::Gone => {
                 let Some(at) = at else { return };
-                let held = match self.mailbox.contact_changes.get_mut(at) {
+                let held = match self.mailbox.book_changes.get_mut(at) {
                     Some(change) if outcome.result == EventResult::Denied => held_back(change, outcome, now),
                     _ => Held::Denied,
                 };
@@ -1013,7 +1013,7 @@ impl Taking<'_> {
                     self.applied.failed += 1;
                     return;
                 }
-                let change = self.mailbox.contact_changes.remove(at);
+                let change = self.mailbox.book_changes.remove(at);
                 self.applied.refused += 1;
                 // Sent again as a change of the card the server made of it the first time: it is that card, as the
                 // server has it (what it was sent with then), not one of this computer's alone.
@@ -1048,7 +1048,7 @@ impl Taking<'_> {
         let about = |change: &ContactChange| {
             change.account == account && change.remote == op.remote && change.kind != ContactChangeKind::Create && change.contact == op.contact
         };
-        let at = self.mailbox.contact_changes.iter().position(about);
+        let at = self.mailbox.book_changes.iter().position(about);
         let contact = self.contact_of(at, &op.remote);
         match outcome.result {
             EventResult::Done => {
@@ -1061,7 +1061,7 @@ impl Taking<'_> {
                     // put back, should a deletion be refused, is this).
                     Some(at) => {
                         let mut settled = false;
-                        if let Some(change) = self.mailbox.contact_changes.get_mut(at) {
+                        if let Some(change) = self.mailbox.book_changes.get_mut(at) {
                             if let Some(base) = change.base.as_deref_mut() {
                                 put_fields(base, &op.fields);
                             }
@@ -1077,7 +1077,7 @@ impl Taking<'_> {
                                 };
                         }
                         if settled {
-                            self.mailbox.contact_changes.remove(at);
+                            self.mailbox.book_changes.remove(at);
                         }
                     }
                     // Undone while it was on its way: the server has the change and the mailbox doesn't, so what the
@@ -1086,8 +1086,8 @@ impl Taking<'_> {
                         let Some(contact) = here else { return };
                         let mut sent = contact.clone();
                         put_fields(&mut sent, &op.fields);
-                        if !changed_fields(&sent, &contact).is_empty() && self.mailbox.contact_changes.len() < MAX_CONTACT_CHANGES {
-                            self.mailbox.contact_changes.push(ContactChange {
+                        if !changed_fields(&sent, &contact).is_empty() && self.mailbox.book_changes.len() < MAX_CONTACT_CHANGES {
+                            self.mailbox.book_changes.push(ContactChange {
                                 account,
                                 kind: ContactChangeKind::Update,
                                 contact: contact.id,
@@ -1103,8 +1103,8 @@ impl Taking<'_> {
                 // The server no longer has it (or has another contact under its name now): there is nothing to change,
                 // here either.
                 let Some(at) = at else { return };
-                let deleting = self.mailbox.contact_changes.get(at).is_some_and(|change| change.kind == ContactChangeKind::Delete);
-                self.mailbox.contact_changes.remove(at);
+                let deleting = self.mailbox.book_changes.get(at).is_some_and(|change| change.kind == ContactChangeKind::Delete);
+                self.mailbox.book_changes.remove(at);
                 self.applied.done += 1;
                 if !deleting && let Some(id) = contact {
                     let name = called_first(self.mailbox.contact(id));
@@ -1119,11 +1119,11 @@ impl Taking<'_> {
             EventResult::Failed => {
                 let Some(at) = at else { return };
                 // (A change's own answer: not one about a deletion that overtook it here.)
-                let change = self.mailbox.contact_changes.get(at).is_some_and(|change| change.kind == ContactChangeKind::Update);
+                let change = self.mailbox.book_changes.get(at).is_some_and(|change| change.kind == ContactChangeKind::Update);
                 let first = change && self.first_full(at, outcome);
                 let held = self
                     .mailbox
-                    .contact_changes
+                    .book_changes
                     .get_mut(at)
                     .filter(|change| change.kind == ContactChangeKind::Update)
                     .map(|change| held_back(change, outcome, now));
@@ -1141,13 +1141,13 @@ impl Taking<'_> {
             }
             EventResult::Denied | EventResult::Refused => {
                 let Some(at) = at else { return };
-                let Some(change) = self.mailbox.contact_changes.get_mut(at).filter(|change| change.kind == ContactChangeKind::Update) else { return };
+                let Some(change) = self.mailbox.book_changes.get_mut(at).filter(|change| change.kind == ContactChangeKind::Update) else { return };
                 if outcome.result == EventResult::Denied && held_back(change, outcome, now) == Held::Waits {
                     self.applied.denied = true;
                     self.applied.failed += 1;
                     return;
                 }
-                let change = self.mailbox.contact_changes.remove(at);
+                let change = self.mailbox.book_changes.remove(at);
                 self.applied.refused += 1;
                 let name = called(contact.and_then(|id| self.mailbox.contact(id)));
                 if let (Some(base), Some(id)) = (change.base.as_deref(), contact) {
@@ -1165,14 +1165,14 @@ impl Taking<'_> {
             return;
         }
         let noted = |change: &ContactChange| change.kind == ContactChangeKind::Delete && change.account == account && change.remote == op.remote;
-        let at = self.mailbox.contact_changes.iter().position(noted);
+        let at = self.mailbox.book_changes.iter().position(noted);
         match outcome.result {
             EventResult::Done | EventResult::Gone => {
                 self.told |= outcome.result == EventResult::Done;
                 self.applied.done += 1;
                 self.destroyed.insert(op.remote.clone());
                 if let Some(at) = at {
-                    self.mailbox.contact_changes.remove(at);
+                    self.mailbox.book_changes.remove(at);
                     return;
                 }
                 // Undone while it was on its way: the contact is here again and the server no longer has it. It is not
@@ -1181,7 +1181,7 @@ impl Taking<'_> {
                 if self.made.iter().any(|(_, remote)| *remote == op.remote) {
                     return;
                 }
-                self.mailbox.contact_changes.retain(|change| !(change.account == account && change.remote == op.remote));
+                self.mailbox.book_changes.retain(|change| !(change.account == account && change.remote == op.remote));
                 let Some(id) = self.by_remote(&op.remote) else { return };
                 let name = called_first(self.mailbox.contact(id));
                 let _ = self.mailbox.remove_contact(id);
@@ -1192,10 +1192,10 @@ impl Taking<'_> {
             EventResult::Failed => {
                 let Some(at) = at else { return };
                 if self.first_full(at, outcome) {
-                    let name = called(self.mailbox.contact_changes.get(at).and_then(|change| change.base.as_deref()));
+                    let name = called(self.mailbox.book_changes.get(at).and_then(|change| change.base.as_deref()));
                     self.applied.say(format!("The server's mailbox is full: deleting {name} waits here and goes as soon as there is room."));
                 }
-                let held = self.mailbox.contact_changes.get_mut(at).map(|change| held_back(change, outcome, now));
+                let held = self.mailbox.book_changes.get_mut(at).map(|change| held_back(change, outcome, now));
                 self.applied.failed += 1;
                 if held == Some(Held::Stuck) {
                     self.applied.failed -= 1;
@@ -1204,13 +1204,13 @@ impl Taking<'_> {
             }
             EventResult::Denied | EventResult::Refused => {
                 let Some(at) = at else { return };
-                let Some(change) = self.mailbox.contact_changes.get_mut(at) else { return };
+                let Some(change) = self.mailbox.book_changes.get_mut(at) else { return };
                 if outcome.result == EventResult::Denied && held_back(change, outcome, now) == Held::Waits {
                     self.applied.denied = true;
                     self.applied.failed += 1;
                     return;
                 }
-                let change = self.mailbox.contact_changes.remove(at);
+                let change = self.mailbox.book_changes.remove(at);
                 self.applied.refused += 1;
                 let name = called(change.base.as_deref());
                 // Back in the contacts, under the id it had when that is still free: the server still has it.
@@ -1241,13 +1241,13 @@ impl Taking<'_> {
             }
             if self.destroyed.contains(remote) {
                 let writable = self.mailbox.contact(*id).is_some_and(|contact| writable_book_of(self.mailbox, contact).is_some());
-                if writable && self.mailbox.contact_changes.len() < MAX_CONTACT_CHANGES {
+                if writable && self.mailbox.book_changes.len() < MAX_CONTACT_CHANGES {
                     let token = new_token(*id, self.salt ^ self.now.unsigned_abs());
                     if let Ok(contact) = self.mailbox.contact_mut(*id) {
                         contact.origin = Origin { account, ..Default::default() };
                     }
-                    self.mailbox.contact_changes.retain(|change| !(change.contact == *id && change.remote == *remote));
-                    self.mailbox.contact_changes.push(ContactChange {
+                    self.mailbox.book_changes.retain(|change| !(change.contact == *id && change.remote == *remote));
+                    self.mailbox.book_changes.push(ContactChange {
                         account,
                         kind: ContactChangeKind::Create,
                         contact: *id,
@@ -1260,8 +1260,8 @@ impl Taking<'_> {
             }
             let copy_deleted =
                 |change: &ContactChange| change.account == account && change.kind == ContactChangeKind::Delete && change.remote == *remote;
-            if self.mailbox.contact_changes.iter().any(copy_deleted) {
-                self.mailbox.contact_changes.retain(|change| !copy_deleted(change));
+            if self.mailbox.book_changes.iter().any(copy_deleted) {
+                self.mailbox.book_changes.retain(|change| !copy_deleted(change));
                 log::debug!("contacts: the deletion of a copy of a contact made here was not sent");
             }
             self.settle_twins(remote, Some(*id));
@@ -1279,7 +1279,7 @@ impl Taking<'_> {
         let twins: Vec<Id> = self.mailbox.contacts.values().filter(|c| c.origin.account == account && c.origin.id == remote).map(|c| c.id).collect();
         let Some(keeper) = keep.filter(|id| twins.contains(id)).or_else(|| twins.first().copied()) else { return };
         for twin in twins.into_iter().filter(|twin| *twin != keeper) {
-            if self.mailbox.contact_changes.iter().any(|change| change.contact == twin) {
+            if self.mailbox.book_changes.iter().any(|change| change.contact == twin) {
                 continue;
             }
             let kept = self.mailbox.contact(twin).map(|c| (c.categories.clone(), c.favorite));
@@ -1307,7 +1307,7 @@ impl Taking<'_> {
 pub(crate) fn before_merge(mailbox: &mut Mailbox, account: Id, download: &ContactsDownload) -> (HashSet<String>, usize) {
     let mut adopted = 0usize;
     let making: Vec<(String, Id)> = mailbox
-        .contact_changes
+        .book_changes
         .iter()
         .filter(|change| change.account == account && change.kind == ContactChangeKind::Create && !change.token.is_empty())
         .map(|change| (change.token.clone(), change.contact))
@@ -1329,15 +1329,13 @@ pub(crate) fn before_merge(mailbox: &mut Mailbox, account: Id, download: &Contac
             card.origin = Origin { account, id: remote.id.clone(), ..card.origin };
             let mut found = here.clone();
             found.origin = card.origin.clone();
-            mailbox
-                .contact_changes
-                .retain(|change| !(change.account == account && change.kind == ContactChangeKind::Create && &change.token == token));
+            mailbox.book_changes.retain(|change| !(change.account == account && change.kind == ContactChangeKind::Create && &change.token == token));
             let more = !changed_fields(&card, &found).is_empty();
             if let Ok(contact) = mailbox.contact_mut(here.id) {
                 *contact = found;
             }
-            if more && mailbox.contact_changes.len() < MAX_CONTACT_CHANGES {
-                mailbox.contact_changes.push(ContactChange {
+            if more && mailbox.book_changes.len() < MAX_CONTACT_CHANGES {
+                mailbox.book_changes.push(ContactChange {
                     account,
                     kind: ContactChangeKind::Update,
                     contact: here.id,
@@ -1351,7 +1349,7 @@ pub(crate) fn before_merge(mailbox: &mut Mailbox, account: Id, download: &Contac
         }
     }
     let waiting = mailbox
-        .contact_changes
+        .book_changes
         .iter()
         .filter(|change| change.account == account && change.kind != ContactChangeKind::Create && !change.remote.is_empty())
         .map(|change| change.remote.clone())

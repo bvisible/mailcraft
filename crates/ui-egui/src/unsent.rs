@@ -40,7 +40,7 @@ impl MailApp {
         let mb = &self.session.mailbox;
         let outbox = mb.folders.iter().filter(|f| f.kind == FolderKind::Outbox).any(|f| mb.count(f.id) > 0);
         let drafts = mb.accounts.iter().any(|a| jmap_send::pending_drafts(mb, a.id) > 0);
-        !mb.event_changes.is_empty() || !mb.contact_changes.is_empty() || outbox || drafts
+        !mb.event_changes.is_empty() || !mb.book_changes.is_empty() || outbox || drafts
     }
 }
 
@@ -128,7 +128,7 @@ mod tests {
             assert_eq!(app.unsent_work(), !keeps_local, "keeps_local {keeps_local}: an event's change");
             // A change of a contact noted for a server.
             let mut app = window(keeps_local);
-            app.session.mailbox.contact_changes.push(mailcraft_model::book::ContactChange::default());
+            app.session.mailbox.book_changes.push(mailcraft_model::book::ContactChange::default());
             assert_eq!(app.unsent_work(), !keeps_local, "keeps_local {keeps_local}: a contact's change");
             // And what the notes' own question counts: a change of a note that waits to go.
             let mut app = window(keeps_local);

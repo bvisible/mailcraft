@@ -74,10 +74,10 @@ pub fn specs() -> Vec<CommandSpec> {
         CommandSpec::new("sync.applyBooks", "Apply Downloaded Address Books", "Send / Receive", apply_books_command)
             .pure()
             .params(r#"{"download": BooksDownload} — the account's address books as a host brought them from its server: {"account": number, "email"?: string, "complete": bool, "books": [{"id": string, "name": string, "readOnly": bool, "mayRemove"?: bool, "main"?: bool, "plain"?: bool}]} — each is a book of that account here, with the account's rights there; one the server no longer lists goes when the list is complete, and its contacts are in no book until the contacts come down again. Answers {"added", "updated", "removed", "complete"}"#),
-        CommandSpec::new("sync.contactChanges", "Contact Changes to Send", "Send / Receive", written::contact_changes_command)
+        CommandSpec::new("sync.bookChanges", "Contact Changes to Send", "Send / Receive", written::contact_changes_command)
             .pure()
             .params(r#"{"account": number} — what that account's server is to be told of contacts made, changed or deleted here in its address books: {"account", "email", "ops": [{"kind": "create"|"update"|"delete", "contact": number, "remote"?: string, "token"?: string, "book"?: string, "fields": {"name"?: {"first", "last", "display"?}, "company"?: string, "title"?: string, "emails"?: [{"label", "value"}], "phones"?: [{"label", "value"}]}}], "dropped": {"count": number, "reasons": [string], "messages": [string]}} — "dropped": the waiting changes that can't be sent any more and were given up just now (what they changed was put back), for a host to log and to tell the owner"#),
-        CommandSpec::new("sync.applyContactChanges", "Apply Sent Contact Changes", "Send / Receive", written::apply_contact_changes_command)
+        CommandSpec::new("sync.applyBookChanges", "Apply Sent Contact Changes", "Send / Receive", written::apply_contact_changes_command)
             .pure()
             .params(r#"{"result": ContactsUploaded} — what a host heard from the server: {"account": number, "email"?: string, "outcomes": [{"op": ContactOp, "result": "done"|"gone"|"refused"|"denied"|"failed", "remote"?: string, "error"?: string, "retryAfter"?: seconds}]} — answers {"done", "refused", "failed", "denied", "waiting", "messages": [string], "dropped": {"count", "reasons": [string], "messages": [string]}}"#),
     ]
@@ -189,10 +189,10 @@ pub fn book_here(mailbox: &Mailbox, account: Id, server_id: &str) -> Id {
 /// Forget the address books of `account`'s server, and what waited to be told to it of their contacts, for an account
 /// that is no longer followed: how many of either went. (Its contacts go with the rest of what came from that server.)
 pub fn forget_books(mailbox: &mut Mailbox, account: Id) -> usize {
-    let before = mailbox.address_books.len() + mailbox.contact_changes.len();
+    let before = mailbox.address_books.len() + mailbox.book_changes.len();
     mailbox.address_books.retain(|book| book.origin.account != account);
-    mailbox.contact_changes.retain(|change| change.account != account);
-    before - mailbox.address_books.len() - mailbox.contact_changes.len()
+    mailbox.book_changes.retain(|change| change.account != account);
+    before - mailbox.address_books.len() - mailbox.book_changes.len()
 }
 
 /// The book a contact is in, while the mailbox has the account whose server keeps it.

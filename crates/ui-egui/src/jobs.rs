@@ -54,7 +54,7 @@ impl MailApp {
             graph: self.graph_rx.is_some(),
             // //// Neoffice — and the fork's JMAP run (`jmap_rx`, jmap_job.rs), beside the others'.
             mail_run: self.sync_rx.is_some() || self.jmap_rx.is_some(),
-            signing_in: self.signing_in.is_some(),
+            signing_in: self.signing_in.as_ref().map(|s| s.account),
             queued: !self.session.driver.round.queue.is_empty(),
             inbox_queued: !self.session.driver.round.inbox_queue.is_empty(),
             approving: self.approving(),

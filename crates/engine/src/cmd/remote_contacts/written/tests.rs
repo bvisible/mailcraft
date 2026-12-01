@@ -45,7 +45,7 @@ fn card(id: &str, first: &str, email: &str, book: &str) -> RemoteContact {
 }
 
 fn cards(account: Id, contacts: Vec<RemoteContact>) -> ContactsDownload {
-    ContactsDownload { account, email: ME.into(), complete: true, contacts }
+    ContactsDownload { account, email: ME.into(), complete: true, contacts, ..Default::default() }
 }
 
 /// The sample mailbox on Wednesday 2026-10-14 with a JMAP account whose server has the team's book (Ada may change
@@ -72,9 +72,9 @@ fn named(s: &Session, first: &str) -> Option<Contact> {
     s.mailbox.contacts.values().find(|c| c.first == first).map(|c| c.as_ref().clone())
 }
 
-/// What `sync.contactChanges` says is to go now.
+/// What `sync.bookChanges` says is to go now.
 fn upload(s: &mut Session, account: Id) -> Value {
-    run(s, "sync.contactChanges", json!({"account": account}))
+    run(s, "sync.bookChanges", json!({"account": account}))
 }
 
 fn ops(s: &mut Session, account: Id) -> Vec<Value> {
@@ -101,11 +101,11 @@ fn answer_to(s: &mut Session, account: Id, upload: &Value, result: EventResult, 
         })
         .collect();
     let uploaded = ContactsUploaded { account, email: ME.into(), outcomes, token_refused: false };
-    run(s, "sync.applyContactChanges", json!({"result": uploaded}))
+    run(s, "sync.applyBookChanges", json!({"result": uploaded}))
 }
 
 fn kinds(s: &Session) -> Vec<ContactChangeKind> {
-    s.mailbox.contact_changes.iter().map(|change| change.kind).collect()
+    s.mailbox.book_changes.iter().map(|change| change.kind).collect()
 }
 
 #[test]
@@ -118,7 +118,7 @@ fn a_contact_made_in_a_writable_book_is_noted_and_kept_until_the_server_says() {
         .unwrap();
     let gus = s.mailbox.contact(id).cloned().unwrap();
     assert_eq!((gus.book, gus.origin.account, gus.origin.id.as_str()), (team, account, ""));
-    let change = s.mailbox.contact_changes.first().cloned().unwrap();
+    let change = s.mailbox.book_changes.first().cloned().unwrap();
     assert_eq!((change.kind, change.contact, change.token.len()), (ContactChangeKind::Create, id, 36));
     assert_eq!(gus.uid, change.token, "its card's mark, which an export keeps too");
     // What goes: the card whole, into the team's book.
@@ -142,7 +142,7 @@ fn a_contact_made_in_a_writable_book_is_noted_and_kept_until_the_server_says() {
     let said = answer(&mut s, account, EventResult::Done, "c-gus", "");
     assert_eq!((said["done"].as_u64(), said["waiting"].as_u64()), (Some(1), Some(0)));
     assert_eq!(s.mailbox.contact(id).map(|c| c.origin.id.as_str()), Some("c-gus"));
-    assert!(s.mailbox.contact_changes.is_empty() && !s.can_undo());
+    assert!(s.mailbox.book_changes.is_empty() && !s.can_undo());
     // A book named: Grace's may only be read, the mailbox's own (0) is kept here, one that isn't there is said so.
     let grace = s.mailbox.address_book_on_server(account, "grace").map(|b| b.id).unwrap();
     assert_eq!(refused(&mut s, "people.new", json!({"first": "Hal", "book": grace})), NO_ADDING);
@@ -150,7 +150,7 @@ fn a_contact_made_in_a_writable_book_is_noted_and_kept_until_the_server_says() {
     assert!(s.mailbox.contact(own).is_some_and(|c| c.book == 0 && c.origin.is_local()));
     assert!(refused(&mut s, "people.new", json!({"first": "Hal", "book": 999_999})).contains("no address book"));
     assert!(matches!(s.run("people.new", &json!({"first": "Hal", "book": "team"})), Err(CmdError::Params(_))));
-    assert!(s.mailbox.contact_changes.is_empty(), "nothing of those goes to the server");
+    assert!(s.mailbox.book_changes.is_empty(), "nothing of those goes to the server");
     // Add to Contacts goes the same way.
     let message =
         s.mailbox.messages.values().find(|m| m.from.is_valid() && s.mailbox.contact_by_email(&m.from.email).is_none()).map(|m| m.id).unwrap();
@@ -164,7 +164,7 @@ fn a_contact_changed_notes_only_what_changed_against_its_base() {
     let (mut s, account) = session();
     let bob = kept(&s, "c-bob");
     run(&mut s, "people.edit", json!({"id": bob.id, "title": "Joiner"}));
-    let change = s.mailbox.contact_changes.first().cloned().unwrap();
+    let change = s.mailbox.book_changes.first().cloned().unwrap();
     assert_eq!((change.kind, change.remote.as_str(), change.base.as_deref()), (ContactChangeKind::Update, "c-bob", Some(&bob)));
     let fields: ContactFields = serde_json::from_value(ops(&mut s, account)[0]["fields"].clone()).unwrap();
     assert_eq!(fields, ContactFields { title: Some("Joiner".into()), ..Default::default() });
@@ -177,7 +177,7 @@ fn a_contact_changed_notes_only_what_changed_against_its_base() {
     // What is kept here only goes nowhere.
     run(&mut s, "people.favorite", json!({"id": bob.id, "value": true}));
     run(&mut s, "people.categorize", json!({"id": bob.id, "category": "Red category"}));
-    assert_eq!(s.mailbox.contact_changes.len(), 1);
+    assert_eq!(s.mailbox.book_changes.len(), 1);
 }
 
 #[test]
@@ -191,7 +191,7 @@ fn two_changes_to_one_contact_are_one_note() {
     assert_eq!((fields.title.as_deref(), fields.phones), (Some("Joiner"), Some(vec![Labeled::new("mobile", "+41 79 555 01 01")])));
     // Taken back, there is nothing to tell.
     run(&mut s, "people.edit", json!({"id": bob.id, "title": "", "phones": []}));
-    assert!(s.mailbox.contact_changes.is_empty());
+    assert!(s.mailbox.book_changes.is_empty());
     assert!(ops(&mut s, account).is_empty());
 }
 
@@ -202,7 +202,7 @@ fn a_contact_made_and_deleted_before_it_went_is_never_sent() {
     run(&mut s, "people.edit", json!({"id": id, "title": "Joiner"}));
     assert_eq!(kinds(&s), [ContactChangeKind::Create], "a change before it went goes with it");
     run(&mut s, "people.delete", json!({"id": id}));
-    assert!(s.mailbox.contact_changes.is_empty() && ops(&mut s, account).is_empty());
+    assert!(s.mailbox.book_changes.is_empty() && ops(&mut s, account).is_empty());
 }
 
 #[test]
@@ -211,7 +211,7 @@ fn a_deleted_contact_stays_deleted_through_a_download_until_the_server_was_told(
     let bob = kept(&s, "c-bob");
     run(&mut s, "people.edit", json!({"id": bob.id, "title": "Joiner"}));
     run(&mut s, "people.delete", json!({"id": bob.id}));
-    let change = s.mailbox.contact_changes.first().cloned().unwrap();
+    let change = s.mailbox.book_changes.first().cloned().unwrap();
     assert_eq!((change.kind, change.remote.as_str()), (ContactChangeKind::Delete, "c-bob"));
     assert_eq!(change.base.as_deref(), Some(&bob), "what the server has is still what it was before the change that waited");
     let download = cards(account, vec![card("c-bob", "Bob", "bob@example.org", "team"), card("c-cy", "Cy", "cy@example.org", "grace")]);
@@ -220,7 +220,7 @@ fn a_deleted_contact_stays_deleted_through_a_download_until_the_server_was_told(
     let ops = ops(&mut s, account);
     assert_eq!((ops.len(), ops[0]["kind"].as_str(), ops[0]["remote"].as_str()), (1, Some("delete"), Some("c-bob")));
     answer(&mut s, account, EventResult::Done, "", "");
-    assert!(s.mailbox.contact_changes.is_empty());
+    assert!(s.mailbox.book_changes.is_empty());
     // Told: what comes down from then on is what the server has.
     apply_contacts(&mut s, &cards(account, vec![card("c-cy", "Cy", "cy@example.org", "grace")])).unwrap();
     assert!(named(&s, "Bob").is_none());
@@ -250,7 +250,7 @@ fn a_contact_that_waits_is_kept_through_a_download_that_changes_it() {
 fn a_contact_made_here_is_found_again_by_its_token_in_the_next_download() {
     let (mut s, account) = session();
     let id = run(&mut s, "people.new", json!({"first": "Gus", "email": "gus@example.org"}))["id"].as_u64().unwrap();
-    let token = s.mailbox.contact_changes[0].token.clone();
+    let token = s.mailbox.book_changes[0].token.clone();
     // The answer was lost; the next download has the card under that mark.
     let gus = RemoteContact {
         uid: token.clone(),
@@ -264,10 +264,10 @@ fn a_contact_made_here_is_found_again_by_its_token_in_the_next_download() {
     apply_contacts(&mut s, &all(gus.clone())).unwrap();
     let found: Vec<&Contact> = s.mailbox.contacts.values().filter(|c| c.first == "Gus").map(|c| c.as_ref()).collect();
     assert_eq!(found.iter().map(|c| (c.id, c.origin.id.as_str())).collect::<Vec<_>>(), [(id, "c-gus")], "the same contact, and no second one");
-    assert!(s.mailbox.contact_changes.is_empty() && s.rev() > rev);
+    assert!(s.mailbox.book_changes.is_empty() && s.rev() > rev);
     // Changed here before the card came down: what differs is noted as a change of the card.
     let id = run(&mut s, "people.new", json!({"first": "Hal", "email": "hal@example.org"}))["id"].as_u64().unwrap();
-    let token = s.mailbox.contact_changes[0].token.clone();
+    let token = s.mailbox.book_changes[0].token.clone();
     run(&mut s, "people.edit", json!({"id": id, "title": "Joiner"}));
     let hal = RemoteContact { uid: token, emails: vec![Labeled::new("work", "hal@example.org")], ..card("c-hal", "Hal", "hal@example.org", "team") };
     let mut download = all(gus);
@@ -302,7 +302,7 @@ fn done_records_the_servers_id_and_takes_the_note() {
     let fields: ContactFields = serde_json::from_value(ops(&mut s, account)[0]["fields"].clone()).unwrap();
     assert_eq!(fields, ContactFields { company: Some("Lindqvist Joinery".into()), ..Default::default() });
     answer(&mut s, account, EventResult::Done, "", "");
-    assert!(s.mailbox.contact_changes.is_empty());
+    assert!(s.mailbox.book_changes.is_empty());
     // A new one made, and the server's answer says what it calls it; one that doesn't say waits and goes again with
     // its mark.
     let id = run(&mut s, "people.new", json!({"first": "Gus", "email": "gus@example.org"}))["id"].as_u64().unwrap();
@@ -311,7 +311,7 @@ fn done_records_the_servers_id_and_takes_the_note() {
     s.clock.now = s.clock.now.map(|now| now + 60);
     answer(&mut s, account, EventResult::Done, "c-gus", "");
     assert_eq!(s.mailbox.contact(id).map(|c| c.origin.id.as_str()), Some("c-gus"));
-    assert!(s.mailbox.contact_changes.is_empty());
+    assert!(s.mailbox.book_changes.is_empty());
 }
 
 #[test]
@@ -328,7 +328,7 @@ fn refused_puts_a_changed_contact_back_to_its_base_and_says_so_once() {
     );
     let back = s.mailbox.contact(bob.id).cloned().unwrap();
     assert_eq!((back.title.as_str(), back.favorite), ("", true), "as the server has it, and what is kept here only as it is");
-    assert!(s.mailbox.contact_changes.is_empty());
+    assert!(s.mailbox.book_changes.is_empty());
     // Said once: the same answer again has nothing to say.
     let again = answer_to(&mut s, account, &sent, EventResult::Refused, "", "Your rights do not allow it.");
     assert_eq!(again["messages"], json!([]));
@@ -356,7 +356,7 @@ fn refused_never_takes_away_a_contact_made_here_and_says_where_it_is() {
             "The server wouldn't take \"Hale & Sons\" (A contact needs a name or an address.). It stays here until this tab is closed: copy what you need of it."
         ])
     );
-    assert!(s.mailbox.contact(id).is_some_and(|c| c.book == 0 && c.origin.is_local()) && s.mailbox.contact_changes.is_empty());
+    assert!(s.mailbox.contact(id).is_some_and(|c| c.book == 0 && c.origin.is_local()) && s.mailbox.book_changes.is_empty());
     // Where what is made here is kept, it stays, as the mailbox's own.
     s.keeps_local = true;
     let id = run(&mut s, "people.new", json!({"company": "Hale & Sons"}))["id"].as_u64().unwrap();
@@ -373,7 +373,7 @@ fn gone_removes_the_contact_here() {
     let said = answer(&mut s, account, EventResult::Gone, "", "");
     assert_eq!(said["messages"], json!(["\"Bob\" is no longer on the server, so it couldn't be changed there. It was removed here too."]));
     assert_eq!(said["dropped"]["count"], 1);
-    assert!(s.mailbox.contact(bob.id).is_none() && s.mailbox.contact_changes.is_empty());
+    assert!(s.mailbox.contact(bob.id).is_none() && s.mailbox.book_changes.is_empty());
     // A deletion of one that is gone there already is done.
     let cy = kept(&s, "c-cy");
     apply_books(
@@ -384,7 +384,7 @@ fn gone_removes_the_contact_here() {
     run(&mut s, "people.delete", json!({"id": cy.id}));
     let said = answer(&mut s, account, EventResult::Gone, "", "");
     assert_eq!((said["done"].as_u64(), said["messages"].clone()), (Some(1), json!([])));
-    assert!(s.mailbox.contact_changes.is_empty());
+    assert!(s.mailbox.book_changes.is_empty());
 }
 
 #[test]
@@ -395,14 +395,14 @@ fn failed_waits_with_the_back_off_and_is_sent_again() {
     run(&mut s, "people.edit", json!({"id": bob.id, "title": "Joiner"}));
     let said = answer(&mut s, account, EventResult::Failed, "", "the server failed");
     assert_eq!((said["failed"].as_u64(), said["waiting"].as_u64()), (Some(1), Some(1)));
-    let change = s.mailbox.contact_changes[0].clone();
+    let change = s.mailbox.book_changes[0].clone();
     assert_eq!((change.failures, change.retry_at, change.error.as_str()), (1, now + 30, "the server failed"));
     assert!(ops(&mut s, account).is_empty(), "held back for half a minute");
     assert_eq!(super::contacts_waiting(&s, account).next, Some(now + 30));
     // Twice as long after each failure more.
     s.clock.now = Some(now + 30);
     answer(&mut s, account, EventResult::Failed, "", "");
-    assert_eq!(s.mailbox.contact_changes[0].retry_at, now + 30 + 60);
+    assert_eq!(s.mailbox.book_changes[0].retry_at, now + 30 + 60);
     s.clock.now = Some(now + 90);
     assert_eq!(ops(&mut s, account).len(), 1, "due again");
     // A change made meanwhile goes at once.
@@ -412,10 +412,10 @@ fn failed_waits_with_the_back_off_and_is_sent_again() {
     assert_eq!(ops(&mut s, account).len(), 1);
     // Denied once waits; denied again gives up.
     let said = answer(&mut s, account, EventResult::Denied, "", "");
-    assert!(said["denied"].as_bool() == Some(true) && s.mailbox.contact_changes[0].denied);
+    assert!(said["denied"].as_bool() == Some(true) && s.mailbox.book_changes[0].denied);
     s.clock.now = Some(now + 10_000);
     answer(&mut s, account, EventResult::Denied, "", "");
-    assert!(s.mailbox.contact_changes.is_empty());
+    assert!(s.mailbox.book_changes.is_empty());
     assert_eq!(s.mailbox.contact(bob.id).map(|c| c.title.as_str()), Some(""), "put back");
 }
 
@@ -427,7 +427,7 @@ fn a_note_that_no_longer_fits_the_mailbox_is_given_up_with_a_word() {
     // nothing, the deletion of one that is still here, and a change that says nothing (Bob is as the server has him).
     let base = |c: &Contact| Some(Box::new(c.clone()));
     let gone = Contact { id: 999_999, first: "Zed".into(), ..bob.clone() };
-    s.mailbox.contact_changes = vec![
+    s.mailbox.book_changes = vec![
         ContactChange { account, kind: ContactChangeKind::Update, contact: 999_999, remote: "c-zed".into(), base: base(&gone), ..Default::default() },
         ContactChange { account: 424_242, kind: ContactChangeKind::Delete, remote: "c-x".into(), ..Default::default() },
         ContactChange { account, kind: ContactChangeKind::Create, contact: bob.id, ..Default::default() },
@@ -439,7 +439,7 @@ fn a_note_that_no_longer_fits_the_mailbox_is_given_up_with_a_word() {
     let messages = answer["dropped"]["messages"].as_array().unwrap();
     assert!(messages.iter().any(|m| m == "A change to \"Zed\" was not sent: it is no longer in the contacts."), "{messages:?}");
     assert!(messages.iter().any(|m| m == "A contact change that was waiting to be sent no longer matched the contacts. It was not sent."));
-    assert!(answer["ops"].as_array().unwrap().is_empty() && s.mailbox.contact_changes.is_empty());
+    assert!(answer["ops"].as_array().unwrap().is_empty() && s.mailbox.book_changes.is_empty());
     assert!(s.mailbox.contact(bob.id).is_some(), "the deletion of one that is still here is not sent");
 }
 
@@ -466,7 +466,7 @@ fn a_contact_of_a_book_that_became_read_only_is_undone_with_a_word() {
     );
     assert_eq!(s.mailbox.contact(bob.id).map(|c| c.title.as_str()), Some(""));
     assert!(s.mailbox.contact(gus).is_some_and(|c| c.book == 0 && c.origin.is_local()));
-    assert!(s.mailbox.contact_changes.is_empty());
+    assert!(s.mailbox.book_changes.is_empty());
     // And the commands say why.
     assert_eq!(refused(&mut s, "people.edit", json!({"id": bob.id, "title": "Joiner"})), NO_CHANGING);
 }
@@ -486,7 +486,7 @@ fn a_card_cannot_be_deleted_where_the_book_forbids_it() {
     // after the server did it): the next read brings him back, if the server still has him.
     let base = Some(Box::new(s.mailbox.contact(bob.id).cloned().unwrap()));
     s.mailbox.remove_contact(bob.id).unwrap();
-    s.mailbox.contact_changes =
+    s.mailbox.book_changes =
         vec![ContactChange { account, kind: ContactChangeKind::Delete, contact: bob.id, remote: "c-bob".into(), base, ..Default::default() }];
     let answer = upload(&mut s, account);
     assert_eq!(
@@ -516,13 +516,13 @@ fn what_a_plain_book_does_not_keep_is_refused_with_the_reason() {
         assert_eq!(refused(&mut s, "people.edit", json!({"id": bob.id, key: value.clone()})), NO_KEEPING, "{key}");
         assert_eq!(refused(&mut s, "people.new", json!({"first": "Gus", key: value})), NO_KEEPING, "{key}");
     }
-    assert!(s.mailbox.contact_changes.is_empty());
+    assert!(s.mailbox.book_changes.is_empty());
     // Nothing is moved to another book by a change.
     assert_eq!(refused(&mut s, "people.edit", json!({"id": bob.id, "book": 0})), NO_MOVING);
     // The mailbox's own contacts keep everything, as ever.
     let own = run(&mut s, "people.new", json!({"first": "Gus", "notes": "Met at the fair", "book": 0}))["id"].as_u64().unwrap();
     run(&mut s, "people.edit", json!({"id": own, "birthday": "1980-02-02", "displayName": "Gussie"}));
-    assert!(s.mailbox.contact_changes.is_empty());
+    assert!(s.mailbox.book_changes.is_empty());
 }
 
 #[test]
@@ -533,7 +533,7 @@ fn undoing_a_change_that_went_notes_the_opposite() {
     run(&mut s, "people.edit", json!({"id": bob.id, "title": "Joiner"}));
     let sent = upload(&mut s, account);
     assert!(s.undo());
-    assert!(s.mailbox.contact_changes.is_empty() && s.mailbox.contact(bob.id).is_some_and(|c| c.title.is_empty()));
+    assert!(s.mailbox.book_changes.is_empty() && s.mailbox.contact(bob.id).is_some_and(|c| c.title.is_empty()));
     answer_to(&mut s, account, &sent, EventResult::Done, "", "");
     let fields: ContactFields = serde_json::from_value(ops(&mut s, account)[0]["fields"].clone()).unwrap();
     assert_eq!(fields, ContactFields { title: Some(String::new()), ..Default::default() });
@@ -552,7 +552,7 @@ fn undoing_a_change_that_went_notes_the_opposite() {
     let sent = upload(&mut s, account);
     assert!(s.undo());
     let said = answer_to(&mut s, account, &sent, EventResult::Done, "", "");
-    assert!(s.mailbox.contact(bob.id).is_none() && s.mailbox.contact_changes.is_empty());
+    assert!(s.mailbox.contact(bob.id).is_none() && s.mailbox.book_changes.is_empty());
     assert_eq!(
         said["messages"],
         json!([
@@ -563,14 +563,14 @@ fn undoing_a_change_that_went_notes_the_opposite() {
 
 #[test]
 fn the_contact_commands_are_never_for_an_agent_and_a_change_to_a_server_book_is_send_and_its_deletion_delete() {
-    for id in ["sync.contactChanges", "sync.applyContactChanges"] {
+    for id in ["sync.bookChanges", "sync.applyBookChanges"] {
         assert_eq!(agent::access(id), Some(Access::Never), "{id}");
     }
     let (mut s, account) = session();
     let bob = kept(&s, "c-bob");
     let own = run(&mut s, "people.new", json!({"first": "Fay", "book": 0}))["id"].as_u64().unwrap();
     let classify = |s: &Session, id: &str, params: Value| agent::classify(s, id, &params);
-    assert_eq!(classify(&s, "sync.contactChanges", json!({"account": account})), Access::Never);
+    assert_eq!(classify(&s, "sync.bookChanges", json!({"account": account})), Access::Never);
     assert_eq!(classify(&s, "people.new", json!({"first": "Gus"})), Access::Owner(Class::Send), "it goes to the team's book");
     assert_eq!(classify(&s, "people.new", json!({"first": "Gus", "book": 0})), Access::Safe);
     assert_eq!(classify(&s, "people.edit", json!({"id": bob.id, "title": "Joiner"})), Access::Owner(Class::Send));
@@ -588,12 +588,12 @@ fn the_contact_commands_are_never_for_an_agent_and_a_change_to_a_server_book_is_
     s.agent = Some(vec![Class::Send]);
     let why = refused(&mut s, "people.delete", json!({"id": bob.id}));
     assert!(why.contains("agent"), "{why}");
-    assert!(s.mailbox.contact_changes.is_empty() && s.mailbox.contact(bob.id).is_some());
+    assert!(s.mailbox.book_changes.is_empty() && s.mailbox.contact(bob.id).is_some());
     s.agent = Some(vec![Class::Send, Class::Delete]);
     run(&mut s, "people.edit", json!({"id": bob.id, "title": "Joiner"}));
     // Listed for agents as such.
     let listed = s.registry.describe();
-    for id in ["sync.contactChanges", "sync.applyContactChanges"] {
+    for id in ["sync.bookChanges", "sync.applyBookChanges"] {
         let entry = listed.as_array().unwrap().iter().find(|c| c["id"] == id).unwrap();
         assert_eq!((entry["agent"].as_str(), entry["mutates"].as_bool()), (Some("never"), Some(false)), "{id}");
     }
@@ -605,16 +605,16 @@ fn forget_takes_the_waiting_changes_of_the_account_along() {
     let bob = kept(&s, "c-bob");
     run(&mut s, "people.edit", json!({"id": bob.id, "title": "Joiner"}));
     run(&mut s, "sync.forgetRemote", json!({"account": account}));
-    assert!(s.mailbox.contact_changes.is_empty() && s.mailbox.address_books.is_empty());
+    assert!(s.mailbox.book_changes.is_empty() && s.mailbox.address_books.is_empty());
     // A file whose changes name an account it doesn't have is put right when it is opened.
     let (mut s, account) = session();
     let bob = kept(&s, "c-bob").id;
     run(&mut s, "people.edit", json!({"id": bob, "title": "Joiner"}));
-    let stray = ContactChange { account: 424_242, ..s.mailbox.contact_changes[0].clone() };
-    s.mailbox.contact_changes.push(stray);
+    let stray = ContactChange { account: 424_242, ..s.mailbox.book_changes[0].clone() };
+    s.mailbox.book_changes.push(stray);
     let fixed = s.mailbox.repair();
     assert!(fixed.iter().any(|line| line.contains("change(s) of contacts")), "{fixed:?}");
-    assert_eq!(s.mailbox.contact_changes.iter().map(|c| c.account).collect::<Vec<_>>(), [account]);
+    assert_eq!(s.mailbox.book_changes.iter().map(|c| c.account).collect::<Vec<_>>(), [account]);
 }
 
 proptest! {
@@ -626,8 +626,8 @@ proptest! {
         let _ = s.run("people.new", &json!({"first": text.clone(), "book": n, "emails": [{"label": text.clone(), "value": text.clone()}]}));
         let _ = s.run("people.new", &json!({"first": text.clone(), "phones": [{"label": text.clone(), "value": text.clone()}]}));
         let _ = s.run("people.edit", &json!({"id": bob.id, "last": text.clone(), "phones": [text.clone()]}));
-        let _ = s.run("sync.contactChanges", &json!({"account": n}));
-        let upload = s.run("sync.contactChanges", &json!({"account": account})).unwrap();
+        let _ = s.run("sync.bookChanges", &json!({"account": n}));
+        let upload = s.run("sync.bookChanges", &json!({"account": account})).unwrap();
         let results = [EventResult::Done, EventResult::Gone, EventResult::Refused, EventResult::Denied, EventResult::Failed];
         let mut ops: Vec<Value> = upload["ops"].as_array().cloned().unwrap_or_default();
         ops.push(json!({"kind": "update", "contact": n, "remote": text.clone(), "token": text.clone(), "fields": {"name": {"first": text.clone()}, "emails": [{"value": text.clone()}]}}));
@@ -636,14 +636,14 @@ proptest! {
             .into_iter()
             .map(|op| json!({"op": op, "result": results[result], "remote": text.clone(), "error": text.clone(), "retryAfter": n % 100_000}))
             .collect();
-        let _ = s.run("sync.applyContactChanges", &json!({"result": {"account": account, "email": ME, "outcomes": outcomes}}));
-        let _ = s.run("sync.applyContactChanges", &json!({"result": {"account": account, "outcomes": [{"op": {"kind": text.clone()}}]}}));
-        let _ = s.run("sync.applyContactChanges", &json!({"result": text.clone()}));
+        let _ = s.run("sync.applyBookChanges", &json!({"result": {"account": account, "email": ME, "outcomes": outcomes}}));
+        let _ = s.run("sync.applyBookChanges", &json!({"result": {"account": account, "outcomes": [{"op": {"kind": text.clone()}}]}}));
+        let _ = s.run("sync.applyBookChanges", &json!({"result": text.clone()}));
         s.clock.now = Some(m.clamp(0, 4_000_000_000));
-        let _ = s.run("sync.contactChanges", &json!({"account": account}));
+        let _ = s.run("sync.bookChanges", &json!({"account": account}));
         let _ = s.undo();
-        let _ = s.run("sync.contactChanges", &json!({"account": account}));
-        prop_assert!(s.mailbox.contact_changes.len() <= mailcraft_model::book::MAX_CONTACT_CHANGES);
+        let _ = s.run("sync.bookChanges", &json!({"account": account}));
+        prop_assert!(s.mailbox.book_changes.len() <= mailcraft_model::book::MAX_CONTACT_CHANGES);
         let json = serde_json::to_string(&s.mailbox).unwrap();
         prop_assert_eq!(serde_json::from_str::<mailcraft_model::Mailbox>(&json).unwrap(), s.mailbox.clone());
     }
@@ -684,7 +684,7 @@ fn a_copy_changed_before_the_answer_came_keeps_its_change() {
     answer_to(&mut s, account, &second, EventResult::Done, "c-gus", "");
     let left: Vec<Id> = s.mailbox.contacts.values().filter(|c| c.first == "Gus").map(|c| c.id).collect();
     assert_eq!(left, [gus], "one Gus, the one made here");
-    assert!(s.mailbox.contact_changes.is_empty(), "nothing is queued that would take the number away again: {:?}", s.mailbox.contact_changes);
+    assert!(s.mailbox.book_changes.is_empty(), "nothing is queued that would take the number away again: {:?}", s.mailbox.book_changes);
     // The read after it shows the card as the server has it.
     let with_phone = RemoteContact { phones: vec![Labeled::new("mobile", "+41 79 555 02 02")], ..card("c-gus", "Gus", "gus@example.org", "team") };
     apply_contacts(
@@ -700,7 +700,7 @@ fn a_copy_changed_before_the_answer_came_keeps_its_change() {
     let second = upload(&mut s, account);
     answer_only(&mut s, account, &second, "create", EventResult::Done, "c-gus");
     assert!(s.mailbox.contact(copy).is_some() && s.mailbox.contact(gus).is_some());
-    let waiting: Vec<(ContactChangeKind, Id)> = s.mailbox.contact_changes.iter().map(|c| (c.kind, c.contact)).collect();
+    let waiting: Vec<(ContactChangeKind, Id)> = s.mailbox.book_changes.iter().map(|c| (c.kind, c.contact)).collect();
     assert_eq!(waiting, [(ContactChangeKind::Update, copy)]);
     let fields: ContactFields = serde_json::from_value(ops(&mut s, account)[0]["fields"].clone()).unwrap();
     assert_eq!(fields, ContactFields { title: Some("Joiner".into()), ..Default::default() });
@@ -717,7 +717,7 @@ fn a_copy_deleted_before_the_answer_came_doesnt_take_the_contact_made_here_along
     answer_to(&mut s, account, &second, EventResult::Done, "c-gus", "");
     let here = s.mailbox.contact(gus).cloned().expect("Gus stays");
     assert!(here.origin.id.is_empty(), "made anew: the card he had is gone");
-    let waiting: Vec<(ContactChangeKind, Id)> = s.mailbox.contact_changes.iter().map(|c| (c.kind, c.contact)).collect();
+    let waiting: Vec<(ContactChangeKind, Id)> = s.mailbox.book_changes.iter().map(|c| (c.kind, c.contact)).collect();
     assert_eq!(waiting, [(ContactChangeKind::Create, gus)]);
     apply_contacts(&mut s, &cards(account, vec![card("c-bob", "Bob", "bob@example.org", "team"), card("c-cy", "Cy", "cy@example.org", "grace")]))
         .unwrap();
@@ -728,7 +728,7 @@ fn a_copy_deleted_before_the_answer_came_doesnt_take_the_contact_made_here_along
     run(&mut s, "people.delete", json!({"id": copy}));
     let second = upload(&mut s, account);
     answer_only(&mut s, account, &second, "create", EventResult::Done, "c-gus");
-    assert!(s.mailbox.contact_changes.is_empty(), "{:?}", s.mailbox.contact_changes);
+    assert!(s.mailbox.book_changes.is_empty(), "{:?}", s.mailbox.book_changes);
     assert_eq!(s.mailbox.contact(gus).map(|c| c.origin.id.as_str()), Some("c-gus"));
     let gus_card = RemoteContact { emails: vec![Labeled::new("work", "gus@example.org")], ..card("c-gus", "Gus", "gus@example.org", "team") };
     apply_contacts(
@@ -747,7 +747,7 @@ fn a_new_contact_the_server_keeps_making_without_a_name_is_left_to_the_next_read
     assert_eq!((said["failed"].as_u64(), kinds(&s)), (Some(1), vec![ContactChangeKind::Create]), "once: it goes again");
     s.clock.now = s.clock.now.map(|now| now + 120);
     let said = answer(&mut s, account, EventResult::Done, "", "");
-    assert!(s.mailbox.contact_changes.is_empty(), "not asked for ever");
+    assert!(s.mailbox.book_changes.is_empty(), "not asked for ever");
     // He is never taken away: kept here, and the server's card comes with the next read too.
     assert!(s.mailbox.contact(id).is_some_and(|c| c.book == 0 && c.origin.is_local()));
     assert_eq!(
@@ -796,7 +796,7 @@ fn a_change_the_server_keeps_failing_with_is_given_up_with_a_word_and_a_busy_ser
             })
             .collect();
         let uploaded = ContactsUploaded { account, email: ME.into(), outcomes, token_refused: false };
-        let said = run(s, "sync.applyContactChanges", json!({"result": uploaded}));
+        let said = run(s, "sync.applyBookChanges", json!({"result": uploaded}));
         s.clock.now = s.clock.now.map(|now| now + 1_000);
         said
     };
@@ -804,7 +804,7 @@ fn a_change_the_server_keeps_failing_with_is_given_up_with_a_word_and_a_busy_ser
     lasting(&mut s);
     assert_eq!(kinds(&s), [ContactChangeKind::Update]);
     let said = lasting(&mut s);
-    assert!(s.mailbox.contact_changes.is_empty());
+    assert!(s.mailbox.book_changes.is_empty());
     assert_eq!(s.mailbox.contact(bob.id).map(|c| c.title.as_str()), Some(""), "as the server has him");
     assert_eq!(
         said["messages"],
@@ -819,12 +819,12 @@ fn an_agents_redo_that_would_write_to_a_servers_book_needs_the_owners_yes() {
     // The owner changes Bob, then takes it back.
     run(&mut s, "people.edit", json!({"id": bob.id, "title": "Joiner"}));
     assert!(s.undo());
-    assert!(s.mailbox.contact_changes.is_empty());
+    assert!(s.mailbox.book_changes.is_empty());
     // An agent without the yes to write for everyone may not bring the change back: it would go to the server.
     s.agent = Some(vec![Class::Delete]);
     let why = refused(&mut s, "edit.redo", json!({}));
     assert!(why.contains("agent"), "{why}");
-    assert!(s.mailbox.contact_changes.is_empty());
+    assert!(s.mailbox.book_changes.is_empty());
     // Nor bring back a deletion without the yes to delete.
     s.agent = None;
     run(&mut s, "people.delete", json!({"id": bob.id}));
@@ -838,7 +838,7 @@ fn an_agents_redo_that_would_write_to_a_servers_book_needs_the_owners_yes() {
     run(&mut s, "people.edit", json!({"id": bob.id, "title": "Joiner"}));
     s.agent = Some(Vec::new());
     run(&mut s, "edit.undo", json!({}));
-    assert!(s.mailbox.contact_changes.is_empty());
+    assert!(s.mailbox.book_changes.is_empty());
 }
 
 #[test]
@@ -848,14 +848,14 @@ fn an_agents_change_never_rides_on_a_change_that_waits() {
     // The owner changes Bob twice while the server can't be reached: one note waits, as it was after the first.
     run(&mut s, "people.edit", json!({"id": bob.id, "title": "Joiner"}));
     run(&mut s, "people.edit", json!({"id": bob.id, "title": "Master joiner"}));
-    let waiting = s.mailbox.contact_changes.clone();
+    let waiting = s.mailbox.book_changes.clone();
     // An agent without the yes to write for everyone takes the second back: the note is the same, and what would go
     // to the server is not.
     s.agent = Some(Vec::new());
     let why = refused(&mut s, "edit.undo", json!({}));
     assert!(why.contains("agent"), "{why}");
     assert_eq!(s.mailbox.contact(bob.id).map(|c| c.title.as_str()), Some("Master joiner"));
-    assert_eq!(s.mailbox.contact_changes, waiting);
+    assert_eq!(s.mailbox.book_changes, waiting);
     // Whatever way it would change him, or a contact made here that waits to be made there, it is the owner's to allow.
     s.agent = None;
     let gus = run(&mut s, "people.new", json!({"first": "Gus", "email": "gus@example.org"}))["id"].as_u64().unwrap();
@@ -884,7 +884,7 @@ fn two_contacts_with_one_card_each_keep_their_own_changes() {
     answer_only(&mut s, account, &second, "create", EventResult::Done, "c-gus");
     // A number given to Gus: a change of his own, beside the copy's.
     run(&mut s, "people.edit", json!({"id": gus, "phones": [{"label": "mobile", "value": "+41 79 555 02 02"}]}));
-    let waiting = |s: &Session| s.mailbox.contact_changes.iter().map(|c| (c.kind, c.contact)).collect::<Vec<_>>();
+    let waiting = |s: &Session| s.mailbox.book_changes.iter().map(|c| (c.kind, c.contact)).collect::<Vec<_>>();
     assert_eq!(waiting(&s), [(ContactChangeKind::Update, copy), (ContactChangeKind::Update, gus)]);
     // A whole read leaves both, and both changes.
     let gus_card = RemoteContact { emails: vec![Labeled::new("work", "gus@example.org")], ..card("c-gus", "Gus", "gus@example.org", "team") };
@@ -901,7 +901,7 @@ fn two_contacts_with_one_card_each_keep_their_own_changes() {
     assert_eq!(s.mailbox.contact(gus).map(|c| c.phones.len()), Some(1));
     // Once his change went, a whole read leaves him, as the server has him: one Gus, the one made here.
     answer(&mut s, account, EventResult::Done, "", "");
-    assert!(s.mailbox.contact_changes.is_empty());
+    assert!(s.mailbox.book_changes.is_empty());
     let gus_card = RemoteContact {
         emails: vec![Labeled::new("work", "gus@example.org")],
         phones: vec![Labeled::new("mobile", "+41 79 555 02 02")],
@@ -938,7 +938,7 @@ fn the_servers_failures_with_a_change_count_in_a_row() {
             })
             .collect();
         let uploaded = ContactsUploaded { account, email: ME.into(), outcomes, token_refused: false };
-        run(s, "sync.applyContactChanges", json!({"result": uploaded}));
+        run(s, "sync.applyBookChanges", json!({"result": uploaded}));
         s.clock.now = s.clock.now.map(|now| now + 1_000);
     };
     // Twice with this very change, then a connection that broke, then twice again: never three in a row.
@@ -952,7 +952,7 @@ fn the_servers_failures_with_a_change_count_in_a_row() {
     assert_eq!(kinds(&s), [ContactChangeKind::Update]);
     failed(&mut s, true);
     failed(&mut s, true);
-    assert!(s.mailbox.contact_changes.is_empty(), "three in a row");
+    assert!(s.mailbox.book_changes.is_empty(), "three in a row");
     // A new contact the server failed with once, then said it made without saying what it calls it: each is once.
     let id = run(&mut s, "people.new", json!({"first": "Gus", "email": "gus@example.org"}))["id"].as_u64().unwrap();
     failed(&mut s, true);
@@ -1020,7 +1020,7 @@ fn a_new_contact_sent_again_whose_card_refuses_the_change_is_that_card_as_the_se
     let gus = s.mailbox.contact(id).cloned().expect("still here");
     assert_eq!((gus.origin.id.as_str(), gus.book == 0), ("c-gus", false), "that card, in its book");
     assert_eq!(gus.title, "", "as it was sent the first time, which the server has");
-    assert!(s.mailbox.contact_changes.is_empty());
+    assert!(s.mailbox.book_changes.is_empty());
     assert_eq!(
         said["messages"],
         json!(["The server wouldn't take the change to \"Gus\" (Your rights do not allow it.). It was put back as it was."])
@@ -1050,7 +1050,7 @@ fn answer_with(s: &mut Session, account: Id, kind: &str, outcome: Value) -> Valu
             one
         })
         .collect();
-    run(s, "sync.applyContactChanges", json!({"result": {"account": account, "email": ME, "outcomes": outcomes}}))
+    run(s, "sync.applyBookChanges", json!({"result": {"account": account, "email": ME, "outcomes": outcomes}}))
 }
 
 #[test]
@@ -1063,7 +1063,7 @@ fn a_new_contact_the_server_has_no_room_for_waits_holds_no_deletion_back_and_goe
         let full = json!({"result": "failed", "error": "overQuota", "made": "no", "full": true});
         let said = answer_with(&mut s, account, "create", full.clone());
         assert_eq!(said["messages"], json!(["The server's mailbox is full: \"Gus\" waits here and goes as soon as there is room."]));
-        assert!(s.mailbox.contact_changes.iter().all(|change| change.base.is_none()), "nothing of him may be on the server");
+        assert!(s.mailbox.book_changes.iter().all(|change| change.base.is_none()), "nothing of him may be on the server");
         // Old contacts deleted to make room go at once: they wait for nothing.
         let bob = kept(&s, "c-bob");
         run(&mut s, "people.delete", json!({"id": bob.id}));
@@ -1082,12 +1082,12 @@ fn a_new_contact_the_server_has_no_room_for_waits_holds_no_deletion_back_and_goe
         s.clock.now = s.clock.now.map(|now| now + 1_000);
         answer_with(&mut s, account, "create", json!({"result": "done", "remote": "c-gus"}));
         assert_eq!(s.mailbox.contact(gus).map(|c| c.origin.id.clone()), Some("c-gus".to_string()));
-        assert!(s.mailbox.contact_changes.is_empty());
+        assert!(s.mailbox.book_changes.is_empty());
     }
 }
 
 fn kinds_of(s: &Session) -> Vec<ContactChangeKind> {
-    s.mailbox.contact_changes.iter().map(|change| change.kind).collect()
+    s.mailbox.book_changes.iter().map(|change| change.kind).collect()
 }
 
 #[test]
@@ -1096,7 +1096,7 @@ fn a_new_contact_whose_card_cant_be_looked_for_is_given_up_after_a_few_and_the_d
     run(&mut s, "people.new", json!({"first": "Gus", "email": "gus@example.org"}));
     // Its answer lost: its card may be on the server.
     answer_with(&mut s, account, "create", json!({"result": "failed", "error": "the connection was lost", "made": "perhaps"}));
-    assert!(s.mailbox.contact_changes.iter().any(|change| change.base.is_some()));
+    assert!(s.mailbox.book_changes.iter().any(|change| change.base.is_some()));
     let bob = kept(&s, "c-bob");
     run(&mut s, "people.delete", json!({"id": bob.id}));
     assert!(ops(&mut s, account).is_empty(), "the deletion waits for him");
@@ -1171,11 +1171,11 @@ fn a_new_contact_is_noted_as_perhaps_sent_before_it_goes_and_unsent_again_when_n
     // Asked for, it goes now: if this computer stops before the answer comes, the next try looks for its card first.
     let first = upload(&mut s, account);
     assert!(first["ops"][0].get("base").is_none(), "sent the first time as it is");
-    assert!(s.mailbox.contact_changes.iter().all(|change| change.base.is_some()), "noted as perhaps sent");
+    assert!(s.mailbox.book_changes.iter().all(|change| change.base.is_some()), "noted as perhaps sent");
     assert!(ops(&mut s, account)[0].get("base").is_some(), "after a stop, it is looked for first");
     // A request refused before anything ran: nothing of it is anywhere, and nothing waits for it.
     answer_to(&mut s, account, &first, EventResult::Failed, "", "HTTP 400");
-    assert!(s.mailbox.contact_changes.iter().all(|change| change.base.is_none()));
+    assert!(s.mailbox.book_changes.iter().all(|change| change.base.is_none()));
 }
 
 #[test]
@@ -1228,7 +1228,7 @@ fn a_change_whose_contact_was_deleted_meanwhile_and_had_no_room_leaves_the_delet
     // Deleted here while the change was on its way; the change's answer: no room.
     run(&mut s, "people.delete", json!({"id": bob.id}));
     let full = |op: &Value| json!({"op": op, "result": "failed", "error": "overQuota", "full": true});
-    let said = run(&mut s, "sync.applyContactChanges", json!({"result": {"account": account, "email": ME, "outcomes": [full(&first["ops"][0])]}}));
+    let said = run(&mut s, "sync.applyBookChanges", json!({"result": {"account": account, "email": ME, "outcomes": [full(&first["ops"][0])]}}));
     assert_eq!(said["messages"], json!([]), "nothing of the change, which is no more");
     // The deletion's own answer: no room either, and that is said.
     let said = answer_with(&mut s, account, "delete", json!({"result": "failed", "error": "overQuota", "full": true}));

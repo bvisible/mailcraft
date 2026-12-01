@@ -52,6 +52,15 @@ fn neoffice_light() -> Tokens {
     Tokens {
         dark: false,
         neoffice: true,
+        // The shape of upstream's Light and Dark since v0.16.0 (#1203: Classic Light alone changes it), the design system's
+        // corners and spacing staying those of its tokens.
+        dense: false,
+        sheet_radius: 8,
+        control_radius: 6,
+        status_band: false,
+        tab_caps: false,
+        file_tab_fill: false,
+        row_bar: false,
         high_contrast: false,
         sender_dark: false,
         title_bar: paper,
@@ -170,6 +179,15 @@ fn neoffice_dark() -> Tokens {
     Tokens {
         dark: true,
         neoffice: true,
+        // The shape of upstream's Light and Dark since v0.16.0 (#1203: Classic Light alone changes it), the design system's
+        // corners and spacing staying those of its tokens.
+        dense: false,
+        sheet_radius: 8,
+        control_radius: 6,
+        status_band: false,
+        tab_caps: false,
+        file_tab_fill: false,
+        row_bar: false,
         high_contrast: false,
         sender_dark: false,
         title_bar: window,

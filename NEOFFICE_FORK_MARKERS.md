@@ -1,7 +1,7 @@
 <!-- //// Neoffice — added file (no upstream equivalent) -->
 # Neoffice fork markers
 
-This is Neoffice's fork of [UCS-Care-Group/mailcraft](https://github.com/UCS-Care-Group/mailcraft). Its only branch,
+This is Neoffice's fork of [UCSLabs/mailcraft](https://github.com/UCSLabs/mailcraft) (formerly UCS-Care-Group). Its only branch,
 `version-15`, is what Neoffice publishes. Every change to upstream's files carries a comment that starts with four slashes
 after the language's comment opener and says why (`// //// Neoffice — …` in Rust, `# //// Neoffice — …` in TOML and YAML,
 `<!-- //// Neoffice — … -->` in Markdown), so that `grep -rn "////"` maps the whole divergence at the next upstream merge.
@@ -9,6 +9,30 @@ A file this fork adds says so in its first lines. `.github/workflows/neoffice-ma
 
 ## Base of the divergence
 
+- `acc15a9` (upstream's tag v0.16.0, 2026-11-29, 894 commits after v0.15.0: a table pasted or reopened in a message keeps
+  hidden what the reading pane hides (GHSA-f55q-xcgx-8vpx, `crates/html/src/blocks.rs`, `grid.rs`); agents, search, rules and the
+  list read the text the pane shows (GHSA-xh67-66vf-wmp6, `Message::shown_text`, `cargo xtask text-part`); the browser build keeps
+  the mailbox it stores one tab at a time and never overwrites one it can't read (GHSA-v5j8-p5jq-pjgv, `apps/mailcraft-web/src/keep.rs`);
+  contacts folders, Move to Contacts Folder and Microsoft and JMAP contacts kept in step both ways (#1917, #1068, `contact_sync.rs`,
+  `contacts_remote.rs`); All Accounts (#625, `unified.rs`); offline US English spelling (#1797, `crates/spell`); Classic Light and a
+  12- or 24-hour clock (#1203, #1800); Undo Send up to two minutes (#1799); rules on words in the header (#566); signatures from a
+  file (#1878); an Exchange server account's online archive and address list (#1818, #1393); the UCS Labs mark in About (#1959)),
+  merged into `version-15` on 2026-12-01 with conflicts in 60 files, the catalogues among them. Where upstream's change meets the
+  fork's: the fork's JMAP run stays the one built (`crates/jmap` is still left out, `cmd/jmap_mail.rs` whole, its request carries no
+  `contacts`): a JMAP account's contacts are those of its server's address books, read and written by the fork's own run
+  (`remote_contacts`, `book.rs`, `crates/jmap-fork`), merged its way (`remote::merge_contacts` hands any other account's to
+  upstream's `contacts_remote::merge_contacts`); the fork's changes waiting for those books are `Mailbox::book_changes`
+  (`bookChanges`, upstream's `contact_changes` being its folders') and its commands `sync.bookChanges` and `sync.applyBookChanges`
+  (upstream took `sync.contactChanges`); People's commands run both (a contact's book, then upstream's folder: `people.rs`),
+  upstream's `drop_gone_folders` is left unused (its JMAP run's). Upstream's CLI test `tests/jmap_contacts.rs`, of its own JMAP
+  client, gives way to the fork's file of the same name. « Toutes les boîtes » (`Session::all_inboxes`) and upstream's All Accounts
+  (`unified`) both list several folders: the list looks in the first that is in view (`list::view_folders`), Mark All as Read marks
+  its folders, and the rest of a conversation is added per account of the folders listed (the fork's `elsewhere`). The rule in
+  words, the card buttons' widths and the default categories' names are upstream's now (#1821, #1841), which said them as the
+  fork did (`rule_words.rs` gone, its tests kept against `forms::rules::describe`). The status bar is upstream's (`Tokens::scoped`)
+  with the fork's lines put back; the Neoffice look's tokens take Light's shape (`theme/neoffice.rs`); the ribbon's new fields
+  are `pub`, as the fork writes its controls whole. GHSA-f55q is held by the fork's `cmd/hidden_table_hosted_tests.rs` too (a table
+  pasted in a hosting page's tab, the draft again and what is sent; a draft's own table), red on `35f9e06`. What came before it:
 - `448ad7a` (upstream's tag v0.15.0, 2026-11-22, 474 commits after v0.14.0: a reply or forward quotes only what the reading pane
   shows (GHSA-fj8q-crrw-7mxc: `crates/html/src/quote.rs` over `blocks::seen`, `Session::read_at`, `ReadIn`); every string and error
   an agent gets through MCP framed as untrusted (GHSA-78v3-fvm2-qhjx); attachments opened on Linux and the BSDs by the desktop's type

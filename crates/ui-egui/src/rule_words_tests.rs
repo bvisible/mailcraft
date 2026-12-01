@@ -1,10 +1,13 @@
 // SPDX-FileCopyrightText: MailCraft contributors
 // SPDX-License-Identifier: MIT OR Apache-2.0
-// //// Neoffice — added file (no upstream equivalent): tests of `rule_words`.
+// //// Neoffice — added file (no upstream equivalent): tests of a rule in words (`forms::rules::describe`, upstream's since v0.16.0;
+// //// Neoffice — the fork's `rule_words.rs` said it so before).
 
 #![allow(clippy::unwrap_used)]
 
 use mailcraft_model::{Action, Condition, FlagDue, Importance, Mailbox, Rule, Sensitivity};
+
+use crate::forms::rules::describe;
 use mailcraft_time::Date;
 
 /// One of each condition and each action a rule may have.
@@ -31,6 +34,7 @@ fn every() -> Rule {
             Condition::ToOrCcMe,
             Condition::NotToMe,
             Condition::SubjectOrBodyContains(words("either")),
+            Condition::HeaderContains(words("x-list")),
             Condition::Sensitivity(Sensitivity::Normal),
             Condition::Sensitivity(Sensitivity::Personal),
             Condition::Sensitivity(Sensitivity::Private),
@@ -72,9 +76,9 @@ fn every() -> Rule {
 fn a_rule_reads_as_upstreams_in_english() {
     let mb = Mailbox::with_local_account("Ada", "ada@example.org");
     let rule = every();
-    assert_eq!(super::describe(&mb, &rule), rule.describe_as(false));
+    assert_eq!(describe(&mb, &rule), rule.describe_as(false));
     let plain = Rule { exceptions: Vec::new(), alert: false, ..rule };
-    assert_eq!(super::describe(&mb, &plain), plain.describe_as(false));
+    assert_eq!(describe(&mb, &plain), plain.describe_as(false));
 }
 
 /// In French none of it is left in English.
@@ -89,7 +93,7 @@ fn a_rule_reads_in_french() {
             *c = c.with_words(vec!["zz".into()]);
         }
     }
-    let said = super::describe(&mb, &rule);
+    let said = describe(&mb, &rule);
     for english in [
         "When",
         "except",
@@ -110,6 +114,7 @@ fn a_rule_reads_in_french() {
         "clear",
         "desktop",
         "attachment is",
+        "header",
         "automatic reply",
         "meeting invitation",
     ] {

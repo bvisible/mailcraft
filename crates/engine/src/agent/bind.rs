@@ -108,7 +108,7 @@ pub fn object(id: &str) -> Option<Object> {
         // what goes, and is described again on the yes.)
         "file.import" | "calendar.deleteAnsweredRequests" | "mail.removeImportedDuplicates" => Folder,
         // //// Neoffice — a contact made, changed or taken from a message in a server's address book is the owner's to allow (`remote_contacts::writes_to_a_book`).
-        "people.delete" | "people.merge" | "people.categorize" | "people.new" | "people.edit" | "people.fromMessage" => Contact,
+        "people.delete" | "people.merge" | "people.moveToFolder" | "people.categorize" | "people.new" | "people.edit" | "people.fromMessage" => Contact,
         // //// Neoffice — and a note written on a server, deleted, or opened on the web (`cmd/notes/agent.rs`).
         "notes.new" | "notes.edit" | "notes.pin" | "notes.archive" | "notes.delete" | "ui.openNote" => Note,
         "tasks.delete" | "tasks.edit" | "tasks.complete" | "tasks.categorize" | "tasks.new" | "tasks.fromMessage" => Task,
@@ -126,6 +126,8 @@ pub fn object(id: &str) -> Option<Object> {
         | "account.davOff"
         | "account.graphSwitch"
         | "account.addSharedMailbox"
+        | "account.archive.hide"
+        | "account.archive.show"
         | "account.removeSharedMailbox"
         | "account.setSenderAddresses"
         | "account.thinOffline"
@@ -162,6 +164,7 @@ pub fn object(id: &str) -> Option<Object> {
         | "sync.offline"
         | "sync.waitBeforeSending"
         | "ui.downloadPicturesAutomatically"
+        | "ui.downloadPicturesFromContacts"
         | "ui.senderImages"
         | "ui.desktopAlerts"
         | "ui.closeToTray"
@@ -178,7 +181,11 @@ pub fn object(id: &str) -> Option<Object> {
         | "view.timeZone"
         // The Public keys kept (File › Options › Security, #30): the question names the key.
         | "keys.import"
-        | "keys.remove" => Options,
+        | "keys.remove"
+        // The custom dictionary (File › Options › Spelling).
+        | "ui.dictionary.add"
+        | "ui.dictionary.remove"
+        | "ui.dictionary.list" => Options,
         _ => return None,
     })
 }

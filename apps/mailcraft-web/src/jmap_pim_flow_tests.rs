@@ -346,7 +346,7 @@ fn a_contact_is_made_edited_and_deleted_on_the_server() {
     let here = flow.contact("Gus").unwrap();
     assert_eq!(mailcraft_jmap::pim::server_card_id(&here.origin.id).as_deref(), Some("Gus Hale"), "the server's name for it, and no second one");
     assert_eq!(flow.app.session.mailbox.contacts.values().filter(|c| c.first == "Gus").count(), 1);
-    assert!(flow.app.session.mailbox.contact_changes.is_empty());
+    assert!(flow.app.session.mailbox.book_changes.is_empty());
     // Edited.
     flow.app.execute("people.edit", json!({"id": here.id, "title": "Joiner", "company": "Hale & Sons"})).unwrap();
     assert!(flow.look(SECOND));
@@ -360,7 +360,7 @@ fn a_contact_is_made_edited_and_deleted_on_the_server() {
     flow.app.execute("people.delete", json!({"id": here.id})).unwrap();
     assert!(flow.look(SECOND));
     assert!(flow.card("Gus Hale").is_none() && flow.contact("Gus").is_none());
-    assert!(flow.app.session.mailbox.contact_changes.is_empty());
+    assert!(flow.app.session.mailbox.book_changes.is_empty());
     let sent: Vec<String> = flow.server.with(|d| d.pim.card_writes.iter().map(|(id, _)| id.clone()).collect());
     assert_eq!(sent, ["Gus Hale"; 3], "each change once");
 }
@@ -391,7 +391,7 @@ fn a_contact_in_a_read_only_book_cannot_be_changed_and_the_engine_says_why() {
         let refused = flow.app.execute(command, params).unwrap_err();
         assert!(refused.contains(why), "{command}: {refused}");
     }
-    assert!(flow.app.session.mailbox.contact_changes.is_empty() && flow.contact("Carol").is_some_and(|c| c.title.is_empty()));
+    assert!(flow.app.session.mailbox.book_changes.is_empty() && flow.contact("Carol").is_some_and(|c| c.title.is_empty()));
     // And a book whose rights were narrowed on the server while a read was on its way: the change made here meanwhile
     // is undone, with a word, and never sent.
     let grace = flow.contact("Grace").unwrap();
@@ -415,7 +415,7 @@ fn a_contact_in_a_read_only_book_cannot_be_changed_and_the_engine_says_why() {
         "\"Grace Okafor\" : son carnet d’adresses ne peut plus être modifié, la modification faite ici a donc été annulée."
     );
     assert!(flow.card("Grace Okafor").is_some_and(|card| card.title.is_empty()), "nothing went");
-    assert!(flow.app.session.mailbox.contact_changes.is_empty());
+    assert!(flow.app.session.mailbox.book_changes.is_empty());
 }
 
 #[test]
@@ -444,7 +444,7 @@ fn a_refused_deletion_comes_back_with_the_reason() {
     if line.ends_with(" It is back in the contacts.") {
         assert!(french.ends_with(" Il est de retour dans les contacts."), "{french}");
     }
-    assert!(flow.card("Grace Okafor").is_some() && flow.app.session.mailbox.contact_changes.is_empty());
+    assert!(flow.card("Grace Okafor").is_some() && flow.app.session.mailbox.book_changes.is_empty());
 }
 
 #[test]
@@ -464,7 +464,7 @@ fn a_token_that_dies_mid_job_replays_only_what_was_not_answered() {
     let sent: Vec<String> = flow.server.with(|d| d.pim.card_writes.iter().map(|(id, _)| id.clone()).collect());
     assert_eq!(sent.len(), 2, "each once: the one answered before the token died is not sent again: {sent:?}");
     assert!(sent.contains(&"Grace Okafor".to_string()) && sent.contains(&"Bob Lindqvist".to_string()));
-    assert!(flow.app.session.mailbox.contact_changes.is_empty(), "and both answers were kept");
+    assert!(flow.app.session.mailbox.book_changes.is_empty(), "and both answers were kept");
     assert_eq!((flow.contact("Grace").unwrap().title, flow.contact("Bob").unwrap().title), ("Engineer".to_string(), "Joiner".to_string()));
     assert!(!flow.app.jmap_refused_for(flow.account));
 }
@@ -480,7 +480,7 @@ fn a_lost_answer_to_a_create_heals_at_the_following_read() {
     // The server made it; the answer was lost: it waits to go again, and the read brought the card meanwhile, as a
     // contact of its own (the server keeps no mark of a card: nothing tells them apart yet).
     assert!(flow.card("Gus Hale").is_some());
-    assert_eq!(flow.app.session.mailbox.contact_changes.len(), 1);
+    assert_eq!(flow.app.session.mailbox.book_changes.len(), 1);
     let copy = flow.app.session.mailbox.contacts.values().find(|c| c.first == "Gus" && c.id != gus).map(|c| c.id).expect("the copy");
     // A number added to the copy, and a job title to Gus himself, before the next try.
     flow.app.execute("people.edit", json!({"id": copy, "phones": [{"label": "mobile", "value": "+41 79 555 02 02"}]})).unwrap();
@@ -491,13 +491,13 @@ fn a_lost_answer_to_a_create_heals_at_the_following_read() {
     flow.app.session.clock.now = flow.app.session.clock.now.map(|now| now + 120);
     assert!(flow.look(MINUTE));
     let waiting: Vec<(mailcraft_model::book::ContactChangeKind, u64)> =
-        flow.app.session.mailbox.contact_changes.iter().map(|change| (change.kind, change.contact)).collect();
+        flow.app.session.mailbox.book_changes.iter().map(|change| (change.kind, change.contact)).collect();
     assert_eq!(waiting, [(mailcraft_model::book::ContactChangeKind::Update, copy)], "the copy's change, still to go");
     assert!(flow.look(SECOND));
     let card = flow.card("Gus Hale").unwrap();
     assert_eq!((card.title.as_str(), card.phones.len()), ("Joiner", 1), "nothing made here was lost: {card:?}");
     assert_eq!(flow.server.with(|d| d.pim.cards.iter().filter(|card| card.first == "Gus").count()), 1);
-    assert!(flow.app.session.mailbox.contact_changes.is_empty(), "{:?}", flow.app.session.mailbox.contact_changes);
+    assert!(flow.app.session.mailbox.book_changes.is_empty(), "{:?}", flow.app.session.mailbox.book_changes);
     let here: Vec<mailcraft_model::Contact> =
         flow.app.session.mailbox.contacts.values().filter(|c| c.first == "Gus").map(|c| c.as_ref().clone()).collect();
     assert_eq!(here.len(), 1);
@@ -546,7 +546,7 @@ fn a_change_of_a_contact_whose_name_another_has_now_is_not_written() {
     flow.release();
     assert!(flow.card("Grace Okafor").is_some_and(|card| card.title.is_empty() && card.emails == ["g.okafor@example.org"]), "nothing written to her");
     assert!(flow.server.with(|d| d.pim.card_writes.is_empty()));
-    assert!(flow.app.session.mailbox.contact_changes.is_empty());
+    assert!(flow.app.session.mailbox.book_changes.is_empty());
     let said = flow.app.sync_problems_of(flow.account);
     assert!(said.iter().any(|line| line.contains("is no longer on the server")), "{said:?}");
     // The read after it brings the newcomer, as the server has her.
@@ -1121,7 +1121,7 @@ fn what_is_taken_out_of_a_new_contact_before_it_goes_again_is_taken_out_there() 
     assert!(flow.look(MINUTE));
     let card = flow.card("Gus Hale").unwrap();
     assert!(card.phones.is_empty() && card.company.is_empty(), "{card:?}");
-    assert!(flow.app.session.mailbox.contact_changes.is_empty());
+    assert!(flow.app.session.mailbox.book_changes.is_empty());
     let here: Vec<mailcraft_model::Contact> =
         flow.app.session.mailbox.contacts.values().filter(|c| c.first == "Gus").map(|c| c.as_ref().clone()).collect();
     assert_eq!(here.len(), 1, "one Gus");
@@ -1150,7 +1150,7 @@ fn a_copy_deleted_while_a_new_contact_waited_to_go_again_deletes_nothing_there()
     assert!(flow.server.with(|d| d.pim.card_writes.iter().all(|(_, sent)| sent != "destroy")), "his card was never deleted");
     assert_eq!(flow.card("Gus Hale").map(|card| card.created), Some(made.created), "the card made the first time");
     assert_eq!(flow.contact("Gus").map(|c| (c.id, mailcraft_jmap::pim::server_card_id(&c.origin.id))), Some((gus, Some("Gus Hale".to_string()))));
-    assert!(flow.app.session.mailbox.contact_changes.is_empty(), "{:?}", flow.app.session.mailbox.contact_changes);
+    assert!(flow.app.session.mailbox.book_changes.is_empty(), "{:?}", flow.app.session.mailbox.book_changes);
 }
 
 #[test]
@@ -1179,7 +1179,7 @@ fn a_new_contact_sent_again_is_found_on_the_server_and_what_the_desk_added_there
     let (_, last) = flow.server.with(|d| d.pim.card_writes.last().cloned()).unwrap();
     assert_eq!(last.as_object().map(|map| map.keys().cloned().collect::<Vec<String>>()), Some(vec!["titles".to_string()]), "only what changed here");
     assert_eq!(flow.server.with(|d| d.pim.cards.iter().filter(|card| card.first == "Gus").count()), 1);
-    assert!(flow.app.session.mailbox.contact_changes.is_empty());
+    assert!(flow.app.session.mailbox.book_changes.is_empty());
     let here: Vec<mailcraft_model::Contact> =
         flow.app.session.mailbox.contacts.values().filter(|c| c.first == "Gus").map(|c| c.as_ref().clone()).collect();
     assert_eq!(here.len(), 1, "one Gus, the one made here");
@@ -1193,7 +1193,7 @@ fn a_new_contact_whose_answer_says_the_server_ran_part_of_it_is_looked_for_befor
     flow.server.with(|d| d.faults.push_back(Fault::on("ContactCard/set", mailcraft_jmap::standin::Effect::MethodError("serverPartialFail"))));
     flow.app.execute("people.new", json!({"first": "Gus", "last": "Hale", "email": "gus@example.org"})).unwrap();
     assert!(flow.look(SECOND));
-    assert_eq!(flow.app.session.mailbox.contact_changes.len(), 1);
+    assert_eq!(flow.app.session.mailbox.book_changes.len(), 1);
     // The next try looks for the card first (the server may have made it), then sends it.
     let before = flow.server.calls().len();
     flow.app.session.clock.now = flow.app.session.clock.now.map(|now| now + 120);
@@ -1202,7 +1202,7 @@ fn a_new_contact_whose_answer_says_the_server_ran_part_of_it_is_looked_for_befor
     assert_eq!(asked.first().map(String::as_str), Some("ContactCard/query"), "{asked:?}");
     assert!(asked.iter().any(|call| call == "ContactCard/set"), "{asked:?}");
     assert_eq!(flow.server.with(|d| d.pim.cards.iter().filter(|card| card.first == "Gus").count()), 1);
-    assert!(flow.app.session.mailbox.contact_changes.is_empty());
+    assert!(flow.app.session.mailbox.book_changes.is_empty());
 }
 
 #[test]
@@ -1229,7 +1229,7 @@ fn a_new_contact_the_server_has_no_room_for_waits_and_goes_once_there_is_room() 
         flow.app.session.clock.now = flow.app.session.clock.now.map(|now| now + 1_000);
         flow.look(MINUTE);
         assert!(flow.app.session.mailbox.contact(gus).is_some_and(|c| c.book != 0 && c.origin.id.is_empty()), "never taken away");
-        assert_eq!(flow.app.session.mailbox.contact_changes.len(), 1);
+        assert_eq!(flow.app.session.mailbox.book_changes.len(), 1);
     }
     assert!(flow.card("Gus Hale").is_none());
     // Room again: he goes.
@@ -1238,7 +1238,7 @@ fn a_new_contact_the_server_has_no_room_for_waits_and_goes_once_there_is_room() 
     assert!(flow.look(MINUTE));
     assert!(flow.card("Gus Hale").is_some());
     assert_eq!(flow.contact("Gus").map(|c| (c.id, mailcraft_jmap::pim::server_card_id(&c.origin.id))), Some((gus, Some("Gus Hale".to_string()))));
-    assert!(flow.app.session.mailbox.contact_changes.is_empty());
+    assert!(flow.app.session.mailbox.book_changes.is_empty());
 }
 
 #[test]
@@ -1265,7 +1265,7 @@ fn an_address_taken_out_after_a_new_contact_was_sent_whole_again_goes_from_its_c
     flow.app.session.clock.now = flow.app.session.clock.now.map(|now| now + 1_000);
     assert!(flow.look(10.0 * MINUTE));
     assert_eq!(flow.card("Gus Hale").map(|card| card.emails), Some(vec!["a@example.org".to_string()]), "nothing comes back");
-    assert!(flow.app.session.mailbox.contact_changes.is_empty(), "{:?}", flow.app.session.mailbox.contact_changes);
+    assert!(flow.app.session.mailbox.book_changes.is_empty(), "{:?}", flow.app.session.mailbox.book_changes);
     assert_eq!(flow.contact("Gus").map(|c| c.emails.len()), Some(1));
 }
 

@@ -50,7 +50,8 @@ fn session() -> (Session, Id) {
 }
 
 fn remote_contacts_apply(s: &mut Session, account: Id, contacts: Vec<RemoteContact>) {
-    mailcraft_engine::cmd::remote::apply_contacts(s, &ContactsDownload { account, email: ME.into(), complete: true, contacts }).unwrap();
+    mailcraft_engine::cmd::remote::apply_contacts(s, &ContactsDownload { account, email: ME.into(), complete: true, contacts, ..Default::default() })
+        .unwrap();
 }
 
 fn contact(s: &Session, first: &str) -> Id {
@@ -196,9 +197,9 @@ fn deleting_a_contact_of_a_servers_book_is_asked_about_first_naming_it_and_where
     );
     // Cancelled: still here, nothing noted. Confirmed: gone, and noted for the server.
     app.dialog = None;
-    assert!(app.session.mailbox.contact(bob).is_some() && app.session.mailbox.contact_changes.is_empty());
+    assert!(app.session.mailbox.contact(bob).is_some() && app.session.mailbox.book_changes.is_empty());
     app.run("people.delete", json!({"id": bob, "confirmed": true})).unwrap();
-    assert!(app.session.mailbox.contact(bob).is_none() && app.session.mailbox.contact_changes.len() == 1);
+    assert!(app.session.mailbox.contact(bob).is_none() && app.session.mailbox.book_changes.len() == 1);
     // One of a book it may only read is not asked about: the command says why.
     let refused = app.run("people.delete", json!({"id": cy})).unwrap_err();
     assert!(refused.contains("Your rights do not let you delete this contact"), "{refused}");

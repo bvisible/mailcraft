@@ -165,6 +165,9 @@ pub fn jmap_mail_request(s: &Session, account: Id, full: bool, also: &[String], 
         threads: if full || !tied { super::thread_ids::to_ask(&s.mailbox, account) } else { Vec::new() },
         // A run that started by itself asks what changed since the state the last whole run left; the owner's reads every window.
         email_state: if full || !tied { String::new() } else { state_of(&s.mailbox, account, &server.session) },
+        // //// Neoffice — none of upstream's contacts in the run (#1068): a JMAP account's address books are the fork's run's
+        // //// Neoffice — (`remote_contacts`, `sync_pim` of `crates/jmap-fork`).
+        contacts: None,
     })
 }
 

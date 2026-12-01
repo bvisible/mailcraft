@@ -127,7 +127,7 @@ fn a_first_read_brings_the_book_and_its_cards() {
     let refused = rig.s.run("people.edit", &json!({"id": carol, "first": "Caroline"}));
     assert_eq!(refused, Err(CmdError::Failed(NO_CHANGING.into())));
     rig.s.run("people.edit", &json!({"id": grace, "first": "Gracie"})).unwrap();
-    assert_eq!(rig.s.mailbox.contact_changes.len(), 1);
+    assert_eq!(rig.s.mailbox.book_changes.len(), 1);
     // And the To field finds them.
     let found = mailcraft_engine::cmd::compose::suggest(&rig.s, "lindq", 6);
     assert_eq!(found.iter().map(|s| s.email.as_str()).collect::<Vec<_>>(), ["bob@example.org", "joinery@example.org"]);

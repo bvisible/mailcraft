@@ -65,7 +65,7 @@ fn card(id: &str, first: &str, email: &str, book: &str) -> RemoteContact {
 }
 
 fn cards(account: Id, contacts: Vec<RemoteContact>) -> ContactsDownload {
-    ContactsDownload { account, email: ME.into(), complete: true, contacts }
+    ContactsDownload { account, email: ME.into(), complete: true, contacts, ..Default::default() }
 }
 
 /// The contact the server calls `remote`.
@@ -235,13 +235,13 @@ fn a_book_whose_cards_cannot_be_deleted_refuses_delete_only() {
     // Changing it is the account's right: the change goes to the server (`written`).
     run(&mut s, "people.edit", json!({"id": bob, "first": "Robert"}));
     assert_eq!(kept(&s, account, "c-bob").first, "Robert");
-    assert_eq!(s.mailbox.contact_changes.len(), 1);
+    assert_eq!(s.mailbox.book_changes.len(), 1);
     // A book whose contacts may be deleted too says nothing against Delete either, and the deletion goes.
     apply_books(&mut s, &books(account, vec![book("team", "Team", false)])).unwrap();
     assert_eq!(greyed(&s, "people.delete"), None);
     run(&mut s, "people.delete", json!({"id": bob}));
     assert!(s.mailbox.contact(bob).is_none());
-    assert_eq!(s.mailbox.contact_changes.iter().map(|c| c.remote.as_str()).collect::<Vec<_>>(), ["c-bob"]);
+    assert_eq!(s.mailbox.book_changes.iter().map(|c| c.remote.as_str()).collect::<Vec<_>>(), ["c-bob"]);
 }
 
 #[test]

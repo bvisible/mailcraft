@@ -17,9 +17,9 @@
 //! in before the events (`sync.applyEventChanges`), as for Microsoft Graph's calendar. A change that was just sent
 //! and is yet to be seen on the server brings the days on screen again every ten seconds for a while; the very same
 //! changes are not sent twice within half a minute; what waits and can't be sent any more is given up with a word.
-//! What is made, changed or deleted here in a server's address book goes the same way (`Mailbox::contact_changes`):
+//! What is made, changed or deleted here in a server's address book goes the same way (`Mailbox::book_changes`):
 //! with the next job, at once, written before the contacts are read, and what the server made of each taken in before
-//! them (`sync.applyContactChanges`).
+//! them (`sync.applyBookChanges`).
 //!
 //! **When.** An account is asked for its list of calendars, its address books and the contacts in them, and the wide
 //! stretch (a month back, a year ahead) at its first job and every ten minutes after; for the days on screen and a week

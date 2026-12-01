@@ -111,6 +111,17 @@ pub fn account_of(session: &Session, email: &str) -> Option<u64> {
 /// the tab's own and nothing kept between visits but the copy of [`cache`], which the browser shell writes.
 pub fn hosted_window(mut session: Session, mut services: Services, runners: Runners) -> MailApp {
     services.persist = None;
+    // Nothing of upstream's mailbox kept in the browser either (GHSA-v5j8, `keep.rs`): no Replace the Stored Mailbox, no
+    // line nor screen of a mailbox stored or kept by another tab (two tabs of a hosting page each read their server), no
+    // question before leaving of its own (the page's is hosted/leave.rs and host_dirty.rs); and no spelling of upstream's
+    // bundled US English (`spelling`, #1797), which the people of a hosting page don't write in.
+    services.replace_stored = None;
+    services.stored_text = None;
+    services.stored_present = None;
+    services.stored_state = None;
+    services.stored_swapped = None;
+    services.on_dirty = None;
+    services.spelling = None;
     services.jmap = Some(runners.jmap);
     services.jmap_fetch = Some(runners.jmap_fetch);
     services.jmap_pim = Some(runners.jmap_pim);

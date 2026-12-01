@@ -344,7 +344,7 @@ impl<H: Http> Job<'_, H> {
             log::debug!("jmap pim: {} card(s) that are no person to show were left out", got.passed_over);
         }
         out.contacts_state = got.state.filter(|state| complete && state.len() <= MAX_STATE);
-        out.contacts = Some(ContactsDownload { account, email, complete, contacts: got.cards });
+        out.contacts = Some(ContactsDownload { account, email, complete, contacts: got.cards, ..Default::default() });
     }
 }
 

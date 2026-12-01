@@ -28,8 +28,8 @@
 //! that its server is yet to be told ([`JmapPimRequest::changes`], as the engine says them: `sync.eventChanges`);
 //! the host writes them before it reads, so that what is read shows them, and says what the server made of each
 //! ([`JmapPimResult::uploaded`], for `sync.applyEventChanges`). Likewise for the contacts of its address books
-//! ([`JmapPimRequest::contact_changes`], as `sync.contactChanges` says them; [`JmapPimResult::contacts_uploaded`], for
-//! `sync.applyContactChanges`): written before they are read.
+//! ([`JmapPimRequest::contact_changes`], as `sync.bookChanges` says them; [`JmapPimResult::contacts_uploaded`], for
+//! `sync.applyBookChanges`): written before they are read.
 //!
 //! Neither type shows the server's address, the account's address, a name or a title in debug output:
 //! counts only. The secret that opens the server goes beside the request, as for a mail run, and is in
@@ -470,6 +470,7 @@ mod tests {
                     emails: vec![Labeled::new("", "grace@example.org")],
                     ..Default::default()
                 }],
+                ..Default::default()
             }),
             contacts_state: Some("a1b2c3d4".into()),
             errors: vec![format!("Couldn't read a calendar of {ME}")],

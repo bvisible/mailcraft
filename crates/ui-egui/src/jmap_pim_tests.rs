@@ -495,7 +495,7 @@ fn with_contacts(mut result: JmapPimResult, account: Id, state: &str) -> JmapPim
     let book = RemoteBook { id: "neoffice".into(), name: "Neoffice".into(), read_only: true, main: true, plain: true, ..Default::default() };
     result.books = Some(BooksDownload { account, email: ME.into(), complete: true, books: vec![book] });
     let contacts = vec![person("c-grace", "Grace", "Okafor", "grace@example.org"), person("c-bob", "Bob", "Lindqvist", "bob@example.org")];
-    result.contacts = Some(ContactsDownload { account, email: ME.into(), complete: true, contacts });
+    result.contacts = Some(ContactsDownload { account, email: ME.into(), complete: true, contacts, ..Default::default() });
     result.contacts_state = Some(state.into());
     result
 }
@@ -815,7 +815,7 @@ fn a_contact_changed_here_goes_at_once_and_what_the_server_said_is_taken_in_befo
     let done = ContactOutcome { op: cards.ops[0].clone(), result: EventResult::Done, remote: "c-grace".into(), ..Default::default() };
     answer(&mut app, &asked, wrote_contacts(id, vec![done], "Engineer", "s2"));
     assert_eq!(grace(&app).title, "Engineer");
-    assert!(app.session.mailbox.contact_changes.is_empty());
+    assert!(app.session.mailbox.book_changes.is_empty());
     assert_eq!(app.jmap_contacts_state(id).map(|(state, _)| state), Some("s2".to_string()));
     assert!(!app.jmap_pim.failures.contains_key(&id));
 }
@@ -831,7 +831,7 @@ fn a_contact_change_the_server_refuses_is_put_back_and_said() {
     assert_eq!(grace(&app).title, "", "as the server has it");
     let said = "The server wouldn't take the change to \"Grace Okafor\" (Your rights do not allow it.). It was put back as it was.";
     assert!(app.sync_problems_of(id).iter().any(|line| line == said), "{:?}", app.sync_problems_of(id));
-    assert!(app.session.mailbox.contact_changes.is_empty());
+    assert!(app.session.mailbox.book_changes.is_empty());
 }
 
 #[test]
@@ -845,7 +845,7 @@ fn a_contact_change_that_couldnt_be_sent_waits_and_says_so_and_is_not_sent_again
     // (Grace still on the server: she stays deleted here while her deletion waits.)
     answer(&mut app, &asked, wrote_contacts(id, vec![failed], "", "s2"));
     assert!(!app.session.mailbox.contacts.values().any(|c| c.first == "Grace"));
-    assert_eq!(app.session.mailbox.contact_changes.len(), 1);
+    assert_eq!(app.session.mailbox.book_changes.len(), 1);
     assert!(app.sync_problems_of(id).iter().any(|line| line.starts_with("A contact change couldn't be sent yet and will be tried again")));
     // Held back as the server asked (a minute, by the session's clock, which stands still here): the days on screen are
     // asked for as ever, and the deletion doesn't go with them.
@@ -871,7 +871,7 @@ fn a_job_that_carried_contact_changes_and_says_nothing_of_them_came_to_nothing()
         },
     );
     assert_eq!(app.jmap_pim.failures.get(&id).map(|(n, _)| *n), Some(1));
-    assert_eq!(app.session.mailbox.contact_changes.len(), 1, "it waits");
+    assert_eq!(app.session.mailbox.book_changes.len(), 1, "it waits");
     // Not the very same again within half a minute.
     assert!(!app.jmap_pim_tick_at(true, 10.0 * SECOND));
     assert!(app.jmap_pim_tick_at(true, 32.0 * SECOND));
@@ -884,7 +884,7 @@ fn a_new_contact_noted_as_on_its_way_is_not_once_the_job_ended_before_sending_it
     app.execute("people.new", json!({"first": "Gus", "email": "gus@example.org"})).unwrap();
     assert!(app.jmap_pim_tick_at(true, SECOND));
     assert!(last(&asked).contact_changes.is_some_and(|cards| cards.ops.iter().any(|op| op.kind == ContactChangeKind::Create)));
-    let on_its_way = |app: &MailApp| app.session.mailbox.contact_changes.iter().any(|change| change.base.is_some());
+    let on_its_way = |app: &MailApp| app.session.mailbox.book_changes.iter().any(|change| change.base.is_some());
     assert!(on_its_way(&app), "noted as on its way while the job runs");
     // The calendar's part answered busy: the contacts were never written, and Gus was never sent.
     answer(

@@ -16,6 +16,8 @@ path = "src/main.rs"
 [dependencies]
 mailcraft-engine = { workspace = true }
 mailcraft-ui-egui = { workspace = true }
+# The bundled spelling list is parsed after the first frame (`web`).
+mailcraft-spell = { workspace = true }
 mailcraft-model = { workspace = true }
 mailcraft-html = { workspace = true }
 mailcraft-link = { workspace = true }
@@ -47,4 +49,5 @@ js-sys = "0.3"
 # //// Neoffice — `Idb…` to `DomStringList`: a hosting page's mailboxes kept in the browser's IndexedDB between visits (hosted/cache.rs).
 # //// Neoffice — `ClipboardEvent`, `DataTransfer`: the HTML a paste carries (paste.rs, neoffice-maintenance#1705).
 # //// Neoffice — `FormData`: the form of a dictation in Nora's pane, which the server takes (nora.rs).
-web-sys = { version = "0.3", features = ["Window", "Document", "Element", "HtmlElement", "HtmlCanvasElement", "HtmlAnchorElement", "Blob", "BlobPropertyBag", "Url", "Location", "CssStyleDeclaration", "Storage", "Navigator", "UrlSearchParams", "Headers", "Request", "RequestInit", "RequestMode", "RequestCredentials", "RequestCache", "RequestRedirect", "ReferrerPolicy", "Response", "ReadableStream", "ReadableStreamDefaultReader", "ReadableStreamReadResult", "AbortController", "AbortSignal", "Event", "EventTarget", "BeforeUnloadEvent", "MessageEvent", "IdbFactory", "IdbOpenDbRequest", "IdbRequest", "IdbDatabase", "IdbTransaction", "IdbTransactionMode", "IdbObjectStore", "DomException", "DomStringList", "ClipboardEvent", "DataTransfer", "FormData"] }
+# //// Neoffice — `StorageEvent`: upstream's, another tab's save of the mailbox kept in the browser (web.rs, keep.rs; GHSA-v5j8).
+web-sys = { version = "0.3", features = ["Window", "Document", "Element", "HtmlElement", "HtmlCanvasElement", "HtmlAnchorElement", "Blob", "BlobPropertyBag", "Url", "Location", "CssStyleDeclaration", "Storage", "Navigator", "UrlSearchParams", "Headers", "Request", "RequestInit", "RequestMode", "RequestCredentials", "RequestCache", "RequestRedirect", "ReferrerPolicy", "Response", "ReadableStream", "ReadableStreamDefaultReader", "ReadableStreamReadResult", "AbortController", "AbortSignal", "Event", "EventTarget", "BeforeUnloadEvent", "StorageEvent", "MessageEvent", "IdbFactory", "IdbOpenDbRequest", "IdbRequest", "IdbDatabase", "IdbTransaction", "IdbTransactionMode", "IdbObjectStore", "DomException", "DomStringList", "ClipboardEvent", "DataTransfer", "FormData"] }

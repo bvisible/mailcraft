@@ -6,6 +6,7 @@ use mailcraft_model::{AccountChoice, Address, Contact, Id, Labeled, Mailbox, Pos
 use mailcraft_time::Date;
 use serde_json::{Value, json};
 
+use super::contacts_remote;
 use super::tasks::kept_at;
 use super::{bad, done, fail, needs_message};
 use crate::session::parse_enum;
@@ -15,6 +16,8 @@ use crate::{CmdError, CmdResult, CommandSpec, Module, PeopleSort, Session, p};
 mod account_tests;
 #[cfg(test)]
 mod address_book_tests;
+#[cfg(test)]
+mod folder_tests;
 #[cfg(test)]
 mod share_tests;
 
@@ -28,7 +31,7 @@ pub fn specs() -> Vec<CommandSpec> {
         // //// Neoffice — Edit and Delete say why the address book of the selected contact refuses them (`remote_contacts`).
         CommandSpec::new("people.edit", "Edit Contact", "Contact", edit)
             .params(r#"{"id"?: number, …the fields of people.new}"#)
-            .selection(needs_changeable_contact),
+            .selection(needs_book_changeable_contact),
         CommandSpec::new("people.delete", "Delete", "Home › Delete", delete).params(ONE).selection(needs_deletable_contact),
         CommandSpec::new("people.select", "Select Contact", "People", select).pure().params(r#"{"id": number | null} (null selects nothing; anything else that isn't an id is refused)"#),
         CommandSpec::new("people.get", "Get Contact", "People", get).pure().params(ONE),
@@ -42,8 +45,8 @@ pub fn specs() -> Vec<CommandSpec> {
             .selection(needs_marked_contact),
         CommandSpec::new("people.categorize", "Categorize", "Home › Tags", categorize)
             .params(r#"{"category": string, "value"?: bool, "id"?: number}"#)
-            // //// Neoffice — see `people.favorite`.
-            .selection(needs_marked_contact),
+            // //// Neoffice — see `people.favorite`; and (upstream's) not in a contacts folder the account may only read.
+            .selection(needs_marked_changeable_contact),
         CommandSpec::new("people.arrange", "Arrange Contacts By", "View › Arrangement", arrange).pure().params(r#"{"by": "name"|"categories"}"#),
         CommandSpec::new("people.email", "Email", "Home › Communicate", email)
             .pure()
@@ -69,15 +72,28 @@ pub fn specs() -> Vec<CommandSpec> {
 
 const ONE: &str = r#"{"id"?: number} (default: the selected contact). An `id` that names nothing (null, text, 0, a fraction) is refused"#;
 // //// Neoffice — `book`: the address book a new contact goes to.
-const CONTACT: &str = r#"{"book"?: number (an address book's id; 0: the mailbox's own contacts; default: a server's book the account may change, else the mailbox's own), "first"?: string, "last"?: string, "displayName"?: string, "company"?: string, "title"?: string, "department"?: string, "nickname"?: string, "email"?: string (primary) | "emails"?: [{"label", "value"}], "phone"?: string | "phones"?: [{"label", "value"}], "address"?: {"label", "street", "city", "region", "postalCode", "country"}, "website"?: string, "birthday"?: "YYYY-MM-DD" | null, "notes"?: string, "categories"?: [string], "favorite"?: bool, "keys"?: [{"keep": number (the card's key at that place, as people.get lists them)} | {"data": base64 (a Public key from a file: an X.509 certificate for mail or an OpenPGP Public key; a private key is refused)}] (the card's keys afterwards, in order; what isn't kept goes)} — it is kept in the book named (else on this computer); the list moves to show it"#;
+const CONTACT: &str = r#"{"book"?: number (an address book's id; 0: the mailbox's own contacts; default: a server's book the account may change, else the mailbox's own), "first"?: string, "last"?: string, "displayName"?: string, "company"?: string, "title"?: string, "department"?: string, "nickname"?: string, "email"?: string (primary) | "emails"?: [{"label", "value"}], "phone"?: string | "phones"?: [{"label", "value"}], "address"?: {"label", "street", "city", "region", "postalCode", "country"}, "website"?: string, "birthday"?: "YYYY-MM-DD" | null, "notes"?: string, "categories"?: [string], "favorite"?: bool, "keys"?: [{"keep": number (the card's key at that place, as people.get lists them)} | {"data": base64 (a Public key from a file: an X.509 certificate for mail or an OpenPGP Public key; a private key is refused)}] (the card's keys afterwards, in order; what isn't kept goes), "keepAddressList"?: bool (people.new only: true keeps an address list People shows in view, as Add to Contacts on its card does; by default People shows the contacts), "folder"?: number (people.new only: the contacts folder it goes in, 0 for On this computer; default: the folder the list shows alone (view.peopleFolder); else with one account that keeps contacts, its main folder; with more, the account the list shows, else the folder last used)} — in a folder an account's server keeps, it goes to the server too (people.get says "notSent" until it has, and "localOnly": {"emails", "phones", "addresses", "websites": [index]} for the entries its server has no place for, which stay in the book named (else on this computer); nothing is ever refused for that); the list moves to show it"#;
 
 fn needs_contact(s: &Session) -> Option<&'static str> {
     if s.sel.contact.is_none() { Some("select a contact first") } else { None }
 }
 
-/// Whether the account's contacts are read from its server.
+/// [`needs_contact`], for a command that changes the contact: off for one of a contacts folder
+/// the account may only read (#1917).
+fn needs_changeable_contact(s: &Session) -> Option<&'static str> {
+    let read_only = s.sel.contact.and_then(|id| s.mailbox.contact(id)).is_some_and(|c| contacts_remote::read_only(&s.mailbox, c));
+    if read_only { Some("this contacts folder can only be read") } else { needs_contact(s) }
+}
+
+/// Whether the account's contacts are read from its server: a Microsoft account's, and a JMAP
+/// account's once its server has listed an address book (one that keeps none has nowhere to put
+/// a contact).
 pub fn keeps_contacts(mailbox: &Mailbox, account: Id) -> bool {
-    mailbox.account(account).is_some_and(|a| a.keeps_contacts())
+    mailbox.account(account).is_some_and(|a| kept(mailbox, a))
+}
+
+fn kept(mailbox: &Mailbox, a: &mailcraft_model::Account) -> bool {
+    a.keeps_contacts() || (a.kind == mailcraft_model::AccountKind::Jmap && mailbox.contact_folders.iter().any(|f| f.account == a.id))
 }
 
 /// The Exchange server accounts whose organisation's address list can be searched (#1262).
@@ -111,7 +127,7 @@ fn address_book(s: &mut Session, v: &Value) -> CmdResult {
 
 /// The accounts whose contacts are read from their servers.
 pub fn contact_accounts(mailbox: &Mailbox) -> Vec<Id> {
-    mailbox.accounts.iter().filter(|a| a.keeps_contacts()).map(|a| a.id).collect()
+    mailbox.accounts.iter().filter(|a| kept(mailbox, a)).map(|a| a.id).collect()
 }
 
 /// Whose contacts the list shows: what the owner chose, while it means something. With no account
@@ -125,16 +141,34 @@ pub fn shown_account(s: &Session) -> AccountChoice {
     }
 }
 
-/// A contact just made or picked is in view: People shows the contacts (not an address list),
-/// where the list doesn't show it, the list moves to it, and a search that would leave it out is
-/// cleared, so its row is there beside its card.
+/// The contacts folder the list shows alone (`view.peopleFolder`), while it is one of the shown
+/// account's that a server keeps.
+pub fn shown_folder(s: &Session) -> Option<Id> {
+    let AccountChoice::Account(account) = shown_account(s) else { return None };
+    s.view.people_folder.filter(|f| contacts_remote::home(&s.mailbox, *f).is_some_and(|f| f.account == account))
+}
+
+/// Whether the People list shows contact `c`: of the account in view, and of its folder when
+/// one is chosen.
+pub fn shows(s: &Session, c: &Contact) -> bool {
+    shown_account(s).shows(&c.origin) && shown_folder(s).is_none_or(|f| c.folder == f)
+}
+
+/// A contact just made or picked is in view: People shows the contacts (it leaves the address
+/// list), and where the list doesn't show it, the list moves to it, and a search that would leave
+/// it out is cleared, so its row is there beside its card.
 pub(crate) fn reveal(s: &mut Session, id: Id) {
-    let shown = shown_account(s);
-    let Some(c) = s.mailbox.contact(id) else { return };
     s.view.people_book = None;
-    let (choice, hidden, unmatched) = (AccountChoice::of(&c.origin), !shown.shows(&c.origin), !c.matches(&s.view.people_search));
+    reveal_beside_list(s, id);
+}
+
+/// As [`reveal`], but an address list in view stays: a contact made from it (`people.new` with
+/// `keepAddressList`), whose card there then says they are in the contacts, with Open Contact.
+fn reveal_beside_list(s: &mut Session, id: Id) {
+    let Some(c) = s.mailbox.contact(id) else { return };
+    let (choice, hidden, unmatched) = (AccountChoice::of(&c.origin), !shows(s, c), !c.matches(&s.view.people_search));
     if hidden {
-        s.view.people_account = choice;
+        (s.view.people_account, s.view.people_folder) = (choice, None);
     }
     if unmatched {
         s.view.people_search.clear();
@@ -150,21 +184,27 @@ pub(crate) fn forget_here(s: &mut Session) {
 }
 
 // //// Neoffice — what the address book of the selected contact says against changing or deleting it, and a session that keeps nothing against adding the sender.
-/// [`needs_contact`], and a selected contact whose address book the account may change ([`super::remote_contacts`]).
-fn needs_changeable_contact(s: &Session) -> Option<&'static str> {
-    needs_contact(s)
+/// Upstream's [`needs_changeable_contact`], and a selected contact whose address book the account may change
+/// ([`super::remote_contacts`]).
+fn needs_book_changeable_contact(s: &Session) -> Option<&'static str> {
+    needs_changeable_contact(s)
         .or_else(|| s.sel.contact.and_then(|id| s.mailbox.contact(id)).and_then(|c| super::remote_contacts::change_refusal(&s.mailbox, c)))
 }
 
-/// [`needs_contact`], and a selected contact whose address book lets the account delete it.
+/// Upstream's [`needs_changeable_contact`], and a selected contact whose address book lets the account delete it.
 fn needs_deletable_contact(s: &Session) -> Option<&'static str> {
-    needs_contact(s)
+    needs_changeable_contact(s)
         .or_else(|| s.sel.contact.and_then(|id| s.mailbox.contact(id)).and_then(|c| super::remote_contacts::delete_refusal(&s.mailbox, c)))
 }
 
 /// [`needs_contact`], where a contact's favourite and its categories are kept.
 fn needs_marked_contact(s: &Session) -> Option<&'static str> {
     super::kept_here::marks_refusal(s).or_else(|| needs_contact(s))
+}
+
+/// [`needs_marked_contact`], and (upstream's, for Categorize) not in a contacts folder the account may only read.
+fn needs_marked_changeable_contact(s: &Session) -> Option<&'static str> {
+    super::kept_here::marks_refusal(s).or_else(|| needs_changeable_contact(s))
 }
 
 /// [`needs_message`], and somewhere to keep the contact.
@@ -177,10 +217,10 @@ fn target(s: &Session, v: &Value) -> Result<Id, CmdError> {
     s.mailbox.contact(id).map(|c| c.id).ok_or_else(|| failed!("no contact with id {id}", id))
 }
 
-/// [`target`] for a command that changes or deletes the contact. A contact that an account's
-/// server keeps is refused: changes are not sent back yet, and the next download would undo
-/// them. (Its categories and whether it is a favourite are kept here, so those don't ask.)
-// //// Neoffice — except a contact of a server's address book the account may change: that change goes to its server (`remote_contacts::written`); one of a book it may only read is refused with that reason.
+/// [`target`] for a command that changes or deletes the contact: refused for one in a contacts
+/// folder the account may only read. (What goes to a server is noted by the command,
+/// [`contacts_remote::note_contact`].)
+// //// Neoffice — and a contact of a server's address book the account may only read, refused with that reason; one it may change takes the change, which goes to its server (`remote_contacts::written`).
 fn own_target(s: &Session, v: &Value) -> Result<Id, CmdError> {
     let id = target(s, v)?;
     if let Some(c) = s.mailbox.contact(id) {
@@ -189,7 +229,7 @@ fn own_target(s: &Session, v: &Value) -> Result<Id, CmdError> {
             return Err(fail(why));
         }
         if super::remote_contacts::writable_book_of(&s.mailbox, c).is_none() {
-            super::remote::changeable(&s.mailbox, &c.origin, "contact")?;
+            contacts_remote::changeable(&s.mailbox, c)?;
         }
     }
     Ok(id)
@@ -304,20 +344,34 @@ fn new(s: &mut Session, v: &Value) -> CmdResult {
     if c.name().is_empty() {
         return Err(bad("a contact needs a name, a company or an e-mail address"));
     }
-    // //// Neoffice — categories take the spelling of the list the contact's account uses (upstream's), the account being the book's.
+    let folder = contacts_remote::new_contact_folder(s, v)?;
+    c.folder = folder;
+    c.origin.account = contacts_remote::home(&s.mailbox, folder).map_or(0, |f| f.account);
+    // Its categories take the spelling of the list its account's items use (one made here is
+    // this computer's: the shared list); a new name joins it.
+    // //// Neoffice — the account being the address book's, for a contact made in one.
     if p::strings(v, "categories").is_some() {
-        let account = book.and_then(|id| s.mailbox.address_book(id)).map_or(0, |b| b.origin.account);
+        let account = book.and_then(|id| s.mailbox.address_book(id)).map_or(c.origin.account, |b| b.origin.account);
         c.categories = super::category::spelled_all(s, account, &c.categories, &[], account)?;
     }
     // //// Neoffice — made in that book, and noted for its server (`remote_contacts::add_contact`).
     let id = super::remote_contacts::add_contact(s, book, c)?;
+    contacts_remote::note_contact(&mut s.mailbox, id, None)?;
+    s.mailbox.contact_place = Some(folder);
     s.sel.contact = Some(id);
-    reveal(s, id);
-    Ok(json!({"id": id}))
+    // Made from an address list's card, the list stays, and the card says they are in the
+    // contacts now; made anywhere else (the contact form), People shows it among the contacts.
+    if p::bool(v, "keepAddressList").unwrap_or(false) {
+        reveal_beside_list(s, id);
+    } else {
+        reveal(s, id);
+    }
+    Ok(json!({"id": id, "folder": folder}))
 }
 
 fn edit(s: &mut Session, v: &Value) -> CmdResult {
     let id = own_target(s, v)?;
+    let server = contacts_remote::server_copy(&s.mailbox, id);
     let mut c = s.mailbox.contact(id).cloned().ok_or_else(|| fail("the contact is gone"))?;
     let had = c.categories.clone();
     apply(&mut c, v)?;
@@ -327,15 +381,23 @@ fn edit(s: &mut Session, v: &Value) -> CmdResult {
     if p::strings(v, "categories").is_some() {
         c.categories = super::category::spelled_all(s, c.origin.account, &c.categories, &had, c.origin.account)?;
     }
+    // The owner's edit confirms a contact an agent made or gave an address (#891); an agent's
+    // edit doesn't, and leaves it as it was.
+    c.by_agent = s.agent.is_some() && c.by_agent;
     // //// Neoffice — in a server's address book, what its server would not keep is refused and the rest is noted for it (`remote_contacts::put_edited`).
     super::remote_contacts::put_edited(s, c, v)?;
+    contacts_remote::note_contact(&mut s.mailbox, id, server)?;
     Ok(json!({"id": id}))
 }
 
 /// The contacts the People list shows, in its order ([`sorted_of`]): `people.list` and the
 /// neighbour a delete selects use it.
 pub fn sorted(s: &Session, query: &str) -> Vec<Id> {
-    sorted_of(s, query, shown_account(s))
+    let mut ids = sorted_of(s, query, shown_account(s));
+    if let Some(folder) = shown_folder(s) {
+        ids.retain(|id| s.mailbox.contact(*id).is_some_and(|c| c.folder == folder));
+    }
+    ids
 }
 
 /// Contacts of `account` in the People list's order: by name, favourites first; arranged by
@@ -368,10 +430,13 @@ fn delete(s: &mut Session, v: &Value) -> CmdResult {
     let at = order.iter().position(|x| *x == id);
     // //// Neoffice — one of a server's address book is deleted there too (`remote_contacts`).
     let before = s.mailbox.contact(id).cloned();
+    let server = contacts_remote::server_copy(&s.mailbox, id);
     s.mailbox.remove_contact(id)?;
+    // //// Neoffice — see `before`.
     if let Some(before) = before {
         super::remote_contacts::note_deleted(&mut s.mailbox, &before)?;
     }
+    contacts_remote::note_contact(&mut s.mailbox, id, server)?;
     if s.sel.contact == Some(id) {
         s.sel.contact = at.and_then(|i| order.get(i + 1).or_else(|| i.checked_sub(1).and_then(|j| order.get(j)))).copied();
     }
@@ -386,20 +451,29 @@ fn select(s: &mut Session, v: &Value) -> CmdResult {
         None => None,
     };
     if let Some(id) = s.sel.contact {
+        // A contact chosen is shown among the contacts, so People leaves the address list.
         reveal(s, id);
     }
     done()
 }
 
 fn contact_json(mailbox: &Mailbox, c: &Contact) -> Value {
-    json!({
+    let mut out = json!({
         "id": c.id, "name": c.name(), "fileAs": c.file_as(), "first": c.first, "middle": c.middle, "last": c.last, "displayName": c.display_name,
         "nickname": c.nickname, "company": c.company, "title": c.title, "department": c.department,
         "emails": c.emails, "phones": c.phones, "addresses": c.addresses, "websites": c.websites,
         "birthday": c.birthday.map(Date::iso), "notes": c.notes, "categories": c.categories, "favorite": c.favorite,
-        "importedFrom": c.imported_from, "account": c.origin.account, "keptAt": kept_at(mailbox, &c.origin),
+        "importedFrom": c.imported_from, "byAgent": c.by_agent, "account": c.origin.account, "keptAt": kept_at(mailbox, &c.origin),
+        "folder": c.folder, "notSent": contacts_remote::not_sent(mailbox, c.id),
+        "readOnly": contacts_remote::home(mailbox, c.folder).is_some_and(|f| !f.writable),
         "keys": c.keys.iter().map(|k| json!({"kind": k.kind.name(), "fingerprint": super::keys::card_key_facts(k).fingerprint, "uri": k.uri})).collect::<Vec<_>>(),
-    })
+    });
+    // What the folder's server has no place for: said only when there is some (#1917).
+    let local = mailcraft_model::contact_sync::local_only(mailbox, c);
+    if let (false, Some(map)) = (local.is_empty(), out.as_object_mut()) {
+        map.insert("localOnly".into(), json!(local));
+    }
+    out
 }
 
 fn get(s: &mut Session, v: &Value) -> CmdResult {
@@ -422,7 +496,9 @@ fn list(s: &mut Session, v: &Value) -> CmdResult {
         let kept_at = kept_at(&s.mailbox, &c.origin);
         json!({"id": c.id, "name": c.name(), "email": c.primary_email(), "company": c.company, "favorite": c.favorite, "importedFrom": c.imported_from, "account": c.origin.account, "keptAt": kept_at})
     };
-    let items: Vec<Value> = sorted_of(s, &query, account).into_iter().filter_map(|id| s.mailbox.contact(id)).map(row).collect();
+    // Without an account, the list as People shows it, of the folder in view.
+    let ids = if v.get("account").is_some() { sorted_of(s, &query, account) } else { sorted(s, &query) };
+    let items: Vec<Value> = ids.into_iter().filter_map(|id| s.mailbox.contact(id)).map(row).collect();
     Ok(json!({"account": account.code(), "contacts": items}))
 }
 
@@ -459,6 +535,8 @@ fn categorize(s: &mut Session, v: &Value) -> CmdResult {
         return Err(fail(why));
     }
     let (id, name, account, on) = categorizing(s, v)?;
+    own_target(s, &json!({"id": id}))?;
+    let server = contacts_remote::server_copy(&s.mailbox, id);
     // The contact takes the spelling of its account's list; a new name joins that list.
     let spelling = super::category::spelled(s, account, &name, on)?;
     let c = s.mailbox.contact_mut(id)?;
@@ -466,7 +544,9 @@ fn categorize(s: &mut Session, v: &Value) -> CmdResult {
     if on {
         c.categories.push(spelling);
     }
-    Ok(json!({"id": id, "categories": c.categories}))
+    let categories = c.categories.clone();
+    contacts_remote::note_contact(&mut s.mailbox, id, server)?;
+    Ok(json!({"id": id, "categories": categories}))
 }
 
 fn email(s: &mut Session, v: &Value) -> CmdResult {

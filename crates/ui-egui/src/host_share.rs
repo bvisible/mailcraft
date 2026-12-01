@@ -119,6 +119,7 @@ pub(crate) fn ribbon(app: &MailApp, tab: &mut Tab) {
         plain: false,
         under: None,
         pending: false,
+        classic_only: false,
     });
     respond.items.push(Item {
         key: "hostChat",
@@ -134,6 +135,7 @@ pub(crate) fn ribbon(app: &MailApp, tab: &mut Tab) {
         plain: false,
         under: None,
         pending: false,
+        classic_only: false,
     });
 }
 

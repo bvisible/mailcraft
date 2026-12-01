@@ -941,6 +941,7 @@ fn contacts_come_page_by_page() {
             // //// Neoffice — in no address book: Microsoft's contacts have none here, nor a mark of their own.
             book: String::new(),
             uid: String::new(),
+            categories: None,
         }
     );
     // Somebody of whom only the name is known.

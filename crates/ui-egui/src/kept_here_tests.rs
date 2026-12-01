@@ -68,7 +68,8 @@ pub(crate) fn window(hosted: bool) -> (MailApp, Id) {
         emails: vec![Labeled::new("", "bob@example.org")],
         ..Default::default()
     };
-    remote::apply_contacts(&mut s, &ContactsDownload { account, email: ME.into(), complete: true, contacts: vec![bob] }).unwrap();
+    remote::apply_contacts(&mut s, &ContactsDownload { account, email: ME.into(), complete: true, contacts: vec![bob], ..Default::default() })
+        .unwrap();
     s.forget_history();
     s.keeps_local = !hosted;
     let mut app = MailApp::new(s, Services::default());
@@ -310,13 +311,13 @@ fn a_kept_contact_asks_before_it_is_deleted_for_the_whole_team() {
     h.key_press(egui::Key::Escape);
     h.run_steps(2);
     assert!(h.state().dialog.is_none());
-    assert!(h.state().session.mailbox.contact(bob).is_some() && h.state().session.mailbox.contact_changes.is_empty());
+    assert!(h.state().session.mailbox.contact(bob).is_some() && h.state().session.mailbox.book_changes.is_empty());
     // Delete: the engine runs it, and it is noted for the server.
     h.state_mut().run("people.delete", json!({"id": bob})).unwrap();
     h.run_steps(2);
     h.get_by_label("Delete").click();
     h.run_steps(2);
-    assert!(h.state().session.mailbox.contact(bob).is_none() && h.state().session.mailbox.contact_changes.len() == 1);
+    assert!(h.state().session.mailbox.contact(bob).is_none() && h.state().session.mailbox.book_changes.len() == 1);
 }
 
 #[test]

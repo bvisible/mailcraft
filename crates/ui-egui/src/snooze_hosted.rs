@@ -497,6 +497,7 @@ pub(crate) fn ribbon(app: &MailApp, tab: &mut crate::ribbon::Tab) {
             plain: true,
             under: None,
             pending: false,
+            classic_only: false,
         },
     );
 }
