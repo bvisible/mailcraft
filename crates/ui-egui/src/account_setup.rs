@@ -2705,7 +2705,8 @@ fn page(ui: &mut Ui, t: &Tokens, add: impl FnOnce(&mut Ui)) {
             let center = pos2(r.min.x + 18.0, r.center().y);
             ui.painter().circle_filled(center, 18.0, t.accent);
             icons::paint(ui.painter(), Rect::from_center_size(center, vec2(20.0, 20.0)), "mail", t.on_accent, t.on_accent);
-            ui.painter().text(pos2(r.min.x + 46.0, r.center().y), Align2::LEFT_CENTER, "MailCraft", semibold(17.0), t.text);
+            // //// Neoffice — the program's name a host gave (NeoMail in a hosting page's tab), not upstream's written in.
+            ui.painter().text(pos2(r.min.x + 46.0, r.center().y), Align2::LEFT_CENTER, crate::i18n::t(crate::i18n::PRODUCT), semibold(17.0), t.text);
             ui.add_space(10.0);
             add(ui);
         });

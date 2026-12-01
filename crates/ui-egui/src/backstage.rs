@@ -709,7 +709,11 @@ fn open(app: &mut MailApp, ui: &mut Ui, t: &Tokens) {
     ) {
         let _ = app.run("file.importPst", json!({}));
     }
-    if tile(ui, "open", tl!("Open Mailbox File"), tl!("Replace what is open with a .mailcraft file"), t) {
+    // //// Neoffice — greyed in a hosting page's tab, saying why (`kept_here::mailbox_file_refusal`): it would replace the page's mailboxes.
+    let mailbox_file = mailcraft_engine::cmd::kept_here::mailbox_file_refusal(&app.session);
+    if let Some(why) = mailbox_file {
+        greyed_tile(ui, &mut app.hit, "open", tl!("Open Mailbox File"), tl!(why), t);
+    } else if tile(ui, "open", tl!("Open Mailbox File"), tl!("Replace what is open with a .mailcraft file"), t) {
         let _ = app.run("ui.open", json!({}));
     }
     // A colleague's calendar, by address (#70); kept on this computer only.
@@ -737,14 +741,17 @@ fn open(app: &mut MailApp, ui: &mut Ui, t: &Tokens) {
             let _ = app.run(command, json!({}));
         }
     }
-    section(ui, tl!("Start over"), t);
-    if tile(ui, "mail", tl!("Sample Mailbox"), tl!("Invented mail, meetings, people and tasks to try things on"), t) {
-        let _ = app.run("file.new", json!({"sample": true}));
-        app.ui.backstage = false;
-    }
-    if tile(ui, "newMail", tl!("Empty Mailbox"), tl!("Nothing in it: replaces what is open here"), t) {
-        let _ = app.run("file.new", json!({}));
-        app.ui.backstage = false;
+    // //// Neoffice — not offered in a hosting page's tab (`kept_here::mailbox_file_refusal`, as above).
+    if mailbox_file.is_none() {
+        section(ui, tl!("Start over"), t);
+        if tile(ui, "mail", tl!("Sample Mailbox"), tl!("Invented mail, meetings, people and tasks to try things on"), t) {
+            let _ = app.run("file.new", json!({"sample": true}));
+            app.ui.backstage = false;
+        }
+        if tile(ui, "newMail", tl!("Empty Mailbox"), tl!("Nothing in it: replaces what is open here"), t) {
+            let _ = app.run("file.new", json!({}));
+            app.ui.backstage = false;
+        }
     }
     if !app.ui.recent.is_empty() {
         section(ui, tl!("Recent"), t);

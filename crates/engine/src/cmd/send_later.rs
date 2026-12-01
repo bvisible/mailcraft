@@ -176,6 +176,8 @@ pub fn cancel_send(s: &mut Session, id: Id) -> Result<(), CmdError> {
     if s.undo_send == Some(id) {
         s.undo_send = None;
     }
+    // //// Neoffice — a JMAP account's draft goes up with the next run (`jmap_send::taken_back`): it was only in the tab, lost at the next load.
+    super::jmap_send::taken_back(&mut s.mailbox, id);
     s.mailbox_changed();
     Ok(())
 }

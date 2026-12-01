@@ -23775,7 +23775,17 @@ msgstr ""
 
 #. interface
 #: crates/ui-egui/src/i18n/run_words/rows.rs
+msgid "This page shows the mailboxes its site hands over: another one would take their place until the next visit"
+msgstr ""
+
+#. interface
+#: crates/ui-egui/src/i18n/run_words/rows.rs
 msgid "This page waits at most 30 seconds before sending: a message waiting longer would stay in this tab if it were closed"
+msgstr ""
+
+#. interface
+#: crates/ui-egui/src/i18n/run_words/rows.rs
+msgid "This page works online: a message sent offline would wait in the tab and be gone when it is closed"
 msgstr ""
 
 #. interface

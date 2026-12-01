@@ -33,6 +33,10 @@
 //!   such a tab are its servers' ([`own_calendar_refusal`], `hosted_calendar`).
 //! - **The Favorites of a Microsoft account** ([`outlook_favorites_refusal`]): no page hands one over. The person's own stay.
 //! - **Removing a mailbox** ([`account_removal_refusal`]): the page hands it over again at the next visit.
+//! - **Another mailbox in place of the page's** (File › New Mailbox, Sample Mailbox, Open Mailbox File: [`mailbox_file_refusal`]):
+//!   it would take the place of the mailboxes the page handed over, and of what of them waits to go up, until the next visit.
+//! - **Work Offline** ([`offline_refusal`]): what is sent waits in the tab's Outbox, gone when the tab is closed. Turning it
+//!   off stays.
 //!
 //! The reasons are fixed words, which a greyed control says on hover too; the window reads them in its own language.
 
@@ -184,6 +188,23 @@ pub const NO_REMOVAL_HERE: &str = "This page's mailboxes come from the site that
 /// Why a mailbox isn't removed, when it isn't.
 pub fn account_removal_refusal(s: &Session) -> Option<&'static str> {
     (!s.keeps_local).then_some(NO_REMOVAL_HERE)
+}
+
+/// Why no other mailbox is opened or started here: it would take the place of the page's own until the next visit.
+pub const NO_MAILBOX_FILE_HERE: &str = "This page shows the mailboxes its site hands over: another one would take their place until the next visit";
+
+/// Why File › New Mailbox, Sample Mailbox and Open Mailbox File are not offered, when they aren't (red on 01.12.2026: offered, and
+/// they replaced what the page had handed over, with the drafts that had not gone up yet).
+pub fn mailbox_file_refusal(s: &Session) -> Option<&'static str> {
+    (!s.keeps_local).then_some(NO_MAILBOX_FILE_HERE)
+}
+
+/// Why Work Offline isn't turned on here: what is sent would wait in the tab and be gone when it is closed.
+pub const NO_OFFLINE_HERE: &str = "This page works online: a message sent offline would wait in the tab and be gone when it is closed";
+
+/// Why Work Offline isn't turned on, when it isn't: in a tab that keeps nothing, and that is online (turning it off stays).
+pub fn offline_refusal(s: &Session) -> Option<&'static str> {
+    (!s.keeps_local && !s.prefs.offline).then_some(NO_OFFLINE_HERE)
 }
 
 /// Why upstream's contacts folders (#1917) aren't offered: a hosting page's contacts are those of its mailboxes' address books, which
@@ -340,6 +361,31 @@ mod tests {
         for id in ["help.feedback", "help.support"] {
             assert!(open.run(id, &json!({})).is_ok(), "{id}");
         }
+    }
+
+    #[test]
+    fn no_other_mailbox_takes_the_place_of_the_pages_and_work_offline_is_not_turned_on_in_a_tab_that_keeps_nothing() {
+        // Red on 01.12.2026: File › Open & Export offered them, and Work Offline would keep what is sent in the tab.
+        let mut s = sample(false);
+        let accounts = s.mailbox.accounts.len();
+        for (id, params) in
+            [("file.new", json!({})), ("file.new", json!({"sample": true})), ("file.open", json!({"name": "x.mailcraft", "data": ""}))]
+        {
+            let refused = s.run(id, &params).unwrap_err().to_string();
+            assert!(refused.contains(NO_MAILBOX_FILE_HERE), "{id}: {refused}");
+            assert_eq!(s.registry.get(id).and_then(|spec| (spec.enabled)(&s)), Some(NO_MAILBOX_FILE_HERE), "{id}");
+        }
+        assert_eq!(s.mailbox.accounts.len(), accounts, "what the page handed over stays");
+        let refused = s.run("sync.offline", &json!({"value": true})).unwrap_err().to_string();
+        assert!(refused.contains(NO_OFFLINE_HERE), "{refused}");
+        assert!(!s.prefs.offline);
+        // Offline already (a choice made before), it can be turned off.
+        s.prefs.offline = true;
+        assert_eq!(s.run("sync.offline", &json!({"value": false})).unwrap()["offline"], false);
+        // A session that keeps its own offers all.
+        let mut open = sample(true);
+        assert!(open.run("sync.offline", &json!({"value": true})).is_ok());
+        assert!(open.run("file.new", &json!({})).is_ok());
     }
 
     #[test]

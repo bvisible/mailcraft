@@ -38,7 +38,8 @@ pub fn specs() -> Vec<CommandSpec> {
         CommandSpec::new("sync.cancel", "Cancel All", "Send / Receive › Download", cancel).pure().params(
             r#"{} — calls off the Send/Receive under way: the accounts waiting their turn are stopped and the one at work stops at its next safe place; what came in stays. Answers {"cancelling": bool (whether a run was under way), "stopped": [account ids]}"#,
         ),
-        CommandSpec::new("sync.offline", "Work Offline", "Send / Receive › Preferences", offline).pure().params(
+        // //// Neoffice — not turned on in a hosting page's tab (`kept_here::offline_refusal`): what is sent would wait in the tab, gone when it closes.
+        CommandSpec::new("sync.offline", "Work Offline", "Send / Receive › Preferences", offline).pure().when(super::kept_here::offline_refusal).params(
             r#"{"value"?: bool} (default: the other way) — while on, MailCraft asks no server for anything: no Send/Receive, no message fetched, no pictures, no sender images, no look-ups; mail that is sent waits in the Outbox, and goes with the first Send/Receive after it is turned off. Kept between runs; not an undo step. Answers {"offline": bool, "outbox": number (messages waiting in the Outboxes)}"#,
         ),
     ]

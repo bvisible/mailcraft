@@ -37,7 +37,7 @@
 use std::collections::HashSet;
 
 use mailcraft_model::sync::{JmapDraftDone, JmapDraftUp, JmapSend, MAX_JMAP_DRAFTS, MAX_JMAP_SENDS, SendDone, SendOutcome, ServerMessage};
-use mailcraft_model::{FolderKind, Id, Mailbox, Message, Queued};
+use mailcraft_model::{AccountKind, FolderKind, Id, Mailbox, Message, Queued};
 
 use super::jmap_down::plausible_id;
 use crate::Session;
@@ -293,6 +293,32 @@ pub fn draft_done(mb: &mut Mailbox, account: Id, done: &JmapDraftDone, said: &mu
         sd.pending = sd.pending && sd.saves != done.saves;
     }
     true
+}
+
+/// A message of a JMAP account taken out of its Outbox into Drafts (Undo Send, Cancel Send): a draft saved here, which
+/// goes up with the next run. The copy of the draft it was written as, when the server has one, is the server's copy
+/// of it again, which the new one replaces (and no longer hidden as the copy of a message that waits). Red on
+/// 01.12.2026: Undo Send said "Saved to Drafts" of a draft only the tab had, lost at the next load.
+pub fn taken_back(mb: &mut Mailbox, id: Id) {
+    let Some(account) = mb.message(id).map(|m| m.account) else { return };
+    if !mb.account(account).is_some_and(|a| a.kind == AccountKind::Jmap) {
+        return;
+    }
+    let folder = mb
+        .folder_of_kind(account, FolderKind::Drafts)
+        .and_then(|f| mb.folder(f))
+        .and_then(|f| f.server.as_ref())
+        .map(|server| server.id.clone())
+        .unwrap_or_default();
+    let Ok(m) = mb.message_mut(id) else { return };
+    let mut sd = m.server_draft.take().unwrap_or_default();
+    let copy = std::mem::take(&mut sd.sent_from);
+    if m.server.is_none() && plausible_id(&copy) {
+        m.server = Some(ServerMessage { id: copy, folder, read: true, ..Default::default() });
+    }
+    sd.pending = true;
+    sd.saves = sd.saves.saturating_add(1);
+    m.server_draft = Some(sd);
 }
 
 /// Take in the copies the server has that nobody wants and that the host could not destroy: each waits in the

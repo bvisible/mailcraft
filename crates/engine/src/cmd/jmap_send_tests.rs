@@ -660,6 +660,56 @@ fn a_draft_that_is_sent_gives_its_server_copy_to_the_message_which_the_host_dest
     assert_eq!(sends(&s, account)[0].draft_copy, "");
 }
 
+#[test]
+fn a_message_taken_back_from_the_outbox_is_a_draft_that_goes_up_and_replaces_the_copy_it_was_written_as() {
+    // Undo Send, red on 01.12.2026: back in Drafts "Saved to Drafts", never filed on the server, lost at the next load.
+    let (mut s, account) = session();
+    s.run("sync.waitBeforeSending", &json!({"seconds": 30})).unwrap();
+    let message = send(&mut s, account, "bob@example.org", "Plans");
+    s.run("compose.undoSend", &json!({})).unwrap();
+    let drafts = s.mailbox.folder_of_kind(account, FolderKind::Drafts).unwrap();
+    assert_eq!(s.mailbox.message(message).map(|m| (m.draft, m.folder)), Some((true, drafts)));
+    let asked = request(&s, account);
+    assert!(asked.sends.is_empty(), "not sent");
+    assert_eq!(asked.drafts.len(), 1, "filed with the next run");
+    assert_eq!((asked.drafts[0].message, asked.drafts[0].replaces.as_str(), asked.drafts[0].mime.subject.as_str()), (message, "", "Plans"));
+    assert_eq!(crate::cmd::account::unpushed(&s, account), 1, "the window starts a run for it");
+    answer(&mut s, account, vec![], vec![filed(message, asked.drafts[0].saves, "E7")]);
+    assert_eq!(s.mailbox.message(message).and_then(|m| m.server.as_ref()).map(|server| server.id.as_str()), Some("E7"));
+    assert!(request(&s, account).drafts.is_empty());
+
+    // Written as a draft the server had: the copy filed now replaces that one, which is no longer hidden as the copy
+    // of a message that waits (it would stay on the server for good, and the draft would come back twice).
+    let (mut s, account) = session();
+    s.run("sync.waitBeforeSending", &json!({"seconds": 30})).unwrap();
+    let draft = save_draft(&mut s, account, "Plans");
+    answer(&mut s, account, vec![], vec![filed(draft, 1, "E5")]);
+    s.run("mail.editDraft", &json!({"id": draft})).unwrap();
+    s.run("compose.set", &json!({"subject": "Plans, changed"})).unwrap();
+    let message = s.run("compose.send", &json!({})).unwrap()["id"].as_u64().unwrap();
+    s.run("compose.undoSend", &json!({})).unwrap();
+    let up = request(&s, account).drafts;
+    assert_eq!((up.len(), up[0].message, up[0].replaces.as_str(), up[0].mime.subject.as_str()), (1, message, "E5", "Plans, changed"));
+    assert!(doomed(&s.mailbox, account).is_empty());
+    let sd = s.mailbox.message(message).and_then(|m| m.server_draft.clone()).unwrap();
+    assert_eq!((sd.sent_from.as_str(), sd.pending), ("", true));
+    // Sent again later, the message takes the copy the server has then.
+    answer(&mut s, account, vec![], vec![filed(message, up[0].saves, "E8")]);
+    s.run("mail.editDraft", &json!({"id": message})).unwrap();
+    let again = s.run("compose.send", &json!({})).unwrap()["id"].as_u64().unwrap();
+    assert_eq!(s.mailbox.message(again).and_then(|m| m.server_draft.as_ref()).map(|d| d.sent_from.as_str()), Some("E8"));
+
+    // An account of another kind is left as it was.
+    let sd = mailcraft_model::sync::ServerDraft { sent_from: "E1".into(), ..Default::default() };
+    let (mut s, _) = session();
+    let local = s.run("account.add", &json!({"email": "local@example.org", "kind": "local"})).unwrap()["id"].as_u64().unwrap();
+    let inbox = s.mailbox.folder_of_kind(local, FolderKind::Inbox).unwrap();
+    let id = s.mailbox.add_message(Message { account: local, folder: inbox, server_draft: Some(sd), ..Default::default() }).unwrap();
+    taken_back(&mut s.mailbox, id);
+    let m = s.mailbox.message(id).unwrap();
+    assert_eq!((m.server.is_none(), m.server_draft.as_ref().map(|d| (d.sent_from.as_str(), d.pending))), (true, Some(("E1", false))));
+}
+
 fn copy(id: &str) -> GraphMessage {
     GraphMessage {
         server: ServerMessage { id: id.into(), ..Default::default() },

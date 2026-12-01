@@ -14,8 +14,10 @@ use crate::{CmdResult, CommandSpec, Session, p};
 
 pub fn specs() -> Vec<CommandSpec> {
     vec![
-        CommandSpec::new("file.new", "New Mailbox", "File", new).pure().params(r#"{"sample"?: bool (start with the sample mailbox)}"#),
-        CommandSpec::new("file.open", "Open Mailbox", "File › Open & Export", open).pure().key("Mod+O").params(r#"{"path": string} | {"name": string, "data": base64}"#),
+        // //// Neoffice — neither in a hosting page's tab (`kept_here::mailbox_file_refusal`): it would take the place of the mailboxes the page handed over.
+        CommandSpec::new("file.new", "New Mailbox", "File", new).pure().when(super::kept_here::mailbox_file_refusal).params(r#"{"sample"?: bool (start with the sample mailbox)}"#),
+        // //// Neoffice — (as above)
+        CommandSpec::new("file.open", "Open Mailbox", "File › Open & Export", open).pure().when(super::kept_here::mailbox_file_refusal).key("Mod+O").params(r#"{"path": string} | {"name": string, "data": base64}"#),
         CommandSpec::new("file.save", "Save Mailbox", "File", save).pure().key("Mod+Shift+S").params(
             r#"{"path"?: string} — the mailbox file, with its messages' content in the folder `<file>.blobs` beside it; without a path or an open file, answers one self-contained file's bytes as base64 `data`"#,
         ),

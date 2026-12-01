@@ -519,6 +519,14 @@ pub(super) static ROWS: &[Row] = &[
         run_word!("This page waits at most 30 seconds before sending: a message waiting longer would stay in this tab if it were closed"),
         &[],
     ),
+    // //// Neoffice — another mailbox in place of the page's, and Work Offline: not in a hosting page's tab (`kept_here`, 01.12).
+    row(
+        KEPT_HERE,
+        Line,
+        run_word!("This page shows the mailboxes its site hands over: another one would take their place until the next visit"),
+        &[],
+    ),
+    row(KEPT_HERE, Line, run_word!("This page works online: a message sent offline would wait in the tab and be gone when it is closed"), &[]),
     row(COMMANDS, Line, run_word!("not available: {why}"), &[("why", Line)]),
     // What became of a change of a contact a server was told, or that waited for it (`remote_contacts::written`).
     row(CONTACTS, Line, run_word!("{name}: its address book can't be changed any more, so the change made here was undone."), &[]),

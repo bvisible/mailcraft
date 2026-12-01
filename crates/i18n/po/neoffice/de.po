@@ -5227,3 +5227,9 @@ msgstr "Diese Seite wartet höchstens 30 Sekunden mit dem Senden: Eine Nachricht
 
 msgid "{n} messages aren't moved: their mail server has moved or removed them since, or the folders they were to go to are gone or won't take them."
 msgstr "{n} Nachrichten werden nicht verschoben: Der Mailserver hat sie inzwischen verschoben oder entfernt, oder ihre Zielordner existieren nicht mehr oder nehmen sie nicht an."
+
+msgid "This page shows the mailboxes its site hands over: another one would take their place until the next visit"
+msgstr "Diese Seite zeigt die Postfächer, die ihr die Website übergibt: Ein anderes würde ihren Platz einnehmen, bis zum nächsten Besuch"
+
+msgid "This page works online: a message sent offline would wait in the tab and be gone when it is closed"
+msgstr "Diese Seite arbeitet online: Eine im Offline-Modus gesendete Nachricht würde in diesem Tab warten und wäre verloren, sobald er geschlossen wird"
