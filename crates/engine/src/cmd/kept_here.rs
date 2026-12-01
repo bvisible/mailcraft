@@ -186,9 +186,56 @@ pub fn account_removal_refusal(s: &Session) -> Option<&'static str> {
     (!s.keeps_local).then_some(NO_REMOVAL_HERE)
 }
 
+/// Why upstream's contacts folders (#1917) aren't offered: a hosting page's contacts are those of its mailboxes' address books, which
+/// the fork's run keeps (`remote_contacts`). Moving one would offer a folder of this computer, which keeps nothing between visits.
+pub const NO_FOLDERS_HERE: &str = "This page's contacts are those of your mailboxes' address books, where each one stays";
+
+/// Upstream's commands of contacts folders (#1917): moving contacts between them, and People showing one of them alone.
+pub const CONTACT_FOLDERS: &[&str] = &["people.moveToFolder", "view.peopleFolder"];
+
+/// Why upstream's All Accounts (#625) isn't offered: a hosting page's Inboxes are listed together in « Toutes les boîtes »
+/// (`view.allInboxes`), first of its Favorites and in the page's own menu, and each mailbox's other folders are its own.
+pub const NO_ALL_ACCOUNTS_HERE: &str = "This page lists your Inboxes together in All Inboxes";
+
+/// Upstream's command that lists every account's folder of a kind together (#625).
+pub const ALL_ACCOUNTS: &str = "view.allAccounts";
+
+/// Why upstream's spelling (#1797) isn't offered: its one dictionary is US English, and a hosting page's people write in their
+/// own language, which the browser checks as they type.
+pub const NO_SPELLING_HERE: &str = "This page has no dictionary of your language: your browser checks your spelling as you type";
+
+/// Upstream's command that walks the spelling of the message being written (F7).
+pub const SPELLING: &str = "review.spelling";
+
+/// The longest wait before sending a hosting page's tab offers (Undo Send, #1799): a message waits in the tab, and one that
+/// waited longer would be held there, unsaid, if the tab were closed meanwhile.
+pub const HOSTED_MOST_WAIT: u8 = 30;
+
+/// Why a longer wait before sending isn't offered, where it isn't.
+pub const NO_LONG_WAIT_HERE: &str =
+    "This page waits at most 30 seconds before sending: a message waiting longer would stay in this tab if it were closed";
+
+/// Why a wait of `seconds` before sending isn't offered, when it isn't: longer than [`HOSTED_MOST_WAIT`] in a hosting page's tab.
+pub fn wait_refusal(s: &Session, seconds: u8) -> Option<&'static str> {
+    (!s.keeps_local && seconds > HOSTED_MOST_WAIT).then_some(NO_LONG_WAIT_HERE)
+}
+
 /// Why the command `id` is refused whoever asks (a script, an agent, a call that names its messages), when it is one of [`LATER`],
-/// [`SUBSCRIBED`], [`ORDERED`], [`OWN_CALENDARS`] or [`OUTLOOK_FAVORITES`], [`SHADED`], or removes an account.
+/// [`SUBSCRIBED`], [`ORDERED`], [`OWN_CALENDARS`] or [`OUTLOOK_FAVORITES`], [`SHADED`], or removes an account; or, since upstream's
+/// v0.16.0, one of [`CONTACT_FOLDERS`], [`ALL_ACCOUNTS`] or [`SPELLING`].
 pub fn later_refusal_of(s: &Session, id: &str) -> Option<&'static str> {
+    if s.keeps_local {
+        return None;
+    }
+    if CONTACT_FOLDERS.contains(&id) {
+        return Some(NO_FOLDERS_HERE);
+    }
+    if id == ALL_ACCOUNTS {
+        return Some(NO_ALL_ACCOUNTS_HERE);
+    }
+    if id == SPELLING {
+        return Some(NO_SPELLING_HERE);
+    }
     if LATER.contains(&id) {
         later_refusal(s)
     } else if SUBSCRIBED.contains(&id) {

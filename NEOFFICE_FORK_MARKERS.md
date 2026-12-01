@@ -31,8 +31,25 @@ A file this fork adds says so in its first lines. `.github/workflows/neoffice-ma
   words, the card buttons' widths and the default categories' names are upstream's now (#1821, #1841), which said them as the
   fork did (`rule_words.rs` gone, its tests kept against `forms::rules::describe`). The status bar is upstream's (`Tokens::scoped`)
   with the fork's lines put back; the Neoffice look's tokens take Light's shape (`theme/neoffice.rs`); the ribbon's new fields
-  are `pub`, as the fork writes its controls whole. GHSA-f55q is held by the fork's `cmd/hidden_table_hosted_tests.rs` too (a table
-  pasted in a hosting page's tab, the draft again and what is sent; a draft's own table), red on `35f9e06`. What came before it:
+  are `pub`, as the fork writes its controls whole. A contact of a JMAP book is left alone by upstream's notes
+  (`contacts_remote::note_contact`, which would take it, in no folder of upstream's, for one kept on this computer and forget its
+  server) and by its repair (`Mailbox::repair_contact_folders`); its categories stay here whatever its book's rights. The mail
+  server a JMAP account's Neoffice server names is believed as a stamping provider is (`auth_results.rs`
+  `from_named_jmap_server`: the topmost `Authentication-Results` with exactly its id), since upstream's `above_intake` refuses a
+  verdict written under the server's own hop, which is where Stalwart writes its own. Nora's pane reads what the reading pane shows
+  (`Message::shown_text`, `nora/observe.rs`, `nora/flow.rs`; GHSA-xh67 in the fork's own reader, tested), and the fork's other
+  `body` reads are listed in `xtask/text-part-readers.txt`. In a hosting page's tab (`Session::keeps_local` false): no contacts
+  folder nor Move to Contacts Folder, no All Accounts (« Toutes les boîtes » is its own), no spelling nor F7 (`kept_here`
+  `CONTACT_FOLDERS`, `ALL_ACCOUNTS`, `SPELLING`, refused whoever asks; `host_later::V016_NOT_HERE` out of Search Commands, with
+  Replace and Download the Stored Mailbox, signature files and the spelling options); no wait before sending over 30 seconds
+  (`kept_here::wait_refusal`), no Classic Light nor a clock that the next visit would set again (`backstage.rs`, `ui.theme`); the
+  window has none of upstream's keeper of the mailbox stored in the browser (`hosted.rs` `hosted_window`: its services are none, so
+  two tabs each read their server) and no File tab for a signature. The UCS Labs logo and "Made by UCS Labs" are out of About, and
+  `assets/trademarks/` out of the tree, as TRADEMARKS.md asks of a changed version (its line naming the trademarks stays).
+  GHSA-f55q is held by the fork's `cmd/hidden_table_hosted_tests.rs` too (a table pasted in a hosting page's tab, the draft again
+  and what is sent; a draft's own table), red on `35f9e06`; the rest by `ui-egui/src/hosted_016_tests.rs`, `hosted_words_tests.rs`
+  (People's card and form now), `kept_tests.rs` (a rule on the header, which a v0.15.0 window keeps aside) and `nora/assist_tests.rs`.
+  What came before it:
 - `448ad7a` (upstream's tag v0.15.0, 2026-11-22, 474 commits after v0.14.0: a reply or forward quotes only what the reading pane
   shows (GHSA-fj8q-crrw-7mxc: `crates/html/src/quote.rs` over `blocks::seen`, `Session::read_at`, `ReadIn`); every string and error
   an agent gets through MCP framed as untrusted (GHSA-78v3-fvm2-qhjx); attachments opened on Linux and the BSDs by the desktop's type
@@ -881,7 +898,9 @@ the marker check does not know as one that takes comments:
   `crates/i18n/po/it.po`, `crates/i18n/po/nl.po` (upstream's Dutch, 0.8.1 on), `crates/i18n/po/ro.po` and
   `crates/i18n/po/zh_CN.po` (upstream's Romanian and Simplified Chinese, 0.13.0 on), `crates/i18n/po/cs.po`,
   `crates/i18n/po/hu.po`, `crates/i18n/po/ka.po` and `crates/i18n/po/pl.po` (upstream's Czech, Hungarian, Georgian and
-  Polish, 0.14.0 on): written by `cargo xtask i18n`, never by hand. They differ from upstream's by the fork's
+  Polish, 0.14.0 on), `crates/i18n/po/he.po`, `crates/i18n/po/ja.po`, `crates/i18n/po/pt_BR.po`, `crates/i18n/po/pt_PT.po`
+  and `crates/i18n/po/sl.po` (upstream's Hebrew, Japanese, both Portugueses and Slovenian, 0.16.0 on): written by
+  `cargo xtask i18n`, never by hand. They differ from upstream's by the fork's
   texts the extractor finds (new entries, untranslated in upstream's catalogues: their translations are in the fork's
   catalogues below) and by the files named in the references of
   shared texts. At the next upstream merge: take upstream's, then run `cargo xtask i18n` again.

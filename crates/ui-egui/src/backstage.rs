@@ -974,26 +974,34 @@ fn options(app: &mut MailApp, ui: &mut Ui, t: &Tokens) {
         #[cfg(any(target_os = "linux", target_os = "freebsd"))]
         ui.label(tl!("On Wayland, restart MailCraft after enabling this option. A reachable X11/XWayland server and a system tray are required."));
     }
-    row(ui, tl!("Clock"), |ui| {
-        let (chosen, twelve) = (app.session.prefs.clock_chosen, app.session.prefs.twelve_hour);
-        let now = (chosen == Some(true)).then_some(twelve);
-        let name = |c: Option<bool>| match c {
-            None => tl!("Automatic (the language's)"),
-            Some(true) => tl!("12-hour (3:05 PM)"),
-            Some(false) => tl!("24-hour (15:05)"),
-        };
-        egui::ComboBox::from_id_salt("opt_clock").selected_text(name(now)).show_ui(ui, |ui| {
-            for (c, code) in [(None, "auto"), (Some(true), "12"), (Some(false), "24")] {
-                if ui.selectable_label(c == now, name(c)).clicked() {
-                    let _ = app.run("file.options", json!({"clock": code}));
+    // //// Neoffice — not in a hosting page's tab: its clock is the page's language's, set again at each visit (web.rs `hosted_app`),
+    // //// Neoffice — so a choice made here would not be kept (#1800).
+    let clock_kept = app.session.keeps_local;
+    if clock_kept {
+        row(ui, tl!("Clock"), |ui| {
+            let (chosen, twelve) = (app.session.prefs.clock_chosen, app.session.prefs.twelve_hour);
+            let now = (chosen == Some(true)).then_some(twelve);
+            let name = |c: Option<bool>| match c {
+                None => tl!("Automatic (the language's)"),
+                Some(true) => tl!("12-hour (3:05 PM)"),
+                Some(false) => tl!("24-hour (15:05)"),
+            };
+            egui::ComboBox::from_id_salt("opt_clock").selected_text(name(now)).show_ui(ui, |ui| {
+                for (c, code) in [(None, "auto"), (Some(true), "12"), (Some(false), "24")] {
+                    if ui.selectable_label(c == now, name(c)).clicked() {
+                        let _ = app.run("file.options", json!({"clock": code}));
+                    }
                 }
-            }
+            });
+            // //// Neoffice — (the row, within `clock_kept`, above.)
         });
-    });
+    }
     row(ui, tl!("Interface theme"), |ui| {
         let cur = app.ui.theme;
         egui::ComboBox::from_id_salt("opt_theme").selected_text(tl!(cur.label())).show_ui(ui, |ui| {
-            for a in crate::theme::Appearance::ALL {
+            // //// Neoffice — no Classic Light in a hosting page's tab, whose look is the page's (the design system's, `ThemeChoice::palette`).
+            let keeps_local = app.session.keeps_local;
+            for a in crate::theme::Appearance::ALL.into_iter().filter(|a| keeps_local || *a != crate::theme::Appearance::ClassicLight) {
                 if ui.selectable_label(a == cur, tl!(a.label())).clicked() {
                     let _ = app.run("ui.theme", json!({"value": a.code()}));
                 }
@@ -1175,7 +1183,12 @@ fn options(app: &mut MailApp, ui: &mut Ui, t: &Tokens) {
         egui::ComboBox::from_id_salt("opt_wait_before_sending")
             .selected_text(wait(prefs.undo_send()))
             .show_ui(ui, |ui| {
-                for n in mailcraft_engine::Prefs::UNDO_SEND_CHOICES {
+                // //// Neoffice — none over 30 seconds in a hosting page's tab, where the message waits (`kept_here::wait_refusal`).
+                let offered: Vec<u8> = mailcraft_engine::Prefs::UNDO_SEND_CHOICES
+                    .into_iter()
+                    .filter(|n| mailcraft_engine::cmd::kept_here::wait_refusal(&app.session, *n).is_none())
+                    .collect();
+                for n in offered {
                     if ui.selectable_label(n == prefs.undo_send(), wait(n)).clicked() {
                         let _ = app.run("sync.waitBeforeSending", json!({"seconds": n}));
                     }
@@ -1186,8 +1199,11 @@ fn options(app: &mut MailApp, ui: &mut Ui, t: &Tokens) {
     });
     // (Whose Favorites the folder pane shows, for an account that signs in with Microsoft.)
     crate::favorites_sync::options(app, ui, t);
-    section(ui, tl!("Spelling"), t);
-    spelling_options(app, ui, t);
+    // //// Neoffice — none in a hosting page's tab: upstream's one dictionary is US English, the browser checks as one types (`kept_here::SPELLING`).
+    if app.session.keeps_local {
+        section(ui, tl!("Spelling"), t);
+        spelling_options(app, ui, t);
+    }
     // Where the system can show them (not in the browser).
     if app.services.alert.is_some() {
         section(ui, tl!("Desktop alerts"), t);

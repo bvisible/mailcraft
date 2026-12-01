@@ -402,7 +402,9 @@ fn nora_is_in_the_ribbon_with_a_host_only() {
                 }
             }
             let buttons = row(tab);
-            assert_eq!(buttons.len() + buttons.iter().map(|b| b.drops.len()).sum::<usize>(), items.len(), "{name}");
+            // (Upstream's controls of the classic ribbon alone, since v0.16.0, are not in the row.)
+            let in_row = items.iter().filter(|item| !item.classic_only).count();
+            assert_eq!(buttons.len() + buttons.iter().map(|b| b.drops.len()).sum::<usize>(), in_row, "{name}");
             assert!(buttons.windows(2).all(|pair| pair[0].item.section <= pair[1].item.section), "{name}");
         }
     }

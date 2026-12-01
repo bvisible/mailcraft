@@ -5231,3 +5231,19 @@ msgstr "• a {to}, oggetto «{subject}», testo «{text}»"
 
 msgid "This page's Favorites are your own"
 msgstr "I preferiti di questa pagina sono suoi"
+
+# //// Neoffice — upstream's v0.16.0, said in a hosting page's tab (kept_here) and by Undo (run_words); translated with Haiku.
+msgid "This page's contacts are those of your mailboxes' address books, where each one stays"
+msgstr "I contatti di questa pagina sono quelli delle rubriche delle vostre caselle, dove ognuno resta"
+
+msgid "This page lists your Inboxes together in All Inboxes"
+msgstr "Questa pagina raccoglie le vostre caselle di posta in arrivo in «Tutte le caselle»"
+
+msgid "This page has no dictionary of your language: your browser checks your spelling as you type"
+msgstr "Questa pagina non ha un dizionario della vostra lingua: il vostro browser controlla l’ortografia mentre scrivete"
+
+msgid "This page waits at most 30 seconds before sending: a message waiting longer would stay in this tab if it were closed"
+msgstr "Questa pagina attende al massimo 30 secondi prima di inviare: un messaggio che attendesse più a lungo resterebbe in questa scheda se venisse chiusa"
+
+msgid "{n} messages aren't moved: their mail server has moved or removed them since, or the folders they were to go to are gone or won't take them."
+msgstr "{n} messaggi non vengono spostati: il server di posta li ha spostati o rimossi nel frattempo, oppure le cartelle di destinazione non esistono più o non li accettano."

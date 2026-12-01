@@ -4163,10 +4163,16 @@ impl Mailbox {
         }
         let folders: HashSet<Id> = self.contact_folders.iter().map(|f| f.id).collect();
         let lost: Vec<Id> = self.contacts.values().filter(|c| c.folder != 0 && !folders.contains(&c.folder)).map(|c| c.id).collect();
+        // //// Neoffice — (see `homeless`.)
+        let jmap: HashSet<Id> = self.accounts.iter().filter(|a| a.kind == crate::AccountKind::Jmap).map(|a| a.id).collect();
         let homeless: Vec<(Id, Id)> = self
             .contacts
             .values()
-            .filter(|c| c.folder == 0 && c.origin.is_remote() && accounts.contains(&c.origin.account))
+            // //// Neoffice — not one of a JMAP account's (`Contact::book`, or none yet): the fork's run keeps those in its address
+            // //// Neoffice — books, in no folder of upstream's.
+            .filter(|c| {
+                c.folder == 0 && c.book == 0 && c.origin.is_remote() && accounts.contains(&c.origin.account) && !jmap.contains(&c.origin.account)
+            })
             .map(|c| (c.id, c.origin.account))
             .collect();
         for id in &lost {

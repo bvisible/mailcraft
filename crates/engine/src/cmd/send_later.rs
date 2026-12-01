@@ -198,6 +198,10 @@ fn wait_before_sending(s: &mut Session, v: &Value) -> CmdResult {
     p::only(v, &["seconds"])?;
     let n = p::u64(v, "seconds").and_then(|n| u8::try_from(n).ok()).filter(|n| Prefs::UNDO_SEND_CHOICES.contains(n));
     let n = n.ok_or_else(|| bad("`seconds` is 0, 5, 10, 15, 20, 30, 60 or 120"))?;
+    // //// Neoffice — no wait of over 30 seconds in a hosting page's tab, whoever asks (`kept_here::wait_refusal`): the message waits there.
+    if let Some(why) = super::kept_here::wait_refusal(s, n) {
+        return Err(CmdError::Disabled(why.to_string()));
+    }
     s.prefs.undo_send_secs = n;
     Ok(json!({"seconds": n}))
 }

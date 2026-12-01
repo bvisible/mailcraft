@@ -347,7 +347,7 @@ impl ContactOp {
 }
 
 /// The changes to the contacts of an account's address books that its server is to be told, oldest first. The engine
-/// says what they are (`sync.contactChanges`); a host carries them out and brings back a [`ContactsUploaded`].
+/// says what they are (`sync.bookChanges`); a host carries them out and brings back a [`ContactsUploaded`].
 #[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(default, rename_all = "camelCase")]
 pub struct ContactsUpload {
@@ -688,7 +688,7 @@ mod tests {
     fn a_change_to_a_contact_round_trips_and_what_goes_up_is_tidied() {
         // A mailbox with nothing waiting writes nothing of it, and reads as before.
         let (mut mailbox, account) = mailbox();
-        assert!(!serde_json::to_string(&mailbox).unwrap().contains("contactChanges"));
+        assert!(!serde_json::to_string(&mailbox).unwrap().contains("bookChanges"));
         let base = Contact {
             id: 7,
             first: "Grace".into(),
@@ -708,12 +708,12 @@ mod tests {
             ..Default::default()
         });
         let json = serde_json::to_string(&mailbox).unwrap();
-        assert!(json.contains(r#""contactChanges":[{"account":"#) && json.contains(r#""kind":"update""#), "{json}");
+        assert!(json.contains(r#""bookChanges":[{"account":"#) && json.contains(r#""kind":"update""#), "{json}");
         assert_eq!(serde_json::from_str::<Mailbox>(&json).unwrap(), mailbox);
         assert_eq!(round_trip(&ContactChange::default()), r#"{"account":0,"kind":"create","contact":0}"#);
         // A list that isn't one, or entries that aren't changes, read as nothing.
         let mut value: serde_json::Value = serde_json::from_str(&json).unwrap();
-        value["contactChanges"] = json!([7, {"kind": "explode"}, {"account": account, "kind": "delete", "remote": "c-x"}]);
+        value["bookChanges"] = json!([7, {"kind": "explode"}, {"account": account, "kind": "delete", "remote": "c-x"}]);
         let lenient: Mailbox = serde_json::from_value(value).unwrap();
         assert_eq!(lenient.book_changes.iter().map(|c| c.kind).collect::<Vec<_>>(), [ContactChangeKind::Delete]);
         // What a host is handed and brings back, from outside: names of many lines, an address that is none, ids that

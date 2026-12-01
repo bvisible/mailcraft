@@ -185,15 +185,13 @@ fn block(app: &MailApp, m: &Message, max: usize, open: bool) -> String {
     out
 }
 
-/// A message's text, its body read into memory when the mailbox keeps it on disk; its HTML as text when it has no text.
+/// A message's text, its body read into memory when the mailbox keeps it on disk.
+// //// Neoffice — what the reading pane shows of it (`Message::shown_text`, upstream's GHSA-xh67-66vf-wmp6), never a text part
+// //// Neoffice — beside HTML that the pane doesn't show: before v0.16.0 Nora read the text part whenever it had words.
 fn body_text(app: &MailApp, m: &Message) -> String {
     let loaded = app.session.loaded_message_where(m.id, |_| false).ok();
-    let body = loaded.as_ref().map_or(&m.body, |m| &m.body);
-    let text = match (&body.html, body.text.trim().is_empty()) {
-        (Some(html), true) => mailcraft_html::to_text(html),
-        _ => body.text.clone(),
-    };
-    clean(&text)
+    let shown = loaded.as_deref().map_or_else(|| m.shown_text(), Message::shown_text);
+    clean(&shown)
 }
 
 /// A message's own text, without the history it quotes under it (as the server reads one to answer it): up to the

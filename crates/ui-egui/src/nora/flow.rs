@@ -291,13 +291,11 @@ fn route(app: &MailApp, m: &Message) -> Result<Route, String> {
 }
 
 /// A message's text for the server, its body read into memory when the mailbox keeps it on disk.
+// //// Neoffice — what the reading pane shows of it (`Message::shown_text`, upstream's GHSA-xh67-66vf-wmp6), never a text part
+// //// Neoffice — beside HTML that the pane doesn't show: before v0.16.0 Nora read the text part whenever it had words.
 fn text_of(app: &MailApp, m: &Message) -> String {
     let loaded = app.session.loaded_message_where(m.id, |_| false).ok();
-    let body = loaded.as_ref().map_or(&m.body, |m| &m.body);
-    match (&body.html, body.text.trim().is_empty()) {
-        (Some(html), true) => mailcraft_html::to_text(html),
-        _ => body.text.clone(),
-    }
+    loaded.as_deref().map_or_else(|| m.shown_text(), Message::shown_text).into_owned()
 }
 
 /// Whether a reply (or a reply to everyone) to `message` is being written.
@@ -744,9 +742,12 @@ const MAX_LINKS: usize = 10_000;
 /// text writes out. [`MAX_LINKS`] at most: past them, an address of the translation stays words.
 fn links_of(app: &MailApp, m: &Message) -> HashSet<String> {
     let loaded = app.session.loaded_message_where(m.id, |_| false).ok();
-    let body = loaded.as_ref().map_or(&m.body, |m| &m.body);
-    let mut blocks = body.html.as_deref().map(mailcraft_html::parse).unwrap_or_default();
-    blocks.extend(mailcraft_html::text_blocks(&body.text));
+    let m: &Message = loaded.as_deref().unwrap_or(m);
+    // //// Neoffice — the text part's addresses only where the pane shows the text part (no HTML): `shown_text` is it then.
+    let mut blocks = match m.body.html.as_deref() {
+        Some(html) => mailcraft_html::parse(html),
+        None => mailcraft_html::text_blocks(&m.shown_text()),
+    };
     let mut links = HashSet::new();
     while let Some(block) = blocks.pop() {
         if links.len() >= MAX_LINKS {

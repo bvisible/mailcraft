@@ -238,6 +238,9 @@ type Entry<'a> = (Topic, &'a Message, String);
 /// their order. An item whose thread can't be started is worked on this one (it is handed to its
 /// thread only once the thread runs, so it comes back when it doesn't); `None` when a thread
 /// gave no answer, its item then lost, for the caller to do it all again on one.
+// //// Neoffice — in the browser build it is handed one item (`threads_for`: `available_parallelism` is an error there), worked on
+// //// Neoffice — this thread, and no thread is started nor waited for. Said so for the wasm clippy pass of neoffice-ci.yml.
+#[allow(clippy::disallowed_methods)]
 pub(crate) fn on_threads<T: Send, R: Send>(items: Vec<T>, work: impl Fn(T) -> R + Sync) -> Option<Vec<R>> {
     let work = &work;
     std::thread::scope(|scope| {

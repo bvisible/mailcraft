@@ -239,6 +239,27 @@ pub(super) static ROWS: &[Row] = &[
     row(UNDO, Line, run_word!("{n} messages were permanently deleted: that can't be undone here."), &[]),
     row(UNDO, Line, run_word!("Sending '{subject}' can't be undone."), &[]),
     row(UNDO, Line, run_word!("Sending {n} messages can't be undone."), &[]),
+    // //// Neoffice — upstream's v0.16.0: an IMAP move Undo can't take back (#1884).
+    row(
+        UNDO,
+        Line,
+        run_word!("'{subject}' isn't moved: its mail server has moved or removed it since, or the folder it was to go to is gone or won't take it."),
+        &[],
+    ),
+    row(
+        UNDO,
+        Line,
+        run_word!("{n} message isn't moved: its mail server has moved or removed it since, or the folder it was to go to is gone or won't take it."),
+        &[],
+    ),
+    row(
+        UNDO,
+        Line,
+        run_word!(
+            "{n} messages aren't moved: their mail server has moved or removed them since, or the folders they were to go to are gone or won't take them."
+        ),
+        &[],
+    ),
     // A command's refusals for a JMAP account.
     row(
         MAILBOX,
@@ -488,6 +509,16 @@ pub(super) static ROWS: &[Row] = &[
     row(KEPT_HERE, Line, run_word!("This page's Favorites are your own"), &[]),
     row(KEPT_HERE, Line, run_word!("This page's mailboxes come from the site that opened them: remove one there"), &[]),
     row(KEPT_HERE, Line, run_word!("This page's rules run when you run them, not as mail arrives: a rule shows no desktop alert here"), &[]),
+    // //// Neoffice — what of upstream's v0.16.0 a hosting page's tab doesn't offer (`kept_here`).
+    row(KEPT_HERE, Line, run_word!("This page's contacts are those of your mailboxes' address books, where each one stays"), &[]),
+    row(KEPT_HERE, Line, run_word!("This page lists your Inboxes together in All Inboxes"), &[]),
+    row(KEPT_HERE, Line, run_word!("This page has no dictionary of your language: your browser checks your spelling as you type"), &[]),
+    row(
+        KEPT_HERE,
+        Line,
+        run_word!("This page waits at most 30 seconds before sending: a message waiting longer would stay in this tab if it were closed"),
+        &[],
+    ),
     row(COMMANDS, Line, run_word!("not available: {why}"), &[("why", Line)]),
     // What became of a change of a contact a server was told, or that waited for it (`remote_contacts::written`).
     row(CONTACTS, Line, run_word!("{name}: its address book can't be changed any more, so the change made here was undone."), &[]),

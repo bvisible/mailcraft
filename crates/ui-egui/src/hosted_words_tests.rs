@@ -11,8 +11,9 @@
 use egui_kittest::Harness;
 use mailcraft_engine::Session;
 use mailcraft_engine::cmd::remote::{apply_calendars, apply_events};
-use mailcraft_model::remote::{CalendarsDownload, EventsDownload, RemoteCalendar, RemoteEvent};
-use mailcraft_model::{Mailbox, Rights};
+use mailcraft_model::book::{BooksDownload, RemoteBook};
+use mailcraft_model::remote::{CalendarsDownload, ContactsDownload, EventsDownload, RemoteCalendar, RemoteContact, RemoteEvent};
+use mailcraft_model::{Labeled, Mailbox, Rights};
 use serde_json::{Value, json};
 
 use crate::{MailApp, Services};
@@ -56,6 +57,25 @@ fn app() -> (MailApp, u64) {
     let events = vec![event("E1", "Dentist", 1), event("E2", "Budget", 3)];
     let download = EventsDownload { account, email: ME.into(), from: NOW - 86_400, to: NOW + 86_400, complete: true, events, ..Default::default() };
     apply_events(&mut session, &download).unwrap();
+    // The team's address book on the server, with Bob in it (since upstream's v0.16.0 People shows where a contact is kept,
+    // #1917).
+    let book = RemoteBook { id: "neoffice".into(), name: "Neoffice".into(), main: true, may_remove: true, plain: true, ..Default::default() };
+    mailcraft_engine::cmd::remote_contacts::apply_books(
+        &mut session,
+        &BooksDownload { account, email: ME.into(), complete: true, books: vec![book] },
+    )
+    .unwrap();
+    let bob = RemoteContact {
+        id: "c-bob".into(),
+        book: "neoffice".into(),
+        first: "Bob".into(),
+        last: "Stone".into(),
+        emails: vec![Labeled::new("", "bob@example.org")],
+        phones: vec![Labeled::new("fax", "+41 21 000 00 00")],
+        ..Default::default()
+    };
+    let contacts = ContactsDownload { account, email: ME.into(), complete: true, contacts: vec![bob], ..Default::default() };
+    mailcraft_engine::cmd::remote::apply_contacts(&mut session, &contacts).unwrap();
     let mut app = MailApp::new(
         session,
         Services { jmap_host_credentials: true, accounts_home: Some("https://erp.example.org/app".into()), ..Services::default() },
@@ -129,6 +149,15 @@ fn nothing_drawn_in_a_hosting_pages_tab_names_a_computer_or_outlook() {
         found.extend(wrong(&h, page));
     }
     run(&mut h, "ui.backstage", json!({"value": false}));
+    // People since upstream's v0.16.0: a contact's card (where it is kept, #1917), the list of contacts folders, and the form.
+    let bob = h.state().session.mailbox.contacts.values().find(|c| c.first == "Bob").unwrap().id;
+    run(&mut h, "view.people", json!({}));
+    run(&mut h, "people.select", json!({"id": bob}));
+    found.extend(wrong(&h, "a contact's card"));
+    run(&mut h, "ui.dialog", json!({"name": "editContact", "id": bob}));
+    found.extend(wrong(&h, "a contact's form"));
+    h.state_mut().dialog = None;
+    h.run_steps(2);
     let event = h.state().session.mailbox.events.values().find(|e| e.title == "Dentist").unwrap().id;
     run(&mut h, "view.calendar", json!({}));
     h.state_mut().session.sel.event = Some(event);

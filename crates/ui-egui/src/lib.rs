@@ -340,6 +340,8 @@ mod hosted_accounts;
 mod rule_words_tests;
 // //// Neoffice — tests: nothing drawn in a hosting page's tab names a computer or Outlook.
 #[cfg(test)]
+mod hosted_016_tests; // //// Neoffice — what of upstream's v0.16.0 a hosting page's tab offers.
+#[cfg(test)]
 mod hosted_words_tests;
 mod shared_permission;
 #[cfg(test)]
@@ -391,7 +393,7 @@ mod theme_dark_style_tests;
 pub mod unconfirmed;
 #[cfg(test)]
 mod unified_restore_tests;
-pub mod unsent;
+pub mod unsent; // //// Neoffice — what of the window waits to go to a server, for a hosting page that asks before it closes.
 #[cfg(test)]
 mod update_switches_tests;
 pub mod updates;
@@ -3519,6 +3521,8 @@ impl MailApp {
                 Ok(json!({}))
             }
             "ui.theme" => match s("value").and_then(theme::Appearance::from_code) {
+                // //// Neoffice — no Classic Light in a hosting page's tab: its look is the page's (`ThemeChoice::palette`).
+                Some(theme::Appearance::ClassicLight) if !self.session.keeps_local => Err("This page's look is the page's own".into()),
                 Some(a) => {
                     self.ui.theme = a;
                     Ok(json!({"value": a.code()}))

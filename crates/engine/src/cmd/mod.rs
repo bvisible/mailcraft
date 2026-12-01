@@ -108,13 +108,12 @@ pub mod stream_correct;
 // //// Neoffice — every way a hosting page's tab quotes a message (GHSA-fj8q-crrw-7mxc).
 #[cfg(test)]
 mod hidden_quote_hosted_tests;
-// //// Neoffice — a table pasted or reopened in a hosting page's tab (GHSA-f55q-xcgx-8vpx).
 #[cfg(test)]
 mod hidden_quote_tests;
 #[cfg(test)]
 mod hidden_selection_tests;
 #[cfg(test)]
-mod hidden_table_hosted_tests;
+mod hidden_table_hosted_tests; // //// Neoffice — a table pasted or reopened in a hosting page's tab (GHSA-f55q-xcgx-8vpx).
 pub mod imap_again;
 #[cfg(test)]
 mod imap_outbox_tests;

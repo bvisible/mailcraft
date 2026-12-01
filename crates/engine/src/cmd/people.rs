@@ -535,7 +535,11 @@ fn categorize(s: &mut Session, v: &Value) -> CmdResult {
         return Err(fail(why));
     }
     let (id, name, account, on) = categorizing(s, v)?;
-    own_target(s, &json!({"id": id}))?;
+    // //// Neoffice — a contact of a JMAP server's address book keeps its categories here (the fork's run sends a card's name,
+    // //// Neoffice — company, title, addresses and numbers, `remote_contacts::written`): its book's rights don't refuse them.
+    if s.mailbox.contact(id).is_none_or(|c| c.book == 0) {
+        own_target(s, &json!({"id": id}))?;
+    }
     let server = contacts_remote::server_copy(&s.mailbox, id);
     // The contact takes the spelling of its account's list; a new name joins that list.
     let spelling = super::category::spelled(s, account, &name, on)?;

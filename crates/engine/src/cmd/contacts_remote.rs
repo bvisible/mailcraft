@@ -101,6 +101,12 @@ pub(crate) fn server_copy(mailbox: &Mailbox, id: Id) -> Option<Contact> {
 /// own idea of what the server calls it is set to match. Refused, with a reason, when a new note
 /// would be one too many ([`MAX_CONTACT_CHANGES`]); nothing is changed then.
 pub(crate) fn note_contact(mailbox: &mut Mailbox, id: Id, server: Option<Contact>) -> Result<(), CmdError> {
+    // //// Neoffice — a contact of a JMAP server's address book (`Contact::book`) is the fork's run's to tell its server of
+    // //// Neoffice — (`remote_contacts::written`): no note of upstream's, and its origin stays (it is in no contacts folder of
+    // //// Neoffice — upstream's, which would take it for one kept on this computer and forget its server).
+    if mailbox.contact(id).is_some_and(|c| c.book != 0) || server.as_ref().is_some_and(|s| s.book != 0) {
+        return Ok(());
+    }
     let server = server.filter(|s| !s.origin.id.is_empty());
     let at = mailbox.contact_changes.iter().position(|c| c.contact == id);
     let here = mailbox.contact(id).cloned();

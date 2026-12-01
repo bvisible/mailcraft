@@ -3626,11 +3626,13 @@ fn adopt(mailbox: &mut Mailbox, account: Id, id: Id, mut fresh: Event, token: &s
 pub fn merge_contacts(mailbox: &mut Mailbox, download: &ContactsDownload) -> Result<Merged, CmdError> {
     // //// Neoffice — a JMAP account's contacts are those of its server's address books, which the fork's run brings (`remote_contacts`,
     // //// Neoffice — `crates/jmap-fork`; upstream's JMAP client, `crates/jmap`, is not built here): merged as before, each in its book.
-    // //// Neoffice — Any other account's go to upstream's contacts folders (#1917).
-    if owner(mailbox, download.account, &download.email)?.kind != mailcraft_model::AccountKind::Jmap {
+    let account = owner(mailbox, download.account, &download.email)?.id;
+    let books = mailbox.account(account).is_some_and(|a| a.kind == mailcraft_model::AccountKind::Jmap)
+        || mailbox.address_books.iter().any(|b| b.origin.account == account)
+        || download.contacts.iter().any(|c| !c.book.is_empty());
+    if !books {
         return super::contacts_remote::merge_contacts(mailbox, download);
     }
-    let account = owner(mailbox, download.account, &download.email)?.id;
     let mut merged = Merged::default();
     // //// Neoffice — a contact made here that the download has under its mark is that card from now on, and what waits to be told to the server of a contact stays as it is here until then (`remote_contacts`).
     let (waiting, adopted) = super::remote_contacts::before_merge(mailbox, account, download);

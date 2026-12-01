@@ -1088,6 +1088,16 @@ const NOT_PROVOKED: &[(&str, &str)] = &[
     ("1 note couldn't be read: {why}", "as above"),
     ("{n} notes couldn't be read: {why}", "as above"),
     ("the notes hold more text than one reading takes, and these are not shown", "as above"),
+    // (Upstream's v0.16.0, #1884: what Undo says of an IMAP move its server has made already; a JMAP run makes none of these.)
+    (
+        "'{subject}' isn't moved: its mail server has moved or removed it since, or the folder it was to go to is gone or won't take it.",
+        "Undo of an IMAP account's move: no JMAP run",
+    ),
+    ("{n} message isn't moved: its mail server has moved or removed it since, or the folder it was to go to is gone or won't take it.", "as above"),
+    (
+        "{n} messages aren't moved: their mail server has moved or removed them since, or the folders they were to go to are gone or won't take them.",
+        "as above",
+    ),
 ];
 
 /// The files whose rows are a JMAP account's calendar and address book job's, or the engine's about their items, not a

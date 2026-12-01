@@ -47,7 +47,7 @@ crates/mobile/src/message.rs 2  # the phone's pane, as the desktop's
 apps/mailcraft-cli/src/main.rs 1  # a test in the file
 apps/mailcraft/src/ews_mail_flow.rs 2  # #[cfg(test)] module
 apps/mailcraft/src/graph_mail_flow.rs 5  # #[cfg(test)] module
-apps/mailcraft/src/jmap_mail_flow.rs 2  # #[cfg(test)] module
+# //// Neoffice — apps/mailcraft/src/jmap_mail_flow.rs: the fork's file reads no text part (upstream's tests of its JMAP run are left out of it).
 crates/engine/examples/mailbox_bench.rs 1  # a benchmark
 crates/engine/src/cmd/calendar/invitation.rs 6  # inline tests
 crates/net/src/sync.rs 7  # inline tests (a too-large note) and the note; fetched bytes
@@ -132,3 +132,22 @@ crates/ui-egui/src/alerts.rs 1  # a desktop alert's body text
 crates/net/src/dav.rs 1  # an HTTP request's or reply's bytes, not a message's
 crates/net/src/graph/contacts.rs 4  # a Graph request's or reply's body (JSON), not a message's
 crates/ui-egui/src/spelling_dialog.rs 1  # the owner's own draft being checked for spelling (not a received message)
+
+# //// Neoffice — the fork's own files. None hands a message's text part to an agent, a search, a rule or a list: Nora's pane reads
+# //// Neoffice — `Message::shown_text` (nora/observe.rs, nora/flow.rs, since v0.16.0). What is counted here is an HTTP request's or
+# //// Neoffice — answer's `body` (the browser's fetch, Nora's server, the JMAP client and its in-process server), which is no message's;
+# //// Neoffice — a slim copy's text part cut for storage; and the body of a translation Nora shows, made whole.
+apps/mailcraft-web/src/browser_fetch.rs 1  # an HTTP request's body (fetch), not a message's
+apps/mailcraft-web/src/fetch_rules.rs 7  # tests of what an HTTP request carries as its body
+apps/mailcraft-web/src/page_signature.rs 1  # #[cfg(test)] module: the text part a message with the page's signature is sent with
+crates/jmap-fork/src/fetch.rs 1  # an HTTP answer's body (a blob downloaded whole)
+crates/jmap-fork/src/lib.rs 2  # an HTTP answer's body (JMAP's JSON, a problem's details)
+crates/jmap-fork/src/pim/contacts/push.rs 2  # a JMAP answer's body for one change of a contact
+crates/jmap-fork/src/pim/push.rs 2  # a JMAP answer's body for one change of a calendar or a note
+crates/jmap-fork/src/standin.rs 2  # the in-process test server: a request's body, and the words a search filter matches in a message it keeps
+crates/jmap-fork/src/standin/loopback.rs 1  # the in-process test server: an answer's body on the loopback
+crates/jmap-fork/src/standin/outgoing.rs 1  # the in-process test server: an upload's body
+crates/model/src/mailbox_bulk.rs 1  # storage: a slim copy's text part cut to its start
+crates/ui-egui/src/nora/answer.rs 2  # Nora's server's HTTP answer body
+crates/ui-egui/src/nora/assist.rs 3  # Nora's server's HTTP request and answer bodies
+crates/ui-egui/src/nora/flow.rs 1  # the body of a translation Nora shows, made whole (text and HTML)

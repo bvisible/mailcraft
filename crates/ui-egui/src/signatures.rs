@@ -287,13 +287,16 @@ fn editing(app: &mut MailApp, ui: &mut Ui, t: &Tokens) {
                 }
             }
         }
-        let tab = ui.add_enabled(!cfg!(target_arch = "wasm32"), egui::Button::selectable(file_tab, tl!("File")));
-        app.hit.add("signatureFileTab", 0, tab.rect);
-        if tab.clicked() {
-            if let Err(why) = app.run("ui.signatureFile", json!({"name": name, "enabled": true})) {
-                refuse(app, why);
-            } else {
-                app.signature_note = None;
+        // //// Neoffice — not in a hosting page's tab: its signatures are its site's, and a file of this computer isn't read again there (#1878).
+        if app.session.keeps_local {
+            let tab = ui.add_enabled(!cfg!(target_arch = "wasm32"), egui::Button::selectable(file_tab, tl!("File")));
+            app.hit.add("signatureFileTab", 0, tab.rect);
+            if tab.clicked() {
+                if let Err(why) = app.run("ui.signatureFile", json!({"name": name, "enabled": true})) {
+                    refuse(app, why);
+                } else {
+                    app.signature_note = None;
+                }
             }
         }
     });

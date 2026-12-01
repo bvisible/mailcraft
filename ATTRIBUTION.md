@@ -6,12 +6,9 @@ Every non-code asset in this repository (fonts, icons, images, example files) is
 
 Generated-in-code art is original and has no file to list: the UI icon set (`crates/ui-egui/src/icons.rs`), the sample mailbox (`crates/engine/src/sample.rs`), the category colours (`crates/model/src/mailbox.rs`) and the theme colours (`crates/ui-egui/src/theme.rs`). The app icon files below are written by `cargo xtask icon` from the drawing in `assets/app-icon/source/mailcraft.svg`.
 
+<!-- //// Neoffice — the four UCS Labs files of `assets/trademarks/` are left out of this changed version, as TRADEMARKS.md asks (with About's `labs_mark`). -->
 | Asset | Author | Source | Licence | Notes |
 |---|---|---|---|---|
-| `assets/trademarks/UCS_Labs_Monogram_v2.svg` | UCS Care Group Limited (UCS Labs) | own brand pack | trademark, all rights reserved, not MIT OR Apache-2.0; see [TRADEMARKS.md](TRADEMARKS.md) | The UCS Labs monogram, dark; the source of the PNG below |
-| `assets/trademarks/UCS_Labs_Monogram_White_v2.svg` | UCS Care Group Limited (UCS Labs) | own brand pack | trademark, all rights reserved, not MIT OR Apache-2.0; see [TRADEMARKS.md](TRADEMARKS.md) | The UCS Labs monogram, white; the source of the PNG below |
-| `assets/trademarks/ucs-labs-monogram-128.png` | UCS Care Group Limited (UCS Labs) | own brand pack | trademark, all rights reserved, not MIT OR Apache-2.0; see [TRADEMARKS.md](TRADEMARKS.md) | 128 px render of the dark monogram (`rsvg-convert`), shown in About on light themes |
-| `assets/trademarks/ucs-labs-monogram-white-128.png` | UCS Care Group Limited (UCS Labs) | own brand pack | trademark, all rights reserved, not MIT OR Apache-2.0; see [TRADEMARKS.md](TRADEMARKS.md) | 128 px render of the white monogram (`rsvg-convert`), shown in About on dark themes |
 | `docs/images/swipe-left-delete.png` | MailCraft contributors | screenshot of MailCraft using its invented sample mailbox, made with `crates/ui-egui/examples/ui_shot.rs` | MIT OR Apache-2.0 | Swipe left to delete |
 | `docs/images/swipe-right-archive.png` | MailCraft contributors | screenshot of MailCraft using its invented sample mailbox, made with `crates/ui-egui/examples/ui_shot.rs` | MIT OR Apache-2.0 | Swipe right to archive |
 | `docs/images/imap-folder-labels-before.png` | MailCraft contributors | screenshot of MailCraft with a synthetic IMAP folder listing, made with `crates/ui-egui/examples/ui_shot.rs` | MIT OR Apache-2.0 | Nested IMAP folder label before #2035 |

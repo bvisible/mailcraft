@@ -46,7 +46,7 @@ use super::{FolderListing, GraphProgress, MessagePage, SendDone, ThreadOf, is_fa
 use super::{FolderChange, FolderChangeDone};
 use crate::contact_sync::{ContactOp, ContactsUploaded, FolderOwner};
 use crate::remote::ContactsDownload;
-use crate::{Id, Message};
+use crate::{Id, Message}; // //// Neoffice — (`Message`: the copy of a draft of the fork's `JmapSend`.)
 
 /// Most messages of one mailbox that a run reads (the newest ones): what [`JmapMailRequest::window`]
 /// is held to, here and by the host.

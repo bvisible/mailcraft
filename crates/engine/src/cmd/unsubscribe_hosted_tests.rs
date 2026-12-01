@@ -13,6 +13,8 @@ use serde_json::json;
 use crate::Session;
 
 const PASSED: &str = "mx.lumen.example; spf=pass smtp.mailfrom=news.example; dkim=pass header.d=news.example; dmarc=pass header.from=news.example";
+/// The hop at which the account's server took the mail in from the list's.
+const INTAKE: &str = "from mail.news.example (mail.news.example [198.51.100.7]) by mx.lumen.example (Postfix) with ESMTPS id 4Ab1Cd for <avery@lumen.example>; Tue, 3 Nov 2026 10:00:01 +0000";
 const SIGNED: &str = "v=1; a=rsa-sha256; d=news.example; s=s1; h=from:subject:list-unsubscribe:list-unsubscribe-post; bh=AA; b=BB";
 
 /// A session with Avery's account, whose Inbox has one message from the list with `headers`; `hosted`: a hosting page's tab.
@@ -32,7 +34,10 @@ fn with(hosted: bool, headers: &[(&str, &str)]) -> (Session, Id) {
         subject: "This week".into(),
         message_id: "week@news.example".into(),
         date: 100,
-        headers: headers.iter().map(|(h, v)| ((*h).into(), (*v).into())).collect(),
+        // The account's server's hop under its verdict, and split as a message read by this version is: upstream's v0.16.0
+        // believes the verdict of a server of the account's own domain only above the hop at which it took the mail in.
+        headers: headers.iter().map(|(h, v)| ((*h).into(), (*v).into())).chain([("Received".into(), INTAKE.into())]).collect(),
+        hops_kept: true,
         ..Default::default()
     };
     let result = SyncResult {

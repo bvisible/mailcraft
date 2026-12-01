@@ -922,3 +922,19 @@ msgstr "• aan {to}, onderwerp “{subject}”, tekst “{text}”"
 
 msgid "This page's Favorites are your own"
 msgstr "De favorieten van deze pagina zijn van u"
+
+# //// Neoffice — upstream's v0.16.0, said in a hosting page's tab (kept_here) and by Undo (run_words); translated with Haiku.
+msgid "This page's contacts are those of your mailboxes' address books, where each one stays"
+msgstr "De contacten van deze pagina zijn die van de adresboeken van uw postvakken, waar elk blijft"
+
+msgid "This page lists your Inboxes together in All Inboxes"
+msgstr "Deze pagina toont uw postvakken IN samen in ‘Alle postvakken IN’"
+
+msgid "This page has no dictionary of your language: your browser checks your spelling as you type"
+msgstr "Deze pagina heeft geen woordenboek voor uw taal: uw browser controleert de spelling terwijl u typt"
+
+msgid "This page waits at most 30 seconds before sending: a message waiting longer would stay in this tab if it were closed"
+msgstr "Deze pagina wacht maximaal 30 seconden met verzenden: een bericht dat langer wacht, zou in dit tabblad blijven als het gesloten wordt"
+
+msgid "{n} messages aren't moved: their mail server has moved or removed them since, or the folders they were to go to are gone or won't take them."
+msgstr "{n} berichten worden niet verplaatst: de mailserver heeft ze sindsdien verplaatst of verwijderd, of de doelmappen bestaan niet meer of nemen ze niet aan."

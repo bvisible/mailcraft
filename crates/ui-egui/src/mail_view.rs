@@ -1116,6 +1116,7 @@ fn mixes_accounts(s: &mailcraft_engine::Session) -> bool {
     if mailcraft_engine::unified::of(s).is_some() {
         return true;
     }
+    // //// Neoffice — (with « Toutes les boîtes », below.)
     (s.view.scope == mailcraft_engine::Scope::Everywhere
         && s.mailbox.accounts.len() > 1
         && !mailcraft_model::search::Query::parse(&s.view.search).is_empty())

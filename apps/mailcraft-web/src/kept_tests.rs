@@ -152,6 +152,27 @@ fn a_rules_exceptions_come_back_and_an_older_window_cant_read_the_rule_without_t
     assert!(next.rules.is_empty());
 }
 
+/// A rule on words of the header (upstream's v0.16.0, #566), as a condition and as an exception, comes back whole at the next
+/// visit; a window still on v0.15.0 (a tab left open) has no such condition, can't read the rule, and keeps it aside unchanged
+/// instead of acting without it or writing it back without it.
+#[test]
+fn a_rule_on_the_header_comes_back_whole_and_a_window_of_before_leaves_it_alone() {
+    let mut first = window(&[ADA], &["Minvoices"], true, 0);
+    let invoices = folder(&first, ADA, "Minvoices");
+    let header = Condition::HeaderContains(vec!["x-list-id: invoices".into()]);
+    let spared = vec![Condition::HeaderContains(vec!["x-priority: 1".into()])];
+    first.rules = vec![Rule { conditions: vec![header.clone()], exceptions: spared.clone(), ..rule("Lists", vec![Action::MoveTo(invoices)]) }];
+    let kept = take(&first, &[ADA.to_string()]);
+    let written = kept.rules[0].to_string();
+    // (v0.15.0's `Condition` has no `headerContains`: its window reads such a rule as one of a newer build's, aside.)
+    assert!(written.contains("\"headerContains\""), "{written}");
+    let mut next = window(&[ADA], &["Minvoices"], true, 40);
+    assert_eq!(put_rules(&mut next, &kept.rules), Some(vec![]));
+    assert_eq!(next.rules[0].conditions, vec![header]);
+    assert_eq!(next.rules[0].exceptions, spared);
+    assert_eq!(take(&next, &[ADA.to_string()]), kept, "read back, the same");
+}
+
 /// A rule is its mailbox's at the next visit too, whatever number its account has there.
 #[test]
 fn a_rule_is_its_mailboxs_at_the_next_visit_where_the_mailboxes_come_in_another_order() {

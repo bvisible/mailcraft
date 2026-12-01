@@ -17,9 +17,6 @@ use crate::cmd::remote::{apply_contacts, forget};
 use crate::{CmdError, Session};
 
 const ME: &str = "ada@example.org";
-/// What the server of a mail program that keeps a team's contacts says of one it keeps (`changeable`).
-const NOT_SENT_BACK: &str =
-    "This contact is kept by the server of ada@example.org. Changes made here are not sent back yet, so it can't be changed or deleted here.";
 
 fn at(year: i32, month: u8, day: u8, hour: u8) -> Timestamp {
     DateTime::new(Date::new(year, month, day).unwrap(), hour, 0, 0).unwrap().to_timestamp(0)
@@ -143,7 +140,7 @@ fn a_download_with_books_makes_the_books_and_places_each_contact_in_one() {
     assert!(matches!(s.run("sync.applyBooks", &json!({})), Err(CmdError::Params(_))));
     assert!(matches!(s.run("sync.applyBooks", &json!({"download": {"books": 5}})), Err(CmdError::Params(_))));
     assert!(s.mailbox == snapshot);
-    assert!(s.mailbox.clone().repair().is_empty());
+    assert_eq!(s.mailbox.clone().repair(), Vec::<String>::new());
 }
 
 #[test]
@@ -245,7 +242,7 @@ fn a_book_whose_cards_cannot_be_deleted_refuses_delete_only() {
 }
 
 #[test]
-fn a_graph_contact_is_refused_with_its_present_words() {
+fn a_graph_contact_is_upstreams_to_change_and_in_no_book() {
     let now = at(2026, 10, 14, 16);
     let mut s = Session::at(crate::sample::mailbox(now, 0), now, 0);
     let added = run(&mut s, "account.add", json!({"email": ME, "incoming": {"host": "outlook.example.org"}, "auth": "oauth2"}));
@@ -255,9 +252,12 @@ fn a_graph_contact_is_refused_with_its_present_words() {
     let bob = kept(&s, account, "c-bob");
     assert!(bob.book == 0 && s.mailbox.book_of(&bob).is_none());
     run(&mut s, "people.select", json!({"id": bob.id}));
-    assert_eq!((greyed(&s, "people.edit"), greyed(&s, "people.delete")), (None, None), "as before: refused when pressed");
-    assert_eq!(refused(&mut s, "people.edit", json!({"id": bob.id, "first": "Robert"})), NOT_SENT_BACK);
-    assert_eq!(refused(&mut s, "people.delete", json!({"id": bob.id})), NOT_SENT_BACK);
+    assert_eq!((greyed(&s, "people.edit"), greyed(&s, "people.delete")), (None, None));
+    // Since upstream's v0.16.0 a Microsoft account's contacts go back to its server (#1917, `contacts_remote`): changed here,
+    // the change waits for it there, and nothing of a book's.
+    run(&mut s, "people.edit", json!({"id": bob.id, "first": "Robert"}));
+    assert!(s.mailbox.book_changes.is_empty());
+    assert_eq!(s.mailbox.contact(bob.id).map(|c| c.first.as_str()), Some("Robert"));
 }
 
 #[test]

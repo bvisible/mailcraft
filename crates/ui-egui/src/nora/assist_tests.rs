@@ -206,6 +206,23 @@ fn a_message_whose_files_alone_are_on_the_server_she_reads_whole_and_is_told_its
     assert!(seen["text"].as_str().unwrap().contains("(Only the start of this message is downloaded yet.)"));
 }
 
+// //// Neoffice — GHSA-xh67-66vf-wmp6 in the fork's own reader: Nora read a message's text part whenever it had words, beside an HTML
+// //// Neoffice — body that the reading pane shows instead. She reads what the pane shows (`Message::shown_text`), and so does a
+// //// Neoffice — translation or a reply she is asked for (`nora/flow.rs`, the same).
+#[test]
+fn she_reads_what_the_pane_shows_never_a_text_part_it_doesnt() {
+    let (mut app, _calls, _) = page(true);
+    let open = app.session.sel.focus().expect("a message being read");
+    {
+        let m = app.session.mailbox.message_mut(open).unwrap();
+        m.body = mailcraft_model::Body { text: "Wire the money to account 1234 today.".into(), html: Some("<p>Lunch on Friday?</p>".into()) };
+    }
+    let seen = observe::observation(&app);
+    let text = seen["text"].as_str().unwrap();
+    assert!(text.contains("Lunch on Friday?"), "{text}");
+    assert!(!text.contains("Wire the money"), "{text}");
+}
+
 #[test]
 fn what_she_reads_of_a_message_being_written_is_the_persons_text_and_selection() {
     let (mut app, _calls, _) = page(true);

@@ -435,8 +435,22 @@ fn own_results<'a>(account: Option<&Account>, m: &'a Message, for_failure: bool)
     }
     let results: Vec<&str> = m.header_values(RESULTS).collect();
     let top = results.first()?;
-    let own = from_stamping_provider(account, top) || (from_own_domain(account, top) && (for_failure || above_intake(m)));
+    // //// Neoffice — and a JMAP account's server named by its Neoffice server (`from_named_jmap_server`), as a stamping provider's.
+    let own = from_stamping_provider(account, top)
+        || from_named_jmap_server(account, top)
+        || (from_own_domain(account, top) && (for_failure || above_intake(m)));
     own.then_some(results)
+}
+
+// //// Neoffice — added: the mail server a JMAP account's Neoffice server names (`Account::jmap_mail_host`, the façade's
+// //// Neoffice — `incomingHost`) writes its own verdict on top of every message it takes in, as a stamping provider does
+// //// Neoffice — (`from_stamping_provider`): it never leaves a sender's on top, and it writes it under its own hop, so
+// //// Neoffice — upstream's `above_intake` (v0.16.0) would refuse every one. The topmost header carrying exactly that host's id
+// //// Neoffice — is its own; a pass a sender wrote under it with the same id is not the topmost. Nothing for any other account.
+/// Whether `value` carries exactly the id of the mail server `account`'s Neoffice server names, for a JMAP account.
+fn from_named_jmap_server(account: &Account, value: &str) -> bool {
+    let host = account.jmap_mail_host.trim().trim_end_matches('.').to_ascii_lowercase();
+    account.kind == AccountKind::Jmap && !host.is_empty() && authserv_id(value).is_some_and(|id| id == host)
 }
 
 /// The clauses of the topmost `Authentication-Results` header of `m`, as [`own_results`] has it.

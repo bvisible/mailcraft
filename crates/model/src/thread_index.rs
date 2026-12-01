@@ -414,6 +414,10 @@ impl ThreadIndex {
             (from..SHARDS).step_by(threads).map(|at| (at, Shard::of(at, &groups, Vec::new()).keys)).collect()
         };
         let mut shards: Vec<Shard> = vec![Shard::default(); SHARDS];
+        // //// Neoffice — the browser build never comes here: its `available_parallelism` is an error, so its callers ask for one
+        // //// Neoffice — thread (`conversations.rs`), and the one-thread way above returns first. Said so for the wasm clippy pass of
+        // //// Neoffice — neoffice-ci.yml, which refuses a thread where the browser has none.
+        #[allow(clippy::disallowed_methods)]
         let filled: Vec<(usize, ById<ThreadKey>)> = std::thread::scope(|scope| {
             let keys = &keys;
             let started: Vec<_> = (1..threads)

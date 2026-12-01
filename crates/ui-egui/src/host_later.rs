@@ -49,8 +49,16 @@ pub(crate) const SUBSCRIPTION_LEFTOVERS: [&str; 3] = ["calendar.unsubscribe", "s
 /// This fork's commands that only a hosting page's code runs: what the mailbox's server keeps of « Plus tard » and of the Inbox's
 /// tabs, and what it answered. Nobody does them by hand, and their names read like things one does (« Mettre en Plus tard » beside
 /// « Plus tard »): never in Search Commands, wherever the window is.
-pub(crate) const HOST_PLUMBING: [&str; 5] =
-    ["mail.setSnoozes", "mail.snoozeAnswered", "mail.setStreams", "mail.offerStreamCorrection", "mail.streamCorrected"];
+pub(crate) const HOST_PLUMBING: [&str; 7] = [
+    "mail.setSnoozes",
+    "mail.snoozeAnswered",
+    "mail.setStreams",
+    "mail.offerStreamCorrection",
+    "mail.streamCorrected",
+    // (What a JMAP book's contacts made, changed or deleted here are to its server, and what it answered: the host's side.)
+    "sync.bookChanges",
+    "sync.applyBookChanges",
+];
 
 /// Upstream's commands of v0.15.0 that do nothing without what nobody types into a search box (a place in the text and the words put
 /// there; a picture and a width): the spelling menu and the Picture size strip run them. Left out of Search Commands there, where a
@@ -61,9 +69,45 @@ pub(crate) const WANT_PARAMS: [&str; 2] = ["compose.replaceText", "compose.pictu
 /// says there is none), only left out of Search Commands.
 pub(crate) const MICROSOFT_ONLY: [&str; 3] = ["category.addToOutlook", "account.graphSwitch", "account.thinOffline"];
 
+/// Upstream's commands of v0.16.0 that a hosting page's tab doesn't offer: contacts folders (#1917), All Accounts (#625) and the
+/// spelling of its one US English dictionary (#1797), which the engine refuses there (`kept_here`), and what a host is to tell a
+/// server of upstream's contacts folders (`sync.contactChanges`, a host's side: none here); Replace Subject Text, which
+/// only that spelling runs; an Exchange server account's online archive (#1818), which no page hands over; and the window's own
+/// of the mailbox kept in the browser (GHSA-v5j8: Replace and Download the Stored Mailbox, which a hosting page's tab has none
+/// of), of signatures read from a file (#1878: the page's are its site's) and of the spelling options and dictionary.
+pub(crate) const V016_NOT_HERE: [&str; 17] = [
+    "people.moveToFolder",
+    "sync.contactChanges",
+    "sync.applyContactChanges",
+    "view.peopleFolder",
+    "view.allAccounts",
+    "review.spelling",
+    "compose.replaceSubject",
+    "account.archive.hide",
+    "account.archive.show",
+    "ui.replaceStoredMailbox",
+    "ui.downloadStoredMailbox",
+    "ui.signatureFile",
+    "ui.chooseSignatureFile",
+    "ui.spelling",
+    "ui.dictionary.add",
+    "ui.dictionary.ignore",
+    "ui.dictionary.remove",
+];
+
 /// Whether Search Commands leaves `id` out: one of their commands, in a tab that doesn't offer them; or a hosting page's own.
 pub(crate) fn hidden(app: &MailApp, id: &str) -> bool {
-    let lists = [LATER, SUBSCRIBED, ORDERED, OWN_CALENDARS, OUTLOOK_FAVORITES, &SUBSCRIPTION_LEFTOVERS[..], &WANT_PARAMS[..], &MICROSOFT_ONLY[..]];
+    let lists = [
+        LATER,
+        SUBSCRIBED,
+        ORDERED,
+        OWN_CALENDARS,
+        OUTLOOK_FAVORITES,
+        &SUBSCRIPTION_LEFTOVERS[..],
+        &WANT_PARAMS[..],
+        &MICROSOFT_ONLY[..],
+        &V016_NOT_HERE[..],
+    ];
     let kept_here = lists.iter().any(|list| list.contains(&id)) || id == SHADED || id == "account.remove";
     HOST_PLUMBING.contains(&id) || !offered(app) && kept_here
 }
