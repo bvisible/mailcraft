@@ -1029,3 +1029,19 @@ fn a_windows_format_switched_while_a_signature_is_open_gives_the_keyboard_back_t
     script(&mut h, "ui.backstage", json!({"value": false}));
     assert_eq!(h.ctx.memory(|m| m.focused()), Some(crate::compose::editor::id_of(compose)), "the message has the keyboard");
 }
+
+// //// Neoffice — in a hosting page's tab the Cc line is there from the start, and a quiet link opens the Bcc one.
+#[test]
+fn a_hosting_pages_tab_shows_the_cc_line_and_offers_bcc() {
+    let mut app = app();
+    app.session.keeps_local = false;
+    let mut h = window(app);
+    let compose = owner(&mut h, "mail.new", json!({}))["compose"].as_u64().unwrap();
+    let field = |key: &str| egui::Id::unique("mailcraft-compose-header").with((compose, key));
+    assert!(h.ctx.read_response(field("cc")).is_some(), "no Cc line");
+    assert!(h.ctx.read_response(field("bcc")).is_none(), "a Bcc line before it is asked for");
+    let link = h.state().hit.rect("composeBccLink", 0).expect("no Bcc link");
+    click(&mut h, link.center());
+    assert!(h.ctx.read_response(field("bcc")).is_some(), "the link opened no Bcc line");
+    assert!(h.state().hit.rect("composeBccLink", 0).is_none(), "the link stays beside its line");
+}

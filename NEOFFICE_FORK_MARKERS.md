@@ -906,6 +906,11 @@ A file this fork adds says so in its first lines. `.github/workflows/neoffice-ma
   subscribed to on the web, where none can be (`host_later.rs`, `SUBSCRIPTION_LEFTOVERS`). The fork's commands that only a
   hosting page's code runs (« Plus tard »'s and the Inbox tabs' records and answers) are in it nowhere (`HOST_PLUMBING`).
 - This file.
+- In a hosting page's tab, two of upstream's choices are not taken: `crates/ui-egui/src/compose.rs` keeps the Cc line and a
+  quiet Bcc link on the To line, as before upstream 0.17 (what Options › Show Fields ticks is not kept from one visit to the
+  next there); `crates/ui-egui/src/senders.rs` and `dialogs.rs` ask before Folder › Clean Up › Senders' Delete All, which
+  nothing undoes there (their tests: `compose_window_tests.rs`, `senders_tests.rs`).
+
 
 ## What cannot carry a comment
 

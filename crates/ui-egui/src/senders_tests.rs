@@ -351,3 +351,28 @@ fn replacing_the_mailbox_closes_senders_and_move_all() {
     app.execute("file.new", json!({})).ok();
     assert!(!matches!(app.dialog, Some(Dialog::Senders(_) | Dialog::MoveItems(_))));
 }
+
+// //// Neoffice — in a hosting page's tab nothing undoes a deletion: Delete All asks first.
+#[test]
+fn a_hosting_pages_tab_asks_before_delete_all() {
+    let (mut app, ids) = app();
+    app.session.keeps_local = false;
+    app.run("mail.senders", json!({})).unwrap();
+    senders(&mut app).ticked.insert("letter@news.example".to_string());
+    let inbox = app.session.view.folder;
+    let mut harness = window(app);
+    harness.run_steps(2);
+    harness.get_by_label("Delete All").click();
+    harness.run_steps(3);
+    let app = harness.state();
+    match &app.dialog {
+        Some(Dialog::Confirm { command, params, .. }) => {
+            assert_eq!(command, "mail.delete");
+            assert_eq!(params["ids"].as_array().map(Vec::len), Some(2));
+        }
+        _ => panic!("no question was asked"),
+    }
+    for id in [ids[0], ids[1]] {
+        assert!(app.session.mailbox.message(id).is_some_and(|m| m.folder == inbox), "nothing moved before the yes");
+    }
+}

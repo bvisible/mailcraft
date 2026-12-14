@@ -2650,6 +2650,8 @@ pub fn show(app: &mut MailApp, ctx: &egui::Context) {
     let mut then: Option<Vec<(String, Value)>> = None;
     // The messages Senders' Move All moves: pinned in the Move Items it opens.
     let mut moving: Option<Vec<mailcraft_model::Id>> = None;
+    // //// Neoffice — the messages Senders' Delete All asks about (senders.rs `delete_question`).
+    let mut ask_delete: Option<Vec<mailcraft_model::Id>> = None;
     // The Verify dialog's answer, run with the dialog in its place (`ui.markKeyVerified` does
     // nothing without it).
     let mut mark: Option<Value> = None;
@@ -3525,6 +3527,7 @@ pub fn show(app: &mut MailApp, ctx: &egui::Context) {
             let open = window(ctx, tl!("Senders"), crate::senders::WIDTH, |ui| then = dialog.show(app, ui, enter));
             close |= !open || then.is_some();
             moving = dialog.moving.take();
+            ask_delete = dialog.confirm.take(); // //// Neoffice
         }
         Dialog::Print(dialog) => {
             let mut done = false;
@@ -3649,6 +3652,11 @@ pub fn show(app: &mut MailApp, ctx: &egui::Context) {
     }
     if let (Some(ids), Some(Dialog::MoveItems(d))) = (moving, app.dialog.as_mut()) {
         d.only(ids);
+    }
+    // //// Neoffice — Senders' Delete All asks before anything moves, in a hosting page's tab.
+    if let Some(ids) = ask_delete {
+        let ask = Box::new(crate::senders::delete_question(ids.len()));
+        app.dialog = Some(Dialog::Confirm { command: "mail.delete".to_string(), params: json!({"ids": ids}), ask });
     }
     // Command search hands over the command it picked.
     if let Some(Dialog::Commands { query: id, selected: usize::MAX }) = reopen {

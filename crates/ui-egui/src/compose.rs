@@ -187,9 +187,12 @@ fn suggestions(ctx: &egui::Context, s: &mailcraft_engine::Session, id: egui::Id,
 }
 
 /// A recipient line, with the recipient suggestions under it ([`recipient_line`]).
-fn recipient_field(app: &mut MailApp, ui: &mut Ui, key: &str, label: &str, text: &str, label_width: f32, focus: bool) {
+// //// Neoffice — `right` is room kept free at the line's right end, for the quiet Bcc link.
+#[allow(clippy::too_many_arguments)]
+fn recipient_field(app: &mut MailApp, ui: &mut Ui, key: &str, label: &str, text: &str, label_width: f32, focus: bool, right: f32) {
     let id = header_id(app.session.compose_id().unwrap_or_default(), key);
     let at = line(ui, label, label_width);
+    let at = at.with_max_x((at.max.x - right).max(at.min.x)); // //// Neoffice
     let mut buf = text.to_string();
     let edit = line_edit(&mut buf, id, tl!("Names or addresses, separated by ;"), at.width());
     let layout = egui::Layout::centered_and_justified(egui::Direction::TopDown);
@@ -716,16 +719,52 @@ fn header_fields(app: &mut MailApp, ui: &mut Ui, c: &Shown, focus_to: bool) {
     // recipients, or while the line is edited.
     let compose = app.session.compose_id().unwrap_or_default();
     let show_cc = app.ui.show_cc || !c.cc.is_empty() || ui.memory(|m| m.has_focus(header_id(compose, "cc")));
-    let show_bcc = app.ui.show_bcc || !c.bcc.is_empty() || ui.memory(|m| m.has_focus(header_id(compose, "bcc")));
+    // //// Neoffice — a hosting page's tab keeps the Cc line and a quiet Bcc link at the end of the To line, as before
+    // //// Neoffice — upstream 0.17: what Options › Show Fields ticks isn't kept from one visit to the next there, so Cc starts
+    // //// Neoffice — ticked (once a visit, the owner can still untick it).
+    let hosted = !app.session.keeps_local;
+    let seeded = egui::Id::unique("neoffice-show-cc-seeded");
+    if hosted && !ui.data(|d| d.get_temp::<bool>(seeded)).unwrap_or(false) {
+        app.ui.show_cc = true;
+        ui.data_mut(|d| d.insert_temp(seeded, true));
+    }
+    let show_cc = show_cc || app.ui.show_cc;
+    let bcc_asked = egui::Id::unique("neoffice-bcc-asked").with(compose);
+    let show_bcc = app.ui.show_bcc
+        || !c.bcc.is_empty()
+        || ui.memory(|m| m.has_focus(header_id(compose, "bcc")))
+        || ui.data(|d| d.get_temp::<bool>(bcc_asked)).unwrap_or(false);
+    let bcc_width = if hosted && !show_bcc {
+        let text = ui.painter().layout_no_wrap(bcc.to_string(), regular(11.5), egui::Color32::PLACEHOLDER).size().x;
+        (text + 12.0).max(40.0)
+    } else {
+        0.0
+    };
+    let top = ui.cursor().top();
     for (key, label, text, show) in [("to", to, &c.to, true), ("cc", cc, &c.cc, show_cc), ("bcc", bcc, &c.bcc, show_bcc)] {
         if !show {
             continue;
         }
-        recipient_field(app, ui, key, label, text, label_width, key == "to" && focus_to);
+        // //// Neoffice — the To line stops short of the Bcc link: a click there is for the link.
+        let right = if key == "to" && bcc_width > 0.0 { bcc_width + 4.0 } else { 0.0 };
+        recipient_field(app, ui, key, label, text, label_width, key == "to" && focus_to, right);
+    }
+    // //// Neoffice — the quiet way to get the Bcc line (see above).
+    if bcc_width > 0.0 {
+        let t = Tokens::get(ui.ctx());
+        let br = Rect::from_min_size(pos2(ui.min_rect().max.x - 12.0 - bcc_width, top + 4.0), vec2(bcc_width, 22.0));
+        let resp = ui.interact(br, ui.scope_id().with("show_bcc"), Sense::click());
+        app.hit.add("composeBccLink", 0, br);
+        let color = if resp.hovered() { t.accent_text } else { t.text_dim };
+        ui.painter().with_clip_rect(br).text(br.center(), egui::Align2::CENTER_CENTER, bcc, regular(11.5), color);
+        if resp.clicked() {
+            ui.data_mut(|d| d.insert_temp(bcc_asked, true));
+            ui.memory_mut(|m| m.request_focus(header_id(compose, "bcc")));
+        }
     }
     // Shown once Direct Replies To sets it, and if the owner empties it while editing it.
     if !c.reply_to.is_empty() || ui.memory(|m| m.has_focus(header_id(compose, "replyTo"))) {
-        recipient_field(app, ui, "replyTo", reply_to, &c.reply_to, label_width, false);
+        recipient_field(app, ui, "replyTo", reply_to, &c.reply_to, label_width, false, 0.0); // //// Neoffice — no room kept
     }
     subject_field(app, ui, subject, &c.subject, label_width);
     // //// Neoffice — Nora's band under the subject, when a host reaches her: she corrects, improves or translates the owner's own text (nora/band.rs).

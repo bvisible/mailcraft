@@ -64,6 +64,8 @@ pub struct Senders {
     /// Move All's messages, pinned in the Move Items it opens ([`MoveItems::only`](crate::move_items::MoveItems::only)):
     /// in conversation view their selected rows stand for whole conversations, other senders' mail too.
     pub(crate) moving: Option<Vec<Id>>,
+    /// //// Neoffice — Delete All's messages, waiting for the owner's yes in a hosting page's tab ([`delete_question`]).
+    pub(crate) confirm: Option<Vec<Id>>,
 }
 
 impl Senders {
@@ -106,6 +108,7 @@ impl Senders {
             ticked: BTreeSet::new(),
             refused: None,
             moving: None,
+            confirm: None, // //// Neoffice
         }
     }
 
@@ -200,6 +203,11 @@ impl Senders {
             }
             if ui.add_enabled(any, egui::Button::new(tl!("Delete All")).min_size(vec2(72.0, 26.0))).clicked() {
                 match self.their_messages(app) {
+                    // //// Neoffice — in a hosting page's tab the server holds the mail and nothing undoes this: asked first.
+                    Ok(ids) if !app.session.keeps_local => {
+                        self.confirm = Some(ids);
+                        then = Some(Vec::new());
+                    }
                     Ok(ids) => then = Some(vec![("mail.delete".to_string(), json!({"ids": ids}))]),
                     Err(why) => self.refused = Some(why),
                 }
@@ -286,6 +294,13 @@ pub(crate) fn whole(ids: Vec<Id>) -> Result<Vec<Id>, String> {
         ),
         &[("n", &ids.len().to_string()), ("max", &max.to_string())],
     ))
+}
+
+// //// Neoffice — what Delete All asks in a hosting page's tab: how many messages, and where they go. Said with texts the
+// //// Neoffice — catalogues already have.
+pub(crate) fn delete_question(messages: usize) -> crate::dialogs::Question {
+    let text = format!("{} → {}", tln!(messages as u64, "{n} message", "{n} messages"), tl!("Deleted Items"));
+    crate::dialogs::Question::new(tl!("Delete All"), text, tl!("Delete"), json!({}))
 }
 
 /// How a sender's row says it can be unsubscribed from, or what came of it, and why not.
