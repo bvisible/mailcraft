@@ -30,7 +30,7 @@
 
 use crate::MailApp;
 use crate::ribbon::{Menu, Tab};
-use mailcraft_engine::cmd::kept_here::{LATER, ORDERED, OUTLOOK_FAVORITES, OWN_CALENDARS, SHADED, SUBSCRIBED};
+use mailcraft_engine::cmd::kept_here::{LATER, ORDERED, OUTLOOK_FAVORITES, OWN_CALENDARS, SHADED, SUBSCRIBED, V018_REFUSED};
 
 /// The windows of Send Later, Delay Delivery, Change Send Time, the reminders and a subscription (`ui.dialog`'s names).
 const DIALOGS: [&str; 6] = ["sendLater", "delay", "sendTime", "addReminder", "followUpDate", "subscribe"];
@@ -63,7 +63,25 @@ pub(crate) const HOST_PLUMBING: [&str; 7] = [
 /// Upstream's commands of v0.15.0 that do nothing without what nobody types into a search box (a place in the text and the words put
 /// there; a picture and a width): the spelling menu and the Picture size strip run them. Left out of Search Commands there, where a
 /// person who picked one would be told of a parameter.
-pub(crate) const WANT_PARAMS: [&str; 2] = ["compose.replaceText", "compose.picture.set"];
+// //// Neoffice — and upstream's of v0.18.0 the same way: the address strip's Remove runs `compose.removeRecipients`.
+pub(crate) const WANT_PARAMS: [&str; 3] = ["compose.replaceText", "compose.picture.set", "compose.removeRecipients"];
+
+/// Upstream's commands of v0.17.0 to v0.18.0 that only a desktop's host runs (what it asks an Exchange, Zimbra or IMAP server,
+/// and what came back): a hosting page hands over JMAP mailboxes alone, so they are left out of Search Commands there.
+pub(crate) const V018_HOST_SIDE: [&str; 7] = [
+    "sync.ewsDirectoryRequest",
+    "sync.applyEwsDirectory",
+    "sync.imapFetchRequest",
+    "sync.applyImapFetch",
+    "sync.zimbraRequest",
+    "sync.applyZimbra",
+    "sync.zimbraFetchRequest",
+];
+
+/// Whether `id` is one of upstream's commands of v0.17.0 to v0.18.0 that a hosting page's tab refuses (`kept_here::V018_REFUSED`).
+fn refused_since_018(id: &str) -> bool {
+    V018_REFUSED.iter().any(|(command, _)| *command == id)
+}
 
 /// Upstream's commands that do something for a Microsoft (or Exchange) account alone, which no page hands over: not refused (each
 /// says there is none), only left out of Search Commands.
@@ -107,8 +125,10 @@ pub(crate) fn hidden(app: &MailApp, id: &str) -> bool {
         &WANT_PARAMS[..],
         &MICROSOFT_ONLY[..],
         &V016_NOT_HERE[..],
+        &V018_HOST_SIDE[..],
     ];
-    let kept_here = lists.iter().any(|list| list.contains(&id)) || id == SHADED || id == "account.remove";
+    // //// Neoffice — (and `V018_REFUSED`, upstream's v0.18.0.)
+    let kept_here = lists.iter().any(|list| list.contains(&id)) || id == SHADED || id == "account.remove" || refused_since_018(id);
     HOST_PLUMBING.contains(&id) || !offered(app) && kept_here
 }
 
@@ -124,14 +144,18 @@ pub(crate) fn ribbon(app: &MailApp, tab: &mut Tab) {
     if offered(app) {
         return;
     }
-    for group in &mut tab.groups {
+    // //// Neoffice — a group that loses all it held (Options › Encrypt) goes with it.
+    tab.groups.retain_mut(|group| {
+        let held = group.items.len();
         group.items.retain(|item| {
-            // //// Neoffice — (and upstream's v0.16.0 commands it doesn't offer, `V016_NOT_HERE`: Move to Contacts Folder.)
-            item.command.as_ref().is_none_or(|(id, _)| !LATER.contains(id) && *id != SHADED && !V016_NOT_HERE.contains(id))
+            // //// Neoffice — (and upstream's v0.16.0 commands it doesn't offer, `V016_NOT_HERE`: Move to Contacts Folder; and
+            // //// Neoffice — v0.18.0's, `V018_REFUSED`: Sign, Encrypt, Request a Delivery Receipt.)
+            item.command.as_ref().is_none_or(|(id, _)| !LATER.contains(id) && *id != SHADED && !V016_NOT_HERE.contains(id) && !refused_since_018(id))
                 && item.menu != Some(Menu::ComposeFollowUp)
                 && (item.menu != Some(Menu::Spelling) || app.services.spelling.is_some())
         });
-    }
+        held == 0 || !group.items.is_empty()
+    });
 }
 
 #[cfg(test)]

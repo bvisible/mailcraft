@@ -43,7 +43,7 @@ fn setup() -> (Session, Id, Id, Id, Id) {
 
 fn add(s: &mut Session, folder: Id, id: &str, subject: &str) -> Id {
     let at = s.mailbox.folder(folder).and_then(|f| f.server.as_ref()).map(|server| server.id.clone()).unwrap_or_default();
-    let server = ServerMessage { id: id.into(), folder: at, read: true, ..Default::default() };
+    let server = ServerMessage { id: id.into(), folder: at, read: Some(true), ..Default::default() };
     let message_id = format!("<{}@example.org>", subject.replace(' ', "-").to_lowercase());
     s.mailbox.add_message(Message { folder, subject: subject.into(), message_id, read: true, server: Some(server), ..Default::default() }).unwrap()
 }
@@ -128,7 +128,7 @@ fn the_time_the_person_chose_is_their_wall_clock_across_a_change_of_the_clocks()
 fn a_message_brought_back_now_is_back_at_once_unread_and_its_server_is_asked() {
     let (mut s, account, _, snoozed, projects) = setup();
     let m = add(&mut s, snoozed, "E5", "Plan");
-    s.mailbox.message_mut(m).unwrap().server.as_mut().unwrap().read = true;
+    s.mailbox.message_mut(m).unwrap().server.as_mut().unwrap().read = Some(true);
     set(&mut s, Some("MSnz"), json!([{"id": "r5", "emailId": "E5", "fromMailboxId": "Mpr", "until": NOW + 86_400}]));
     assert!(s.mailbox.message(m).unwrap().snooze.is_some_and(|z| z.until == NOW + 86_400 && z.from == projects));
     let steps = s.undo_steps_moved();
@@ -298,7 +298,7 @@ fn a_run_that_lists_it_where_it_was_put_ends_its_placing() {
     let listed = GraphMessage {
         message_id: there.message_id.clone(),
         subject: there.subject.clone(),
-        server: ServerMessage { id: "E9".into(), folder: "MSnz".into(), read: true, ..Default::default() },
+        server: ServerMessage { id: "E9".into(), folder: "MSnz".into(), read: Some(true), ..Default::default() },
         ..Default::default()
     };
     let page = MessagePage { folder: "MSnz".into(), messages: vec![listed], ..Default::default() };

@@ -567,6 +567,9 @@ impl MailApp {
         self.session.take_in_calendar(account, result.uploaded.as_ref(), main.as_ref(), &mut taken);
         let more: Vec<EventsDownload> = std::mem::take(&mut result.more_events).into_iter().filter(|download| here(self, download)).collect();
         self.session.more_calendars_in(&more, &mut taken);
+        // //// Neoffice — upstream's #1072, in the fork's job: a meeting answered before the server's calendar showed it is not
+        // //// Neoffice — left twice once the server's copy is here.
+        mailcraft_engine::cmd::calendar::merge_answered_copies(&mut self.session, account);
         self.say_calendar_taken(account, taken, &mut errors);
         // What the server made of the changes of contacts, then the contacts: they were read after the changes went.
         if let Some(uploaded) = &result.contacts_uploaded {

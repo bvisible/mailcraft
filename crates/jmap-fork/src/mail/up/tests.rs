@@ -247,9 +247,9 @@ fn the_marks_that_changed_go_up_as_patches_of_those_marks_alone_and_the_rest_of_
         let end = last(&pieces);
         assert!(end.whole && end.errors.is_empty() && !end.stopped, "{end:?}");
         let page = pieces.iter().flat_map(|piece| piece.pages.iter()).find(|page| page.folder == w.inbox).unwrap();
-        let read_back: Vec<(bool, bool)> =
+        let read_back: Vec<(Option<bool>, bool)> =
             page.messages.iter().rev().map(|m| (m.server.read, m.server.flag == mailcraft_model::FlagStatus::Flagged)).collect();
-        assert_eq!(read_back, [(false, true), (true, false), (false, false), (false, false)]);
+        assert_eq!(read_back, [(Some(false), true), (Some(true), false), (Some(false), false), (Some(false), false)]);
     }
 }
 
@@ -786,7 +786,10 @@ fn the_changes_go_up_before_the_mailboxes_are_read_and_what_is_read_is_the_serve
     // The Inbox, read after, has the one email, read; and it is the whole of it.
     let inbox = pieces.iter().flat_map(|piece| piece.pages.iter()).find(|page| page.folder == w.inbox).unwrap();
     assert!(inbox.afresh);
-    assert_eq!(inbox.messages.iter().map(|m| (m.message_id.clone(), m.server.read)).collect::<Vec<_>>(), [("m3@example.org".to_string(), true)]);
+    assert_eq!(
+        inbox.messages.iter().map(|m| (m.message_id.clone(), m.server.read)).collect::<Vec<_>>(),
+        [("m3@example.org".to_string(), Some(true))]
+    );
     // The counts of the mailbox list were made after the changes: the Trash holds the one.
     let listing_counts: BTreeMap<String, u32> = w
         .stand_in

@@ -105,7 +105,7 @@ fn count(app: &MailApp, account: Id, kind: FolderKind) -> usize {
 /// What the server holds in Sent after it sent a message: the copy, in a window of its own.
 fn sent_window(subject: &str) -> JmapMailResult {
     let copy = GraphMessage {
-        server: ServerMessage { id: "S1".into(), folder: "Mse".into(), read: true, size: 100, ..Default::default() },
+        server: ServerMessage { id: "S1".into(), folder: "Mse".into(), read: Some(true), size: 100, ..Default::default() },
         message_id: format!("<{subject}@example.org>"),
         subject: subject.into(),
         from: Address::new("Ada", ME),
@@ -119,7 +119,7 @@ fn sent_window(subject: &str) -> JmapMailResult {
 }
 
 fn sent_as(message: Id, outcome: SendOutcome) -> JmapMailResult {
-    JmapMailResult { sent: vec![SendDone { message, outcome, draft: None, draft_left: String::new() }], ..piece(true) }
+    JmapMailResult { sent: vec![SendDone { message, outcome, draft: None, draft_left: String::new(), blind_sent: Vec::new() }], ..piece(true) }
 }
 
 // ---------------------------------------------------------------------------------------------------------

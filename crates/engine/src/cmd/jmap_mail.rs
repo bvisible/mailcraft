@@ -161,6 +161,8 @@ pub fn jmap_mail_request(s: &Session, account: Id, full: bool, also: &[String], 
         background,
         // (A Send/Receive reads windows: no email by its id alone.)
         emails: Vec::new(),
+        // //// Neoffice — the fork's calendars are read by a job of their own (jmap_pim.rs), not by the mail run (upstream's #1072).
+        calendars: None,
         // //// Neoffice — upstream's #795: the conversation ids of mail listed before they were asked for, in a run of every mailbox.
         threads: if full || !tied { super::thread_ids::to_ask(&s.mailbox, account) } else { Vec::new() },
         // A run that started by itself asks what changed since the state the last whole run left; the owner's reads every window.

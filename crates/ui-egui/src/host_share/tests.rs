@@ -24,7 +24,7 @@ const SESSION: &str = "https://mail.example.org/jmap/session";
 
 fn mail(id: &str, folder: &str) -> GraphMessage {
     GraphMessage {
-        server: ServerMessage { id: id.into(), folder: folder.into(), read: true, ..Default::default() },
+        server: ServerMessage { id: id.into(), folder: folder.into(), read: Some(true), ..Default::default() },
         message_id: format!("<{id}@mail.example.org>"),
         subject: "Delivery of the saw".into(),
         from: Address::new("Grace Hopper", "grace@example.org"),

@@ -2293,8 +2293,8 @@ msgstr "Conferma server"
 msgid "Couldn't open {name}: {error}"
 msgstr "Impossibile aprire {name}: {error}"
 
-msgid "Couldn't reach Microsoft to open the calendar of {address}. Try again in a moment."
-msgstr "Impossibile raggiungere Microsoft per aprire il calendario di {address}. Riprova tra un momento."
+msgid "Couldn't reach Microsoft to open the calendar of {address}. MailCraft keeps the address and tries again by itself."
+msgstr "Impossibile raggiungere Microsoft per aprire il calendario di {address}. MailCraft conserva l’indirizzo e riprova da solo."
 
 msgid "Current Mailbox"
 msgstr "Casella corrente"
@@ -3010,8 +3010,8 @@ msgstr "La diagnostica non è stata salvata, quindi la pagina di GitHub non è s
 msgid "The draft stays in Drafts. {why}"
 msgstr "La bozza resta in Bozze. {why}"
 
-msgid "The e-mail address of the person whose calendar you want to open"
-msgstr "L'indirizzo e-mail della persona di cui vuoi aprire il calendario"
+msgid "The e-mail address of the person or Microsoft 365 group whose calendar you want to open"
+msgstr "L’indirizzo e-mail della persona o del gruppo Microsoft 365 di cui vuole aprire il calendario"
 
 msgid "The folder isn't there."
 msgstr "La cartella non c'è."
@@ -5253,3 +5253,30 @@ msgstr "Questa pagina mostra le caselle che le consegna il suo sito: un’altra 
 
 msgid "This page works online: a message sent offline would wait in the tab and be gone when it is closed"
 msgstr "Questa pagina funziona online: un messaggio inviato offline resterebbe in attesa nella scheda e andrebbe perso alla chiusura"
+
+msgid "Change Picture"
+msgstr "Cambia immagine"
+
+msgid "Replace Picture"
+msgstr "Sostituisci immagine"
+
+msgid "Not sent: this account can't sign or encrypt mail yet"
+msgstr "Non inviato: questo account non può ancora firmare né cifrare la posta"
+
+msgid "This page keeps no default account: the choice would be gone at the next visit"
+msgstr "Questa pagina non conserva un account predefinito: la scelta andrebbe persa alla prossima visita"
+
+msgid "This page keeps no saved searches: they would be gone at the next visit"
+msgstr "Questa pagina non conserva ricerche salvate: andrebbero perse alla prossima visita"
+
+msgid "This page opens on what its site asks for: the start view can't be chosen here"
+msgstr "Questa pagina si apre su ciò che chiede il sito: la vista iniziale non può essere scelta qui"
+
+msgid "This page signs and encrypts no mail: its certificates and keys would be gone at the next visit"
+msgstr "Questa pagina non firma né cifra la posta: i suoi certificati e le sue chiavi andrebbero persi alla prossima visita"
+
+msgid "This page's mail server asks for no delivery receipt"
+msgstr "Il server di posta di questa pagina non richiede alcuna ricevuta di consegna"
+
+msgid "This page's mailboxes come from the site that opened them: their sign-in is set there"
+msgstr "Le caselle di posta di questa pagina provengono dal sito che le ha aperte: l’accesso è impostato lì"

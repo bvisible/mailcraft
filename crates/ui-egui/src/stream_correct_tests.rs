@@ -28,7 +28,7 @@ fn inbox(hosted: bool, server: bool) -> testing::Window {
     let ids: Vec<Id> = s.mailbox.messages_in(inbox).map(|m| m.id).collect();
     for id in ids {
         let m = s.mailbox.message_mut(id).unwrap();
-        m.server = Some(ServerMessage { id: format!("E{id}"), folder: "Min".into(), read: m.read, ..Default::default() });
+        m.server = Some(ServerMessage { id: format!("E{id}"), folder: "Min".into(), read: Some(m.read), ..Default::default() });
     }
     if server {
         let email = s.mailbox.account(account).unwrap().email.clone();

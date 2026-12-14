@@ -1,8 +1,9 @@
 // SPDX-FileCopyrightText: MailCraft contributors
 // SPDX-License-Identifier: MIT OR Apache-2.0
-//! New mail the moment it arrives, on IMAP accounts (#276): while the window is open and
-//! Send/Receive runs by itself, each account whose server can do IDLE has a connection kept open
-//! to its own server, in its Inbox, by the host ([`Services::idle`]). When the server says there
+//! New mail the moment it arrives, on IMAP accounts (#276) and on Exchange server accounts: while
+//! the window is open and Send/Receive runs by itself, each account whose server can do IDLE (an
+//! Exchange server: send notifications) has a connection kept open to its own server, in its
+//! Inbox, by the host ([`Services::idle`]). When the server says there
 //! is more mail, the account's Send/Receive is queued, quietly, as a change made here is: it is
 //! cheap (the Inbox is read first, and folders that haven't changed are passed over), and it
 //! brings the mail through the one way mail comes in.
@@ -16,15 +17,22 @@
 //! - A server that can't do IDLE, one that refuses the sign-in, and one whose connection keeps
 //!   dropping are left alone for a while ([`retry_after`]); the timer brings their mail as ever.
 //! - Nothing of a message passes through here: the watch hears a count and says "more mail".
+//!
+//! (This fork: a JMAP account keeps to its timer and to its server's streams, which the hosting
+//! page listens to; upstream's watch of a JMAP event source, #1522, isn't built.)
+// //// Neoffice — upstream watches JMAP accounts too (#1522): that is its own JMAP run's push, not built here. No JMAP account is
+// //// Neoffice — ever watched; the Exchange and IMAP watches are upstream's.
 
 use std::collections::HashMap;
 use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::mpsc::{Receiver, TryRecvError};
 
+// //// Neoffice — no JMAP push: upstream's event source belongs to its JMAP run, which this fork leaves out (`jmap_job.rs`).
 use mailcraft_model::sync::{IdleEnd, IdleNote, SyncRequest};
 use mailcraft_model::{AccountKind, Id};
 
+// //// Neoffice — (nor its `JmapJob`: see above.)
 use crate::MailApp;
 
 /// A watch the host runs: the flag that stops it, and what it says.
@@ -40,8 +48,10 @@ pub(crate) struct IdleWatches {
     /// What each running watch was started with ([`MailApp::idle_key`]): when it changes, the
     /// watch is stopped and made anew.
     keys: HashMap<Id, u64>,
-    /// When (the session's clock, seconds) an account may be watched again.
-    retry: HashMap<Id, i64>,
+    /// When (the session's clock, seconds) an account may be watched again, and, for a JMAP account,
+    /// what its watch was started with: once its server, its address or its secret change, the wait
+    /// is over.
+    retry: HashMap<Id, (i64, Option<u64>)>,
 }
 
 impl IdleWatches {
@@ -126,9 +136,32 @@ impl MailApp {
         }
         for (id, end) in ended {
             self.idle.running.remove(&id);
-            self.idle.keys.remove(&id);
+            let key = self.idle.keys.remove(&id);
+            let kind = self.session.mailbox.account(id).map(|a| a.kind);
+            let jmap = kind == Some(AccountKind::Jmap);
+            // A JMAP or Exchange server account whose server turned its secret down is treated as a
+            // run that was turned down: the secret is forgotten, the owner is told as a run tells
+            // them, and the account waits for the owner's Send/Receive, which asks for it again (the
+            // host for its own), and for nothing else: once that clears it, it is listened to again.
+            // (An Exchange password that was not forgotten would be sent again every ten minutes:
+            // failed sign-ins that lock an account out.)
+            let exchange = kind == Some(AccountKind::Exchange);
+            if (jmap || exchange) && end == Some(IdleEnd::Refused) {
+                self.idle.retry.remove(&id);
+                if jmap {
+                    self.jmap_secret_refused(id);
+                } else if key.is_some() && key == self.idle_key(id) {
+                    // (The password the watch went with: one typed meanwhile is kept.)
+                    self.ews_password_refused(id);
+                } else {
+                    // (A guard only: the `gone` filter above has already stopped a watch whose key changed.)
+                    continue;
+                }
+                self.say_turned_down(id);
+                continue;
+            }
             if let Some(wait) = end.map_or(Some(600), retry_after) {
-                self.idle.retry.insert(id, now.saturating_add(wait));
+                self.idle.retry.insert(id, (now.saturating_add(wait), key.filter(|_| jmap)));
             }
         }
         // New mail: the account's run is queued, once.
@@ -148,12 +181,17 @@ impl MailApp {
         }
         // Start the ones that should be running and aren't.
         for id in wanted {
-            if self.idle.running.contains_key(&id) || self.idle.retry.get(&id).is_some_and(|at| now < *at) {
+            // (One turned down just now was still wanted when this frame began.)
+            if self.idle.running.contains_key(&id) || self.jmap_refused.contains(&id) {
                 continue;
             }
-            let (Some(request), Some(key)) = (self.idle_request(id), self.idle_key(id)) else { continue };
-            if let Some(start) = &self.services.idle {
-                let watch = start(request);
+            let Some(key) = self.idle_key(id) else { continue };
+            if self.idle.retry.get(&id).is_some_and(|(at, ended)| now < *at && ended.is_none_or(|ended| ended == key)) {
+                continue;
+            }
+            // //// Neoffice — (a JMAP account has no watch here: see the imports.)
+            let watch = self.idle_request(id).zip(self.services.idle.as_ref()).map(|(request, start)| start(request));
+            if let Some(watch) = watch {
                 self.idle.running.insert(id, watch);
                 self.idle.keys.insert(id, key);
             }
@@ -162,6 +200,7 @@ impl MailApp {
 
     /// The accounts that are to be watched now.
     fn idle_wanted(&self) -> Vec<Id> {
+        // //// Neoffice — (`jmap_push` isn't built.)
         if self.services.idle.is_none()
             || !self.session.driver.auto_sync()
             || self.session.prefs.sync_minutes == 0
@@ -170,7 +209,20 @@ impl MailApp {
         {
             return Vec::new();
         }
-        self.session.mailbox.accounts.iter().filter(|a| a.kind == AccountKind::Imap && a.incoming.is_some() && !a.is_shared()).map(|a| a.id).collect()
+        let watched = |a: &&mailcraft_model::Account| match a.kind {
+            AccountKind::Imap => self.services.idle.is_some() && a.incoming.is_some(),
+            // //// Neoffice — (no JMAP arm: see the imports.)
+            // An Exchange server account (its server's notifications, `mailcraft_ews::events`): not one
+            // its server turned down, and not an online archive, which its owner's watch stands for.
+            AccountKind::Exchange => {
+                self.services.idle.is_some()
+                    && a.ews.is_some()
+                    && !self.jmap_refused.contains(&a.id)
+                    && self.session.mailbox.archive_owner(a.id).is_none()
+            }
+            _ => false,
+        };
+        self.session.mailbox.accounts.iter().filter(|a| !a.is_shared()).filter(watched).map(|a| a.id).collect()
     }
 
     /// What a watch of `account` is for: the server, the user name, the way of signing in and the
@@ -180,6 +232,14 @@ impl MailApp {
         use std::hash::{Hash, Hasher};
         let a = self.session.mailbox.account(account)?;
         let mut hasher = std::collections::hash_map::DefaultHasher::new();
+        if a.kind == AccountKind::Exchange {
+            // The server, the user name, the certificate trusted and the password in memory.
+            let server = a.ews.as_ref()?;
+            (&server.url, &server.username, &server.trusted).hash(&mut hasher);
+            self.ews_secret(account).filter(|p| !p.is_empty())?.hash(&mut hasher);
+            return Some(hasher.finish());
+        }
+        // //// Neoffice — (nor a JMAP key: see the imports.)
         let server = a.incoming.as_ref()?;
         (&server.host, server.port, format!("{:?}", server.security), a.login(), a.oauth.is_some()).hash(&mut hasher);
         if a.oauth.is_some() {
@@ -190,13 +250,18 @@ impl MailApp {
         Some(hasher.finish())
     }
 
+    // //// Neoffice — (upstream's `push_job` isn't here: no JMAP push.)
     /// What the watch of `account` signs in with: the password the owner entered, or a token
     /// that is still good for a while, both from memory. `None` while there is neither.
     fn idle_request(&self, account: Id) -> Option<SyncRequest> {
         let a = self.session.mailbox.account(account)?;
         let mut request = SyncRequest { account: a.clone(), ..Default::default() };
+        if a.kind == AccountKind::Exchange {
+            request.password = self.ews_secret(account).filter(|p| !p.is_empty())?;
+            return Some(request);
+        }
         if a.oauth.is_some() {
-            let token = self.tokens.get(&account).filter(|t| t.fresh(mailcraft_time::now() + 600))?;
+            let token = self.tokens.get(&account).filter(|t| t.fresh_for(mailcraft_time::now(), 600))?;
             request.access_token = token.access.clone();
         } else {
             request.password = self.passwords.get(&account).filter(|p| !p.is_empty())?.clone();

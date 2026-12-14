@@ -59,6 +59,16 @@ pub fn start() {
         {
             create.instance_descriptor.backends = eframe::wgpu::Backends::GL;
         }
+        // Ask the device for no more than the graphics chip offers (8192-pixel textures are more
+        // than some WebGL2 devices give), as the desktop app does (`graphics.rs`, #2069).
+        if let eframe::egui_wgpu::WgpuSetup::CreateNew(create) = &mut options.wgpu_options.wgpu_setup {
+            let wanted = std::sync::Arc::clone(&create.device_descriptor);
+            create.device_descriptor = std::sync::Arc::new(move |adapter| {
+                let mut descriptor = wanted(adapter);
+                descriptor.required_limits = descriptor.required_limits.or_worse_values_from(&adapter.limits());
+                descriptor
+            });
+        }
         let result = eframe::WebRunner::new()
             .start(
                 canvas,
@@ -542,8 +552,9 @@ const MAX_PICTURE_BYTES: usize = 8 * 1024 * 1024;
 /// One picture through the hosting page: its bytes, or why there are none, on the channel the reading pane looks at,
 /// and the window woken when they come. The reading pane decides what is asked for and when (only on the owner's
 /// say-so, a few at a time), and looks at what comes as warily as at an attachment.
-fn pictures(ctx: egui::Context) -> Box<dyn Fn(String) -> std::sync::mpsc::Receiver<Result<Vec<u8>, String>>> {
-    Box::new(move |url: String| {
+// //// Neoffice — (upstream's v0.18.0 also says whether the program may keep the bytes; a hosting page's tab keeps none.)
+fn pictures(ctx: egui::Context) -> Box<dyn Fn(String, bool) -> std::sync::mpsc::Receiver<Result<Vec<u8>, String>>> {
+    Box::new(move |url: String, _keep: bool| {
         let (tx, rx) = std::sync::mpsc::channel();
         let ctx = ctx.clone();
         wasm_bindgen_futures::spawn_local(async move {

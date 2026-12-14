@@ -286,7 +286,7 @@ fn what_was_made_is_the_last_synced_state_and_the_history_stays_for_marks_alone(
     assert_eq!(answer["pushed"], 1);
     let here = s.mailbox.message(m).unwrap();
     let server = here.server.as_ref().unwrap();
-    assert!(server.read && here.read && server.flag == FlagStatus::Flagged && here.flag == FlagStatus::Flagged);
+    assert!(server.read == Some(true) && here.read && server.flag == FlagStatus::Flagged && here.flag == FlagStatus::Flagged);
     assert_eq!(changes(&s, account), []);
     // A read mark or a flag going up doesn't cost the history (opening a message would otherwise wipe it every few
     // seconds).
@@ -307,7 +307,7 @@ fn a_move_that_was_made_gives_the_message_the_id_the_server_named_or_none_and_en
         let answer = apply_jmap_mail(&mut s, result(account, answers)).unwrap();
         assert_eq!(answer["pushed"], 2, "{named}");
         let server = s.mailbox.message(m).unwrap().server.clone().unwrap();
-        assert_eq!((server.id.as_str(), server.folder.as_str(), server.read), (expected, "Mar", true), "{named}");
+        assert_eq!((server.id.as_str(), server.folder.as_str(), server.read), (expected, "Mar", Some(true)), "{named}");
         // Nothing more to send, with an id or without. A mailbox file saved here has it too.
         assert_eq!(changes(&s, account), [], "{named}");
         // The server was told to move: an undo would bring back a mailbox the server no longer has.
@@ -330,7 +330,7 @@ fn a_message_moved_and_given_a_new_id_is_found_again_by_its_message_id_in_the_ma
     let before = s.mailbox.messages.len();
     // The window of the Archive, in the same run, lists it under the id the server gave it.
     let there = GraphMessage {
-        server: ServerMessage { id: "E1-moved".into(), folder: "Mar".into(), read: true, ..Default::default() },
+        server: ServerMessage { id: "E1-moved".into(), folder: "Mar".into(), read: Some(true), ..Default::default() },
         message_id: "<invoice-42@example.org>".into(),
         subject: "Invoice 42".into(),
         received: NOW,
@@ -636,7 +636,7 @@ fn an_answer_for_a_message_that_is_not_there_or_is_not_the_one_changes_nothing()
     // An answer for another account's address is refused, whatever it holds.
     let stranger = JmapMailResult { email: "eve@example.org".into(), ..result(account, vec![done(keywords(m, "E1", Some(true), None), ok(""))]) };
     assert!(apply_jmap_mail(&mut s, stranger).is_err());
-    assert!(!s.mailbox.message(m).unwrap().server.as_ref().unwrap().read);
+    assert_eq!(s.mailbox.message(m).unwrap().server.as_ref().unwrap().read, None);
     // And junk of every kind, in the shape of an answer, is read without a panic.
     for text in [
         r#"{"account": 1, "changes": [{"change": {"keywords": {"message": 1, "id": "E1"}}, "outcome": {"done": {"id": 5}}}]}"#,
@@ -951,7 +951,7 @@ fn undoing_a_mark_that_already_went_up_goes_up_too_and_so_does_redoing_it() {
     // A window that still says what the server has, before the run that tells it, doesn't give them back.
     let page = window_of("Min", vec![listed("Min", "E1", FlagStatus::Flagged)], true);
     let mut there = page.clone();
-    there.messages[0].server.read = true;
+    there.messages[0].server.read = Some(true);
     apply_jmap_mail(&mut s, JmapMailResult { pages: vec![there], whole: true, ..result(account, Vec::new()) }).unwrap();
     let here = s.mailbox.message(m).unwrap();
     assert_eq!((here.read, here.flag), (false, FlagStatus::None));
@@ -982,7 +982,7 @@ fn an_undo_sends_the_step_undone_and_nothing_else_the_server_or_a_window_changed
     assert!(changes(&s, account).is_empty());
     // Meanwhile another client reads the third, flags the fourth and archives the fifth; the windows say so.
     let there = |id: &str, mailbox: &str, read: bool, flag: FlagStatus| GraphMessage {
-        server: ServerMessage { id: id.into(), folder: mailbox.into(), read, flag, ..Default::default() },
+        server: ServerMessage { id: id.into(), folder: mailbox.into(), read: Some(read), flag, ..Default::default() },
         message_id: format!("<{}@example.org>", id.to_lowercase()),
         subject: format!("Mail {}", id.trim_start_matches('E')),
         received: NOW,

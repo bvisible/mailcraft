@@ -2308,8 +2308,8 @@ msgstr "Confirmer les serveurs"
 msgid "Couldn't open {name}: {error}"
 msgstr "Impossible d’ouvrir {name} : {error}"
 
-msgid "Couldn't reach Microsoft to open the calendar of {address}. Try again in a moment."
-msgstr "Impossible de joindre Microsoft pour ouvrir le calendrier de {address}. Réessayez dans un instant."
+msgid "Couldn't reach Microsoft to open the calendar of {address}. MailCraft keeps the address and tries again by itself."
+msgstr "Impossible de joindre Microsoft pour ouvrir le calendrier de {address}. MailCraft conserve l’adresse et réessaie tout seul."
 
 msgid "Current Mailbox"
 msgstr "Boîte aux lettres actuelle"
@@ -3019,8 +3019,8 @@ msgstr "Les diagnostics n’ont pas été enregistrés, la page de GitHub n’a 
 msgid "The draft stays in Drafts. {why}"
 msgstr "Le brouillon reste dans Brouillons. {why}"
 
-msgid "The e-mail address of the person whose calendar you want to open"
-msgstr "L’adresse e-mail de la personne dont vous voulez ouvrir le calendrier"
+msgid "The e-mail address of the person or Microsoft 365 group whose calendar you want to open"
+msgstr "L’adresse e-mail de la personne ou du groupe Microsoft 365 dont vous voulez ouvrir le calendrier"
 
 msgid "The folder isn't there."
 msgstr "Le dossier n’existe pas."
@@ -3808,8 +3808,8 @@ msgstr "Réponses automatiques pour {address}"
 msgid "Automatic replies are being sent for {address}"
 msgstr "Des réponses automatiques sont en cours d'envoi pour {address}"
 
-msgid "Automatic replies are kept on the mail server, and MailCraft can set them only for accounts that sign in with Microsoft so far: IMAP has no standard way to set them (Sieve vacation replies may come later)"
-msgstr "Les réponses automatiques sont conservées sur le serveur de courriel. MailCraft ne peut les définir, pour l'instant, que pour les comptes qui se connectent avec Microsoft : IMAP n'a pas de méthode standard pour les définir (les réponses d'absence Sieve pourront venir plus tard)"
+msgid "Automatic replies are kept on the mail server, and MailCraft can set them only for accounts that sign in with Microsoft and for Exchange server accounts so far: IMAP has no standard way to set them (Sieve vacation replies may come later)"
+msgstr "Les réponses automatiques sont conservées sur le serveur de courriel. MailCraft ne peut les définir, pour l'instant, que pour les comptes qui se connectent avec Microsoft et pour les comptes de serveur Exchange : IMAP n'a pas de méthode standard pour les définir (les réponses d'absence Sieve pourront venir plus tard)"
 
 msgid "Automatic replies are off"
 msgstr "Les réponses automatiques sont désactivées"
@@ -6222,3 +6222,30 @@ msgstr "Cette page affiche les boîtes aux lettres que lui remet son site : une 
 
 msgid "This page works online: a message sent offline would wait in the tab and be gone when it is closed"
 msgstr "Cette page fonctionne en ligne : un message envoyé hors connexion attendrait dans l’onglet et serait perdu à sa fermeture"
+
+msgid "Change Picture"
+msgstr "Changer l’image"
+
+msgid "Replace Picture"
+msgstr "Remplacer l’image"
+
+msgid "Not sent: this account can't sign or encrypt mail yet"
+msgstr "Non envoyé : ce compte ne peut pas encore signer ni chiffrer le courrier"
+
+msgid "This page keeps no default account: the choice would be gone at the next visit"
+msgstr "Cette page ne conserve aucun compte par défaut : le choix serait perdu à la prochaine visite"
+
+msgid "This page keeps no saved searches: they would be gone at the next visit"
+msgstr "Cette page ne conserve aucune recherche enregistrée : elles seraient perdues à la prochaine visite"
+
+msgid "This page opens on what its site asks for: the start view can't be chosen here"
+msgstr "Cette page s’ouvre sur ce que demande son site : la vue de départ ne peut pas être choisie ici"
+
+msgid "This page signs and encrypts no mail: its certificates and keys would be gone at the next visit"
+msgstr "Cette page ne signe ni ne chiffre aucun courrier : ses certificats et ses clés seraient perdus à la prochaine visite"
+
+msgid "This page's mail server asks for no delivery receipt"
+msgstr "Le serveur de courrier de cette page ne demande aucun accusé de réception"
+
+msgid "This page's mailboxes come from the site that opened them: their sign-in is set there"
+msgstr "Les boîtes aux lettres de cette page viennent du site qui les a ouvertes : leur connexion y est réglée"

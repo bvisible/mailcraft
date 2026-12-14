@@ -241,12 +241,58 @@ pub fn wait_refusal(s: &Session, seconds: u8) -> Option<&'static str> {
     (!s.keeps_local && seconds > HOSTED_MOST_WAIT).then_some(NO_LONG_WAIT_HERE)
 }
 
+/// Why a message is neither signed nor encrypted here: the certificates and keys are kept in the mailbox, which a hosting page's tab
+/// doesn't keep, and the mailbox server's run sends a message as it is written.
+pub const NO_PROTECTION_HERE: &str = "This page signs and encrypts no mail: its certificates and keys would be gone at the next visit";
+
+/// Why no delivery receipt is asked for here: the mailbox server's run asks for none.
+pub const NO_RECEIPT_HERE: &str = "This page's mail server asks for no delivery receipt";
+
+/// Why a search isn't saved in Favorites here: it is kept in the mailbox, which a hosting page's tab doesn't keep.
+pub const NO_SAVED_SEARCHES_HERE: &str = "This page keeps no saved searches: they would be gone at the next visit";
+
+/// Why no sign-in application is set here: the mailboxes come from the site that opened them.
+pub const NO_SIGN_IN_HERE: &str = "This page's mailboxes come from the site that opened them: their sign-in is set there";
+
+/// Why no default account is chosen here: the choice is kept in the mailbox, which a hosting page's tab doesn't keep.
+pub const NO_DEFAULT_HERE: &str = "This page keeps no default account: the choice would be gone at the next visit";
+
+/// Why File › Options' start view (#1400) isn't taken: a hosting page's tab opens on what its page asks for.
+pub const NO_START_HERE: &str = "This page opens on what its site asks for: the start view can't be chosen here";
+
+// //// Neoffice — upstream's commands of v0.17.0 to v0.18.0 a hosting page's tab doesn't offer, each with why: signing and
+// //// Neoffice — encrypting (S/MIME, OpenPGP), delivery receipts, saved searches, the list in columns and groups that collapse
+// //// Neoffice — (its list is the design system's, with Principal's own rows), the To-Do List (no tasks here), the sign-in
+// //// Neoffice — applications of a provider, and the default account.
+pub const V018_REFUSED: &[(&str, &str)] = &[
+    ("compose.sign", NO_PROTECTION_HERE),
+    ("compose.encrypt", NO_PROTECTION_HERE),
+    ("account.setSigning", NO_PROTECTION_HERE),
+    ("account.setEncryption", NO_PROTECTION_HERE),
+    ("mail.decryptAgain", NO_PROTECTION_HERE),
+    ("compose.deliveryReceipt", NO_RECEIPT_HERE),
+    ("search.favorite", NO_SAVED_SEARCHES_HERE),
+    ("search.unfavorite", NO_SAVED_SEARCHES_HERE),
+    ("view.columns", OWN_LIST),
+    ("view.collapseGroup", OWN_LIST),
+    ("view.expandGroup", OWN_LIST),
+    ("view.collapseAllGroups", OWN_LIST),
+    ("view.expandAllGroups", OWN_LIST),
+    ("view.todoList", NO_TASKS_HERE),
+    ("account.oauthDefaults", NO_SIGN_IN_HERE),
+    ("account.oauthRestoreDefaults", NO_SIGN_IN_HERE),
+    ("account.setDefault", NO_DEFAULT_HERE),
+];
+
 /// Why the command `id` is refused whoever asks (a script, an agent, a call that names its messages), when it is one of [`LATER`],
 /// [`SUBSCRIBED`], [`ORDERED`], [`OWN_CALENDARS`] or [`OUTLOOK_FAVORITES`], [`SHADED`], or removes an account; or, since upstream's
-/// v0.16.0, one of [`CONTACT_FOLDERS`], [`ALL_ACCOUNTS`] or [`SPELLING`].
+/// v0.16.0, one of [`CONTACT_FOLDERS`], [`ALL_ACCOUNTS`] or [`SPELLING`]; since v0.18.0, one of [`V018_REFUSED`].
 pub fn later_refusal_of(s: &Session, id: &str) -> Option<&'static str> {
     if s.keeps_local {
         return None;
+    }
+    if let Some((_, why)) = V018_REFUSED.iter().find(|(command, _)| *command == id) {
+        return Some(why);
     }
     if CONTACT_FOLDERS.contains(&id) {
         return Some(NO_FOLDERS_HERE);
@@ -444,6 +490,26 @@ mod tests {
         }
         s.run(SHADED, &json!({"value": true})).unwrap();
         assert!(s.prefs.shade_rows);
+    }
+
+    // //// Neoffice — upstream's commands of v0.17.0 to v0.18.0 a hosting page's tab doesn't offer (`V018_REFUSED`).
+    #[test]
+    fn upstreams_commands_of_v018_the_page_cant_hold_are_refused_whoever_asks() {
+        let mut s = sample(false);
+        for (id, why) in V018_REFUSED {
+            assert!(s.registry.get(id).is_some(), "{id} is a command");
+            let refused = s.run(id, &json!({"id": 1, "account": 1, "value": true, "name": "x", "query": "y"})).unwrap_err().to_string();
+            assert!(refused.contains(why), "{id}: {refused}");
+        }
+        // Folded groups (kept from a session that offered them) don't fold this page's list.
+        let folder = s.view.folder;
+        let group = s.rows().iter().find_map(|r| r.group.clone()).unwrap();
+        s.prefs.collapsed_groups.entry(folder).or_default().insert(group);
+        s.groups_changed();
+        assert!(!s.groups_collapse() && s.rows().iter().all(|r| r.folded.is_none()));
+        // A session that keeps its own offers them all.
+        s.keeps_local = true;
+        assert!(V018_REFUSED.iter().all(|(id, _)| later_refusal_of(&s, id).is_none()));
     }
 
     /// A rule in a hosting page's tab: what its server keeps and what runs when the person runs it, and nothing else. A desktop

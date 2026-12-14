@@ -53,7 +53,7 @@ fn inbox(hosted: bool, server: bool) -> (testing::Window, Id) {
     let ids: Vec<Id> = s.mailbox.messages_in(inbox).map(|m| m.id).collect();
     for id in ids {
         let m = s.mailbox.message_mut(id).unwrap();
-        m.server = Some(ServerMessage { id: format!("E{id}"), folder: "Min".into(), read: m.read, ..Default::default() });
+        m.server = Some(ServerMessage { id: format!("E{id}"), folder: "Min".into(), read: Some(m.read), ..Default::default() });
         if m.message_id.is_empty() {
             m.message_id = format!("<m{id}@example.org>");
         }
@@ -385,7 +385,7 @@ fn the_folder_the_server_makes_at_the_first_put_away_comes_after_drafts_once_lis
         s.mailbox.folder_mut(inbox).unwrap().server = Some(ServerFolder { id: "Min".into(), name: "INBOX".into(), ..Default::default() });
         let first = s.mailbox.messages_in(inbox).map(|m| m.id).next().unwrap();
         let m = s.mailbox.message_mut(first).unwrap();
-        m.server = Some(ServerMessage { id: "E1".into(), folder: "Min".into(), read: m.read, ..Default::default() });
+        m.server = Some(ServerMessage { id: "E1".into(), folder: "Min".into(), read: Some(m.read), ..Default::default() });
         m.message_id = "<first@example.org>".into();
         let email = s.mailbox.account(account).unwrap().email.clone();
         s.run("mail.setSnoozes", &json!({"account": email, "records": []})).unwrap();

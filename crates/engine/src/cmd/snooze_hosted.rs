@@ -253,7 +253,7 @@ pub(crate) fn unsnooze(s: &mut Session, ids: &[Id], before: &[Row]) -> Option<Cm
             m.read = false;
             // As the server makes it: unread there too, so no change of its marks goes up meanwhile.
             if let Some(server) = m.server.as_mut() {
-                server.read = false;
+                server.read = Some(false);
             }
             m.snooze = Some(Snooze { returned: Some(now), placing: true, ..snooze });
         }

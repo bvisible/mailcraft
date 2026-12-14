@@ -56,7 +56,7 @@ fn setup(shape: &str) -> (Session, Id) {
         to: vec![Address::new("Avery Quinn", ME)],
         subject: "Minutes".into(),
         date: 1_791_000_000,
-        server: Some(ServerMessage { id: "E1".into(), folder: "Min".into(), read: true, ..Default::default() }),
+        server: Some(ServerMessage { id: "E1".into(), folder: "Min".into(), read: Some(true), ..Default::default() }),
         body: mailcraft_model::Body { text: String::new(), html: Some(html) },
         ..Default::default()
     };

@@ -755,6 +755,8 @@ pub(crate) fn delete_question(app: &MailApp, params: &Value) -> Option<crate::di
         calendar: None,
         cut: None,
         listing: None,
+        // (A deletion takes a deliberate click.)
+        focus_action: false,
     })
 }
 

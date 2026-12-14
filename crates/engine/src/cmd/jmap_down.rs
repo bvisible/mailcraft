@@ -286,8 +286,8 @@ fn update(mb: &mut Mailbox, account: Id, id: Id, folder: Id, server_folder: &str
     let follows = was_here.is_none_or(|was| m.folder == was);
     let Ok(m) = mb.message_mut(id) else { return false };
     let now = &there.server;
-    if m.read == last.read {
-        m.read = now.read;
+    if m.read == last.read.unwrap_or(false) {
+        m.read = now.read.unwrap_or(false);
     }
     // JMAP has `$flagged` and nothing more: a follow-up flag marked complete here is no flag there, and
     // stays so until the server says the message is flagged again; a due date is kept while the message
@@ -399,7 +399,8 @@ pub(crate) fn lines(said: &[String]) -> Vec<String> {
 
 /// A draft that is here whole: it may have been changed here, and nothing goes up yet, so what the
 /// server does with its copy doesn't take it away.
-fn draft_here(m: &Message) -> bool {
+pub(super) fn draft_here(m: &Message) -> bool {
+    // //// Neoffice — upstream's `pub(super)` (ews_down.rs asks it).
     m.draft && !m.unfetched
 }
 

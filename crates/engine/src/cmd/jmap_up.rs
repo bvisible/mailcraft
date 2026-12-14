@@ -121,7 +121,7 @@ pub fn to_find_again(s: &Session, account: Id, changes: &[JmapChange], limit: us
 fn marks_of(m: &Message, server: &ServerMessage) -> Option<JmapChange> {
     // JMAP has `$flagged` and nothing more: a follow-up flag marked complete is, there, no flag.
     let flagged = m.flag == FlagStatus::Flagged;
-    let read = (m.read != server.read).then_some(m.read);
+    let read = (m.read != server.read.unwrap_or(false)).then_some(m.read);
     let flag = (flagged != (server.flag == FlagStatus::Flagged)).then_some(flagged);
     let answered = (m.answered != server.answered).then_some(m.answered);
     let forwarded = (m.forwarded != server.forwarded).then_some(m.forwarded);
@@ -270,7 +270,7 @@ pub fn message_done(mb: &mut Mailbox, account: Id, done: &JmapChangeDone, refusa
             match &done.outcome {
                 JmapOutcome::Done { .. } => {
                     if let Some(read) = read {
-                        server.read = *read;
+                        server.read = Some(*read);
                     }
                     if let Some(flagged) = flagged {
                         server.flag = if *flagged { FlagStatus::Flagged } else { FlagStatus::None };
@@ -289,7 +289,7 @@ pub fn message_done(mb: &mut Mailbox, account: Id, done: &JmapChangeDone, refusa
                 _ => {
                     // Put back to how the server has it, but for what was changed again here.
                     if read.is_some_and(|read| m.read == read) {
-                        m.read = server.read;
+                        m.read = server.read.unwrap_or(false);
                     }
                     if flagged.is_some_and(|flagged| (m.flag == FlagStatus::Flagged) == flagged) {
                         m.flag = server.flag;
@@ -414,7 +414,7 @@ fn put_back(mb: &mut Mailbox, account: Id, id: &str, kept: Option<Box<Message>>,
     let Some(server) = m.server.clone().filter(|server| server.id == id) else { return subject };
     let Some(folder) = mb.folder_by_server(account, &server.folder) else { return subject };
     (m.folder, m.uid, m.synced) = (folder, 0, None);
-    (m.read, m.flag, m.answered, m.forwarded) = (server.read, server.flag, server.answered, server.forwarded);
+    (m.read, m.flag, m.answered, m.forwarded) = (server.read.unwrap_or(false), server.flag, server.answered, server.forwarded);
     // (Its categories too, as the server has them: those it keeps are keywords.)
     m.categories = server.categories.clone();
     m.server = Some(ServerMessage { gone: false, ..server });

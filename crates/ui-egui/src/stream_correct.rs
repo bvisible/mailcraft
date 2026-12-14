@@ -79,6 +79,7 @@ pub(crate) fn ribbon(app: &MailApp, tab: &mut crate::ribbon::Tab) {
             menu: Some(crate::ribbon::Menu::StreamTab),
             size: crate::ribbon::Size::Big,
             checked: false,
+            toggle: false,
             section: 3,
             rank: 3,
             plain: true,

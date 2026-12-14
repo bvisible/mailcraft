@@ -938,3 +938,30 @@ msgstr "Deze pagina wacht maximaal 30 seconden met verzenden: een bericht dat la
 
 msgid "{n} messages aren't moved: their mail server has moved or removed them since, or the folders they were to go to are gone or won't take them."
 msgstr "{n} berichten worden niet verplaatst: de mailserver heeft ze sindsdien verplaatst of verwijderd, of de doelmappen bestaan niet meer of nemen ze niet aan."
+
+msgid "Change Picture"
+msgstr "Afbeelding wijzigen"
+
+msgid "Replace Picture"
+msgstr "Afbeelding vervangen"
+
+msgid "Not sent: this account can't sign or encrypt mail yet"
+msgstr "Niet verzonden: dit account kan nog geen e-mails ondertekenen of versleutelen"
+
+msgid "This page keeps no default account: the choice would be gone at the next visit"
+msgstr "Deze pagina bewaart geen standaardaccount: de keuze zou bij het volgende bezoek verloren gaan"
+
+msgid "This page keeps no saved searches: they would be gone at the next visit"
+msgstr "Deze pagina bewaart geen opgeslagen zoekopdrachten: die zouden bij het volgende bezoek verloren gaan"
+
+msgid "This page opens on what its site asks for: the start view can't be chosen here"
+msgstr "Deze pagina opent op wat de site vraagt: de startweergave kan hier niet worden gekozen"
+
+msgid "This page signs and encrypts no mail: its certificates and keys would be gone at the next visit"
+msgstr "Deze pagina ondertekent en versleutelt geen e-mails: de certificaten en sleutels zouden bij het volgende bezoek verloren gaan"
+
+msgid "This page's mail server asks for no delivery receipt"
+msgstr "De mailserver van deze pagina vraagt geen afleveringsbevestiging"
+
+msgid "This page's mailboxes come from the site that opened them: their sign-in is set there"
+msgstr "De mailboxen van deze pagina komen van de site die ze opende: de aanmelding wordt daar ingesteld"

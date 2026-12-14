@@ -199,6 +199,9 @@ impl MailApp {
             self.jmap_pim_asked_for(account);
         }
         self.services.sync_cancel.store(false, Ordering::Relaxed);
+        // //// Neoffice — upstream's #1524, in the fork's run: how this run goes says whether a server that turned a picture
+        // //// Neoffice — request down takes the secret now.
+        self.remote_pictures.run_started(account, secret.as_deref().unwrap_or_default());
         let job = JmapJob { request, secret, cancel: self.services.sync_cancel.clone() };
         self.jmap_problems.clear();
         // A run is a fresh try: what the server said of the secret before is not held against it.
@@ -317,6 +320,7 @@ impl MailApp {
                         // (A run that reached the server and found it well: one that did not tells nothing of it.)
                         None if !stopped && said["errors"].as_array().is_some_and(Vec::is_empty) => {
                             self.jmap_calm.remove(&account);
+                            self.remote_pictures.run_went_well(account); // //// Neoffice — see `start_jmap_mail`.
                         }
                         None => {}
                     }

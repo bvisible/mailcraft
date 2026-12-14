@@ -108,3 +108,26 @@ fn where_the_host_runs_it_a_send_receive_of_a_jmap_account_is_a_jmap_run() {
     s.run("account.remove", &json!({"id": imap})).unwrap();
     assert_eq!(s.run("sync.request", &json!({})).unwrap()["jmap"].as_bool(), Some(true));
 }
+
+// //// Neoffice — upstream's v0.18.0 signs and encrypts (S/MIME, OpenPGP) what its own runs send; this fork's JMAP run sends a
+// //// Neoffice — message as it is written, so one asked to be either is refused when asked, and one already so (moved into
+// //// Neoffice — the Outbox, or asked for by an earlier version) is held there, never sent.
+#[test]
+fn a_message_asked_to_be_signed_or_encrypted_never_goes_from_a_jmap_account_in_the_clear() {
+    let (mut s, _, jmap, _) = hosted();
+    for which in ["compose.sign", "compose.encrypt"] {
+        s.run("mail.new", &json!({"account": jmap, "to": "ada@example.org", "subject": "Secret"})).unwrap();
+        assert!(s.run(which, &json!({"value": true})).is_err(), "{which}: refused where the account can't");
+        s.run("compose.discard", &json!({})).unwrap();
+    }
+    assert_eq!(count(&s, jmap, FolderKind::Outbox), 0);
+    // One already waiting (moved there, or asked for by an earlier version): held at the next run, and not among its sends.
+    s.run("mail.new", &json!({"account": jmap, "to": "ada@example.org", "subject": "Lunch"})).unwrap();
+    let id = s.run("compose.send", &json!({})).unwrap()["id"].as_u64().unwrap();
+    assert_eq!(crate::cmd::jmap_send::sends(&s, jmap).len(), 1);
+    s.mailbox.message_mut(id).unwrap().encrypt = Some(true);
+    s.mailbox.message_mut(id).unwrap().send_at = None;
+    assert!(crate::cmd::jmap_send::sends(&s, jmap).is_empty(), "never in the clear");
+    assert_eq!(s.send_hold_unanswered(jmap).as_deref(), Some(crate::cmd::jmap_send::PROTECTION_HELD));
+    assert_eq!(s.mailbox.message(id).map(|m| m.held.as_str()), Some(crate::cmd::jmap_send::PROTECTION_HELD));
+}

@@ -145,7 +145,7 @@ fn listed(id: &str, parent: &str, name: &str, kind: FolderKind) -> GraphFolder {
 
 fn mail(id: &str, folder: &str, read: bool) -> GraphMessage {
     GraphMessage {
-        server: ServerMessage { id: id.into(), folder: folder.into(), read, ..Default::default() },
+        server: ServerMessage { id: id.into(), folder: folder.into(), read: Some(read), ..Default::default() },
         message_id: format!("<{id}@mail.example.org>"),
         subject: SUBJECT.into(),
         from: Address::new("Grace Hopper", SENDER),

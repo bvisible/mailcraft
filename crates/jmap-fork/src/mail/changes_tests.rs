@@ -188,7 +188,7 @@ fn what_was_made_changed_and_destroyed_elsewhere_comes_in_the_same_one_request()
     expected.sort();
     assert_eq!(inbox_page, expected);
     let marks = pages(&pieces).into_iter().flat_map(|page| &page.messages).find(|m| m.server.id == read_there).unwrap();
-    assert_eq!((marks.server.read, marks.server.flag, marks.server.size), (true, FlagStatus::Flagged, 0));
+    assert_eq!((marks.server.read, marks.server.flag, marks.server.size), (Some(true), FlagStatus::Flagged, 0));
     assert_eq!(destroyed(&pieces), [deleted_there.as_str()]);
     // No page is the whole of its mailbox: nothing is taken for gone that no destroy named.
     assert!(pages(&pieces).iter().all(|page| !page.afresh && page.removed.is_empty()));

@@ -94,6 +94,44 @@ const MAX_QUEUED: usize = 10_000;
 /// The most unwanted copies a piece of a run is read for.
 const MAX_UNWANTED: usize = 100;
 
+/// Why a message of a JMAP account asked to be signed or encrypted is held: this run sends a message as it is written
+/// (upstream's JMAP accounts sign nothing yet either, `signing::can_sign`).
+pub const PROTECTION_HELD: &str = "Not sent: this account can't sign or encrypt mail yet";
+
+/// Whether `m` asks to be signed or encrypted, by itself or by its account's settings, or is kept encrypted (its text is a
+/// note): never to go with this run, which would send it in the clear.
+pub fn asks_protection(mb: &Mailbox, m: &Message, now: i64) -> bool {
+    if super::encrypting::kept_encrypted(m) || m.sign == Some(true) || m.encrypt == Some(true) || m.sign_with.is_some() || m.encrypt_with.is_some() {
+        return true;
+    }
+    let decided = super::signing::decided(mb, m.clone(), now);
+    decided.sign_with.is_some() || decided.encrypt_with.is_some() || decided.encrypt == Some(true)
+}
+
+/// Hold every message of `account`'s Outbox that asks to be signed or encrypted ([`asks_protection`]), with why
+/// ([`PROTECTION_HELD`]): at the start of every run (`Session::send_hold_unanswered`). Whether one was held.
+pub fn hold_protected(s: &mut Session, account: Id) -> bool {
+    if !s.mailbox.account(account).is_some_and(|a| a.kind == AccountKind::Jmap) {
+        return false;
+    }
+    let Some(outbox) = s.mailbox.folder_of_kind(account, FolderKind::Outbox) else { return false };
+    let now = s.now();
+    let waiting: Vec<Id> = s.mailbox.messages_in(outbox).filter(|m| m.held.is_empty()).map(|m| m.id).collect();
+    let mut changed = false;
+    for id in waiting {
+        if s.loaded_message(id).is_ok_and(|m| asks_protection(&s.mailbox, &m, now))
+            && let Ok(m) = s.mailbox.message_mut(id)
+        {
+            m.held = PROTECTION_HELD.to_string();
+            changed = true;
+        }
+    }
+    if changed {
+        s.dirty = true;
+    }
+    changed
+}
+
 /// What `account` has waiting to be sent: every message of its Outbox that isn't held, whole, the oldest first
 /// and at most [`MAX_JMAP_SENDS`] of them (the rest go with the next run). What a message keeps on disk is read
 /// for it (R6.1); one whose content can't be read waits in the Outbox, with a line in the log, rather than going
@@ -116,6 +154,8 @@ pub fn sends(s: &Session, account: Id) -> Vec<JmapSend> {
                 None
             }
         })
+        // (Never in the clear one asked to be signed or encrypted: `hold_protected` says why.)
+        .filter(|m| !asks_protection(mb, m, now))
         .map(|m| JmapSend {
             message: m.id,
             // The draft it was written as, when the server has one.
@@ -288,7 +328,7 @@ pub fn draft_done(mb: &mut Mailbox, account: Id, done: &JmapDraftDone, said: &mu
     let Ok(m) = mb.message_mut(done.message) else { return false };
     // The server's copy: the one just filed. (Its marks are those of a draft saved here, read; what the owner
     // changes of them later is worked out from this.)
-    m.server = Some(ServerMessage { id: done.id.clone(), folder, read: true, ..Default::default() });
+    m.server = Some(ServerMessage { id: done.id.clone(), folder, read: Some(true), ..Default::default() });
     if let Some(sd) = m.server_draft.as_mut() {
         sd.pending = sd.pending && sd.saves != done.saves;
     }
@@ -314,7 +354,7 @@ pub fn taken_back(mb: &mut Mailbox, id: Id) {
     let mut sd = m.server_draft.take().unwrap_or_default();
     let copy = std::mem::take(&mut sd.sent_from);
     if m.server.is_none() && plausible_id(&copy) {
-        m.server = Some(ServerMessage { id: copy, folder, read: true, ..Default::default() });
+        m.server = Some(ServerMessage { id: copy, folder, read: Some(true), ..Default::default() });
     }
     sd.pending = true;
     sd.saves = sd.saves.saturating_add(1);

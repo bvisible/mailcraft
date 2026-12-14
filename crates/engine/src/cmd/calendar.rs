@@ -10,10 +10,14 @@ use super::{bad, fail, needs_message, remote};
 use crate::{CmdError, CmdResult, CommandSpec, Module, Session, p};
 
 #[cfg(test)]
+mod dav_commands_tests;
+#[cfg(test)]
 mod hostile_tests;
 mod invitation;
 #[cfg(test)]
 mod invitation_tests;
+// //// Neoffice — `pub`: upstream's JMAP run is what calls it there; here the window's calendar job does (jmap_pim.rs).
+pub use invitation::merge_answered_copies;
 pub(crate) use invitation::{same_organizer, tidy_imported};
 mod meeting;
 mod selection;
@@ -60,7 +64,7 @@ fn own_specs() -> Vec<CommandSpec> {
         CommandSpec::new("calendar.get", "Get Event", "Calendar", get).pure().params(r#"{"id"?: number}"#),
         CommandSpec::new("calendar.list", "List Events", "Calendar", list)
             .pure()
-            .params(r#"{"from"?: "YYYY-MM-DD", "to"?: "YYYY-MM-DD"} (default: the range in view)"#),
+            .params(r#"{"from"?: "YYYY-MM-DD", "to"?: "YYYY-MM-DD", "calendars"?: [id, …]} (default range: the one in view; "calendars" are 1 to 64 ids from calendar.calendars, listed shown or not; left out, the calendars shown; null, an id as text, zero, a fraction, an unknown calendar or more than 64 is refused). Each event says "calendar", "uid" (from the invitation: untrusted text), "private", "cancelled" and "response" (the owner's own answer when among the people invited, else null)"#),
         CommandSpec::new("calendar.respond", "Respond", "Meeting › Respond", respond)
             .params(r#"{"response": "accept"|"tentative"|"decline", "id"?: number, "send"?: bool (tell the organizer by mail; default false: the answer is kept in the calendar and nobody is written to), "comment"?: string (goes with the answer when it is sent), "scope"?: "series" | "occurrence", "occurrence"?: "YYYY-MM-DD"} — a declined meeting is taken out of the calendar; the answer says {"id", "response", "sent": bool}"#)
             .selection(needs_event),
@@ -127,7 +131,7 @@ fn changing(s: &Session, v: &Value) -> Result<Event, CmdError> {
 /// Whether the event `e` may be changed or deleted here: refused for one in a calendar the account
 /// may only read, and for one in a copy of a calendar on the web (#209). What [`changing`] asks of
 /// one event and a batch asks of each of its items (`selection`), so that the two can't differ.
-fn may_alter(s: &Session, e: &Event) -> Result<(), CmdError> {
+pub fn may_alter(s: &Session, e: &Event) -> Result<(), CmdError> {
     // (A copy of a calendar on the web is read here, as one the account may only read is.)
     if kept_by(s, e).is_some() || s.mailbox.calendar(e.calendar).is_some_and(|c| c.is_subscribed()) {
         writable(s, e.calendar)?;
@@ -144,6 +148,12 @@ fn changed(s: &mut Session, before: &Event) -> Result<(), CmdError> {
 /// Whose server keeps an event, in words; `None` for one of the mailbox's own.
 fn kept_by(s: &Session, e: &Event) -> Option<String> {
     remote::keeper(&s.mailbox, &e.origin).map(|a| remote::who(a).to_string())
+}
+
+/// Whether the calendar can only be read here, so that every command that would change what is in it
+/// is refused: whoever asks the owner something first asks nothing about one.
+pub fn only_read(s: &Session, calendar: Id) -> bool {
+    writable(s, calendar).is_err()
 }
 
 /// Whether a calendar is one that an account's server keeps.
@@ -208,6 +218,12 @@ pub(crate) fn resolve_target(s: &Session, e: &Event, v: &Value) -> Result<Target
 /// What of an event a command is about, as the command reads it.
 fn part(s: &Session, e: &Event, v: &Value) -> Result<Part, CmdError> {
     resolve_target(s, e, v).map(|resolved| resolved.part)
+}
+
+/// Whether the command is about one occurrence of the event, which stays in the series' calendar
+/// whatever `calendar` it names. For whoever asks the owner first.
+pub fn about_one(s: &Session, e: &Event, v: &Value) -> bool {
+    matches!(part(s, e, v), Ok(Part::One(_)))
 }
 
 /// The date the occurrence of the series' day `day` starts on here: what the owner is shown for
@@ -590,6 +606,10 @@ fn create(s: &mut Session, v: &Value, meeting: bool) -> CmdResult {
     let kept_here = people > 0 && p::bool(v, "send") == Some(false);
     // //// Neoffice — in a hosting page's tab nothing is kept on this computer: it stays in its calendar, unsent (`hosted_calendar`).
     let held = kept_here && !s.keeps_local;
+    if !kept_here {
+        writable(s, e.calendar)?;
+    }
+    // //// Neoffice — (an unsent one a hosting page keeps stays in its calendar.)
     if kept_here && !held {
         e.calendar = own_calendar_or_new(s)?;
     } else if held {
@@ -915,6 +935,7 @@ fn edit(s: &mut Session, v: &Value) -> CmdResult {
     } else if moved && served(s, e.calendar) {
         // One of the mailbox's own that goes into a server's calendar: a meeting is then one
         // the server sends invitations for.
+        writable(s, e.calendar)?;
         fits_server(s, &e)?;
         send = may_send(v, e.attendees.len(), TELLS_INVITE)?;
         if send {
@@ -1113,6 +1134,24 @@ pub fn occurrences(s: &Session, from: Date, to: Date) -> Vec<mailcraft_model::Oc
     out
 }
 
+/// Most calendars one `calendar.list` may name.
+const MAX_LISTED: usize = 64;
+
+/// `calendars`, read strictly (#1092): `None` when left out; otherwise 1 to 64 ids of calendars the
+/// mailbox has. Anything else, `null` included, is refused, never taken for the calendars shown.
+fn named_calendars(s: &Session, v: &Value) -> Result<Option<Vec<Id>>, CmdError> {
+    let Some(x) = v.get("calendars") else { return Ok(None) };
+    let wrong = || bad(format!("`calendars` is a list of 1 to {MAX_LISTED} calendar ids (from calendar.calendars): whole numbers above 0"));
+    let list = x.as_array().filter(|a| !a.is_empty() && a.len() <= MAX_LISTED).ok_or_else(wrong)?;
+    let mut ids: Vec<Id> = list.iter().map(|x| x.as_u64().filter(|i| *i != 0).ok_or_else(wrong)).collect::<Result<_, _>>()?;
+    if let Some(id) = ids.iter().find(|id| s.mailbox.calendar(**id).is_none()) {
+        return Err(bad(format!("there is no calendar {id}")));
+    }
+    ids.sort_unstable();
+    ids.dedup();
+    Ok(Some(ids))
+}
+
 fn list(s: &mut Session, v: &Value) -> CmdResult {
     let (view_from, view_to) = super::view::calendar_range(s);
     let from = p::date(v, "from")?.unwrap_or(view_from);
@@ -1120,11 +1159,25 @@ fn list(s: &mut Session, v: &Value) -> CmdResult {
     if from.days_until(to) > 3700 {
         return Err(bad("the range is longer than ten years"));
     }
-    let items: Vec<Value> = occurrences(s, from, to)
+    let named = named_calendars(s, v)?;
+    let mine: Vec<String> = s.mailbox.accounts.iter().map(|a| a.email.to_lowercase()).collect();
+    let found = match &named {
+        None => occurrences(s, from, to),
+        Some(ids) => {
+            let here = remote::offset_of(s);
+            let mut out: Vec<mailcraft_model::Occurrence> =
+                s.mailbox.events.values().filter(|e| ids.contains(&e.calendar)).flat_map(|e| e.occurrences_in(from, to, &here)).collect();
+            out.sort_by_key(|o| (o.start, o.end, o.event));
+            out
+        }
+    };
+    let items: Vec<Value> = found
         .into_iter()
         .filter_map(|o| {
             let e = s.mailbox.event(o.event)?;
-            Some(json!({"id": e.id, "title": e.title, "start": o.start.iso(), "end": o.end.iso(), "allDay": e.all_day, "location": e.location, "repeats": e.recurrence.is_some(), "showAs": e.show_as, "categories": e.categories}))
+            let response = e.attendees.iter().find(|a| mine.contains(&a.address.email.to_lowercase())).map(|a| a.response);
+            Some(json!({"id": e.id, "title": e.title, "start": o.start.iso(), "end": o.end.iso(), "allDay": e.all_day, "location": e.location, "repeats": e.recurrence.is_some(), "showAs": e.show_as, "categories": e.categories,
+                "calendar": e.calendar, "uid": e.uid, "private": e.private, "cancelled": e.cancelled, "response": response}))
         })
         .collect();
     Ok(json!({"from": from.iso(), "to": to.iso(), "events": items}))
@@ -1263,7 +1316,7 @@ fn private(s: &mut Session, v: &Value) -> CmdResult {
 /// through this too (#661), so that the two never differ.
 pub(crate) fn categorizing(s: &Session, v: &Value) -> Result<(Event, String, Id, bool), CmdError> {
     let before = changing(s, v)?;
-    let name = clean_name(p::req_str(v, "category")?).ok_or_else(|| bad("`category` is empty"))?;
+    let name = mailcraft_model::remote::category_name(p::req_str(v, "category")?).ok_or_else(|| bad("`category` is empty"))?;
     if kept_by(s, &before).is_some() {
         writable(s, before.calendar)?;
     }
@@ -1282,6 +1335,9 @@ fn categorize(s: &mut Session, v: &Value) -> CmdResult {
     let id = before.id;
     // The event takes the spelling of its calendar's account's list; a new name joins that list.
     let spelling = super::category::spelled(s, account, &name, on)?;
+    if on && super::category::has_own_spelling(&before.categories, &name) {
+        return Ok(json!({"id": id, "categories": before.categories}));
+    }
     let e = s.mailbox.event_mut(id)?;
     e.categories.retain(|c| !mailcraft_model::sync::same_category(c, &name));
     if on {
@@ -1294,7 +1350,7 @@ fn categorize(s: &mut Session, v: &Value) -> CmdResult {
 }
 
 fn from_message(s: &mut Session, v: &Value) -> CmdResult {
-    let mid = p::message_strict(v)?.or(s.sel.focus()).ok_or_else(|| fail("select a message first"))?;
+    let mid = p::message_strict(v)?.or(s.reading()).ok_or_else(|| fail("select a message first"))?;
     if s.mailbox.message(mid).is_none() {
         return Err(failed!("no message with id {id}", id = mid));
     }
@@ -1407,7 +1463,8 @@ fn move_to_account(s: &mut Session, v: &Value) -> CmdResult {
     let owner = s.mailbox.account(account).map(|a| a.address());
     let (mut moved, mut already, mut kept) = (0usize, 0usize, Vec::new());
     // What the account's calendars have already: the same title at the same time, repeating
-    // the same way. Such an item is on the server; a second one there would help nobody.
+    // the same way. Such an item is on the server; a second one there would help nobody. (What is
+    // on the account's calendar server, #209, is on another server than the one moved to.)
     let twin = |s: &Session, e: &Event| {
         let same = |other: &Event| {
             other.origin.account == account
@@ -1415,7 +1472,8 @@ fn move_to_account(s: &mut Session, v: &Value) -> CmdResult {
                 && (other.start, other.end, other.all_day) == (e.start, e.end, e.all_day)
                 && other.recurrence == e.recurrence
         };
-        s.mailbox.events.values().any(|other| same(other))
+        let elsewhere = |other: &Event| s.mailbox.calendar(other.calendar).is_some_and(|c| remote::from_dav(&s.mailbox, c));
+        s.mailbox.events.values().any(|other| same(other) && !elsewhere(other))
     };
     for id in ids {
         let Some(before) = s.mailbox.event(id).cloned() else { continue };

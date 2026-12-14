@@ -421,8 +421,9 @@ fn without_the_host_holding_the_credential_a_password_is_asked_for_once_and_noth
 }
 
 /// A JMAP account's password is filed under the server it goes to: an account of the same address
-/// on another JMAP server (a mailbox from a file, say) is not given it, and one kept under the name
-/// of before secrets were bound to servers moves to the bound name.
+/// on another JMAP server (a mailbox from a file, say) is not given it.
+// //// Neoffice — upstream's also said that a password kept under the name of before secrets were bound to servers moves
+// //// Neoffice — to the bound name; since v0.17.0 nothing of the store is read for a JMAP account.
 #[test]
 fn a_password_is_kept_for_the_jmap_server_it_goes_to() {
     let (app, id, _) = window(false, false);
@@ -439,9 +440,11 @@ fn a_password_is_kept_for_the_jmap_server_it_goes_to() {
     store.0.lock().unwrap().insert("password:ada@example.org".into(), "pw-before".into());
     app.services.secrets = Some(Arc::new(store.clone()));
     crate::secret_read_tests::settle(&mut app);
-    assert_eq!((store.kept("password:ada@example.org"), store.kept(PASSWORD_KEY).as_deref()), (None, Some("pw-before")));
+    // //// Neoffice — since upstream's v0.17.0 a JMAP account's secret is held in memory alone (`secret_read.rs`): nothing is
+    // //// Neoffice — read from the store for it, and no password kept under an old name moves to it.
+    assert_eq!((store.kept("password:ada@example.org").as_deref(), store.kept(PASSWORD_KEY)), (Some("pw-before"), None));
     // //// Neoffice — upstream's `remembered` names the account, not its address (AU3-03).
-    assert_eq!(app.remembered("password", id).as_deref(), Some("pw-before"));
+    assert_eq!(app.remembered("password", id), None);
 }
 
 #[test]
@@ -760,7 +763,7 @@ fn a_change_made_here_starts_a_quick_run_that_carries_it_and_says_what_it_is_for
         },
     );
     app.poll_jmap();
-    assert!(app.syncing() && app.session.mailbox.message(one).is_some_and(|m| m.server.as_ref().is_some_and(|s| s.read)));
+    assert!(app.syncing() && app.session.mailbox.message(one).is_some_and(|m| m.server.as_ref().is_some_and(|s| s.read == Some(true))));
     assert_eq!(app.waiting_to_go(id), 0);
     answer(&asked, 1, the_end());
     app.poll_jmap();

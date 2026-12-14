@@ -83,7 +83,8 @@ pub(super) fn listing_with_counts(answer: &Value) -> Option<(FolderListing, Hash
             None => FolderKind::Custom,
         };
         let id = entry.get("id").and_then(Value::as_str).filter(|id| valid_id(id));
-        let name = entry.get("name").and_then(Value::as_str).and_then(clean_name);
+        let own = entry.get("name").and_then(Value::as_str);
+        let name = own.and_then(clean_name);
         let (Some(id), Some(name)) = (id, name) else {
             complete = false;
             continue;
@@ -100,6 +101,8 @@ pub(super) fn listing_with_counts(answer: &Value) -> Option<(FolderListing, Hash
         taken.push(GraphFolder {
             id: id.to_string(),
             parent: parent.to_string(),
+            // //// Neoffice — upstream's #454: the server's own name isn't the one kept here.
+            name_cleaned: own != Some(name.as_str()),
             name,
             kind,
             total: count(entry, "totalEmails"),

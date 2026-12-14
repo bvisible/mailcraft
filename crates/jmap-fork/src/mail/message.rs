@@ -108,7 +108,7 @@ fn server(id: &str, mailbox: &str, marks: Marks, size: u64) -> ServerMessage {
     ServerMessage {
         id: id.to_string(),
         folder: mailbox.to_string(),
-        read: marks.read,
+        read: Some(marks.read),
         answered: marks.answered,
         forwarded: marks.forwarded,
         flag: if marks.flagged { FlagStatus::Flagged } else { FlagStatus::None },
@@ -146,12 +146,16 @@ pub(super) fn whole(id: &str, mailbox: &str, entry: &Value, marks: Marks) -> Gra
         sent: fields.date.or(received).unwrap_or(0),
         received: received.or(fields.date).unwrap_or(0),
         preview: line(entry.get("preview").and_then(Value::as_str).unwrap_or_default(), MAX_PREVIEW),
-        has_attachments: entry.get("hasAttachment").and_then(Value::as_bool).unwrap_or(false),
+        // //// Neoffice — upstream's #575: `None` when the server says nothing.
+        has_attachments: entry.get("hasAttachment").and_then(Value::as_bool),
         // (An `Option` since upstream's #611, `None` being "the server didn't say": a JMAP server always does, with `$draft`.)
         draft: Some(draft),
         // What was left out of its recipients, its subject or its categories: no rule tells from it what they said (#566).
         cut: fields.cut,
         categories_cut,
+        // //// Neoffice — upstream's #1783 and #1520: this run lists no delivery receipt request and reads no encrypted bodies.
+        delivery_receipt: None,
+        sealed_listing: Default::default(),
     }
 }
 

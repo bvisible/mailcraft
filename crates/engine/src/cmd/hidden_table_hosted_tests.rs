@@ -98,7 +98,7 @@ fn a_drafts_own_table_hiding_words_never_shows_them_once_opened_again_nor_sends_
             to: vec![Address::new("Maya", "maya@example.org")],
             subject: "Figures".into(),
             date: 1_791_000_000,
-            server: Some(ServerMessage { id: "D1".into(), folder: "Mdr".into(), read: true, ..Default::default() }),
+            server: Some(ServerMessage { id: "D1".into(), folder: "Mdr".into(), read: Some(true), ..Default::default() }),
             body: mailcraft_model::Body { text: "Hello Maya,".into(), html: Some(html) },
             ..Default::default()
         };

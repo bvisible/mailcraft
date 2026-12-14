@@ -45,7 +45,7 @@ use super::{FolderListing, GraphProgress, MessagePage, SendDone, ThreadOf, is_fa
 // //// Neoffice — the folder changes of a JMAP account go up as a Microsoft account's do (`JmapMailRequest::folders`).
 use super::{FolderChange, FolderChangeDone};
 use crate::contact_sync::{ContactOp, ContactsUploaded, FolderOwner};
-use crate::remote::ContactsDownload;
+use crate::remote::{CalendarsDownload, ContactsDownload, EventsDownload};
 use crate::{Id, Message}; // //// Neoffice — (`Message`: the copy of a draft of the fork's `JmapSend`.)
 
 /// Most messages of one mailbox that a run reads (the newest ones): what [`JmapMailRequest::window`]
@@ -160,6 +160,23 @@ pub struct JmapMailRequest {
     /// and where each owner's address books were read up to. `None`: contacts are left alone.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub contacts: Option<JmapContactsRequest>,
+    /// The account's calendars, read after the contacts (JMAP for Calendars, #1072): the stretch
+    /// of time to read. `None`: calendars are left alone this run.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub calendars: Option<JmapCalendarsRequest>,
+}
+
+/// The calendars part of a JMAP run (#1072): read only, a stretch of every calendar.
+#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(default, rename_all = "camelCase")]
+pub struct JmapCalendarsRequest {
+    /// The stretch to read (Unix seconds, UTC): from `from` up to, not including, `to`.
+    pub from: mailcraft_time::Timestamp,
+    pub to: mailcraft_time::Timestamp,
+    /// The zone an event with no zone of its own (a floating one) is read in: the zone the
+    /// calendar is shown in, by its IANA name. Empty: this computer's.
+    #[serde(skip_serializing_if = "String::is_empty")]
+    pub zone: String,
 }
 
 /// The contacts part of a JMAP run: the changes made here, then what changed on the server.
@@ -492,6 +509,20 @@ pub struct JmapMailResult {
     /// among them is gone from the server.
     #[serde(skip_serializing_if = "Vec::is_empty")]
     pub contact_listed: Vec<JmapContactPlace>,
+    /// The calendars the server lists ([`JmapMailRequest::calendars`]), always read only.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub calendar_list: Option<CalendarsDownload>,
+    /// The events read: one download for each calendar listed, for the stretch asked for.
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub calendar_events: Vec<EventsDownload>,
+    /// The calendars part of the run was done (whatever came of it, but for a stop, a refused sign-in
+    /// and a busy server): it is not asked again for a while. Said by the last piece.
+    #[serde(skip_serializing_if = "is_false")]
+    pub calendars_read: bool,
+    /// Whether the server says it stores every message encrypted to the account's owner, and so lists
+    /// little of one (#1520). `None` when it wasn't reached.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub encrypted_bodies: Option<bool>,
 }
 
 impl JmapMailResult {
@@ -542,6 +573,12 @@ impl JmapMailResult {
         }
         self.contacts.extend(piece.contacts);
         self.contact_listed.extend(piece.contact_listed);
+        if piece.calendar_list.is_some() {
+            self.calendar_list = piece.calendar_list;
+        }
+        self.calendar_events.extend(piece.calendar_events);
+        self.calendars_read |= piece.calendars_read;
+        self.encrypted_bodies = piece.encrypted_bodies.or(self.encrypted_bodies);
     }
 }
 
@@ -566,6 +603,7 @@ impl std::fmt::Debug for JmapMailRequest {
             .field("drafts", &self.drafts.len())
             .field("background", &self.background)
             .field("contact_ops", &self.contacts.as_ref().map(|c| c.ops.len()))
+            .field("calendars", &self.calendars.is_some())
             // //// Neoffice — (the emails read by their ids alone)
             .field("emails", &self.emails.len())
             .finish()
@@ -634,6 +672,8 @@ impl std::fmt::Debug for JmapMailResult {
             .field("auth_refused", &self.auth_refused)
             .field("contacts_sent", &self.contacts_sent.as_ref().map(|c| c.outcomes.len()))
             .field("contact_books", &self.contacts.len())
+            .field("calendars", &self.calendar_list.as_ref().map(|l| l.calendars.len()))
+            .field("calendar_events", &self.calendar_events.iter().map(|d| d.events.len()).sum::<usize>())
             .finish()
     }
 }

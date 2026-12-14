@@ -33,6 +33,7 @@ fn control(key: &'static str, icon: &'static str, label: &'static str, tip: &'st
         menu: None,
         size,
         checked: false,
+        toggle: false,
         section: 9,
         rank: 5,
         plain: false,

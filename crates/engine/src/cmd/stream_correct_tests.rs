@@ -34,7 +34,7 @@ fn setup() -> (Session, Id, Id) {
 
 fn add(s: &mut Session, folder: Id, id: &str, from: &str, subject: &str) -> Id {
     let at = s.mailbox.folder(folder).and_then(|f| f.server.as_ref()).map(|server| server.id.clone()).unwrap_or_default();
-    let server = ServerMessage { id: id.into(), folder: at, read: true, ..Default::default() };
+    let server = ServerMessage { id: id.into(), folder: at, read: Some(true), ..Default::default() };
     let message = Message { folder, from: Address::new("", from), subject: subject.into(), read: true, server: Some(server), ..Default::default() };
     s.mailbox.add_message(message).unwrap()
 }

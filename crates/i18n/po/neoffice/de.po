@@ -2277,8 +2277,8 @@ msgstr "Server bestätigen"
 msgid "Couldn't open {name}: {error}"
 msgstr "{name} konnte nicht geöffnet werden: {error}"
 
-msgid "Couldn't reach Microsoft to open the calendar of {address}. Try again in a moment."
-msgstr "Microsoft konnte nicht erreicht werden, um den Kalender von {address} zu öffnen. Versuchen Sie es gleich noch einmal."
+msgid "Couldn't reach Microsoft to open the calendar of {address}. MailCraft keeps the address and tries again by itself."
+msgstr "Microsoft war nicht erreichbar, um den Kalender von {address} zu öffnen. MailCraft behält die Adresse und versucht es selbstständig erneut."
 
 msgid "Current Mailbox"
 msgstr "Aktuelles Postfach"
@@ -2994,8 +2994,8 @@ msgstr "Die Diagnosedaten wurden nicht gespeichert, daher wurde die Seite von Gi
 msgid "The draft stays in Drafts. {why}"
 msgstr "Der Entwurf bleibt in Entwürfe. {why}"
 
-msgid "The e-mail address of the person whose calendar you want to open"
-msgstr "Die E-Mail-Adresse der Person, deren Kalender Sie öffnen möchten"
+msgid "The e-mail address of the person or Microsoft 365 group whose calendar you want to open"
+msgstr "Die E-Mail-Adresse der Person oder Microsoft-365-Gruppe, deren Kalender Sie öffnen möchten"
 
 msgid "The folder isn't there."
 msgstr "Der Ordner ist nicht vorhanden."
@@ -5233,3 +5233,30 @@ msgstr "Diese Seite zeigt die Postfächer, die ihr die Website übergibt: Ein an
 
 msgid "This page works online: a message sent offline would wait in the tab and be gone when it is closed"
 msgstr "Diese Seite arbeitet online: Eine im Offline-Modus gesendete Nachricht würde in diesem Tab warten und wäre verloren, sobald er geschlossen wird"
+
+msgid "Change Picture"
+msgstr "Bild ändern"
+
+msgid "Replace Picture"
+msgstr "Bild ersetzen"
+
+msgid "Not sent: this account can't sign or encrypt mail yet"
+msgstr "Nicht gesendet: Dieses Konto kann E-Mails noch nicht signieren oder verschlüsseln"
+
+msgid "This page keeps no default account: the choice would be gone at the next visit"
+msgstr "Diese Seite speichert kein Standardkonto: Die Auswahl ginge beim nächsten Besuch verloren"
+
+msgid "This page keeps no saved searches: they would be gone at the next visit"
+msgstr "Diese Seite bewahrt keine gespeicherten Suchen auf: Sie gingen beim nächsten Besuch verloren"
+
+msgid "This page opens on what its site asks for: the start view can't be chosen here"
+msgstr "Diese Seite öffnet sich so, wie ihre Website es verlangt: Die Startansicht kann hier nicht gewählt werden"
+
+msgid "This page signs and encrypts no mail: its certificates and keys would be gone at the next visit"
+msgstr "Diese Seite signiert und verschlüsselt keine E-Mails: Ihre Zertifikate und Schlüssel gingen beim nächsten Besuch verloren"
+
+msgid "This page's mail server asks for no delivery receipt"
+msgstr "Der Mailserver dieser Seite fordert keine Zustellbestätigung an"
+
+msgid "This page's mailboxes come from the site that opened them: their sign-in is set there"
+msgstr "Die Postfächer dieser Seite stammen von der Website, die sie geöffnet hat: Ihre Anmeldung wird dort eingestellt"

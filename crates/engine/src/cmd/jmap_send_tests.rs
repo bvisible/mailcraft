@@ -57,7 +57,7 @@ fn answer(s: &mut Session, account: Id, sent: Vec<SendDone>, drafts: Vec<JmapDra
 }
 
 fn outcome(message: Id, outcome: SendOutcome) -> SendDone {
-    SendDone { message, outcome, draft: None, draft_left: String::new() }
+    SendDone { message, outcome, draft: None, draft_left: String::new(), blind_sent: Vec::new() }
 }
 
 fn held(lost: bool, why: &str) -> SendOutcome {
@@ -480,7 +480,7 @@ fn a_draft_saved_here_goes_up_whole_and_waits_no_more_once_the_server_has_it() {
     let said = answer(&mut s, account, vec![], vec![filed(draft, 1, "E5")]);
     let m = s.mailbox.message(draft).unwrap();
     let (server, sd) = (m.server.as_ref().unwrap(), m.server_draft.as_ref().unwrap());
-    assert_eq!((server.id.as_str(), server.folder.as_str(), server.read, server.gone), ("E5", "Mdr", true, false));
+    assert_eq!((server.id.as_str(), server.folder.as_str(), server.read, server.gone), ("E5", "Mdr", Some(true), false));
     assert!(!sd.pending);
     assert_eq!(said["updated"], 1);
     assert!(request(&s, account).drafts.is_empty() && crate::cmd::account::unpushed(&s, account) == 0);
@@ -784,7 +784,7 @@ fn a_draft_that_came_down_from_the_server_is_edited_once_it_is_whole() {
         draft: true,
         unfetched: true,
         subject: "From elsewhere".into(),
-        server: Some(ServerMessage { id: "E7".into(), folder: "Mdr".into(), read: true, ..Default::default() }),
+        server: Some(ServerMessage { id: "E7".into(), folder: "Mdr".into(), read: Some(true), ..Default::default() }),
         ..Default::default()
     };
     let down = s.mailbox.add_message(down).unwrap();

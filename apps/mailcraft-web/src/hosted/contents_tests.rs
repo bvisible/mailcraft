@@ -334,7 +334,7 @@ fn opened_at_the_next_visit_a_message_past_the_copys_bounds_is_whole_without_the
         from: Address::new("Grace", "grace@example.org"),
         received: NOW - 60,
         preview: "The words".into(),
-        has_attachments: true,
+        has_attachments: Some(true),
         ..Default::default()
     };
     let page = MessagePage { folder: "Min".into(), messages: vec![message], afresh: true, ..Default::default() };

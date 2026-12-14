@@ -527,6 +527,15 @@ pub(super) static ROWS: &[Row] = &[
         &[],
     ),
     row(KEPT_HERE, Line, run_word!("This page works online: a message sent offline would wait in the tab and be gone when it is closed"), &[]),
+    // //// Neoffice — what of upstream's v0.18.0 a hosting page's tab doesn't offer (`kept_here`).
+    row(KEPT_HERE, Line, run_word!("This page signs and encrypts no mail: its certificates and keys would be gone at the next visit"), &[]),
+    row(KEPT_HERE, Line, run_word!("This page's mail server asks for no delivery receipt"), &[]),
+    row(KEPT_HERE, Line, run_word!("This page keeps no saved searches: they would be gone at the next visit"), &[]),
+    row(KEPT_HERE, Line, run_word!("This page's mailboxes come from the site that opened them: their sign-in is set there"), &[]),
+    row(KEPT_HERE, Line, run_word!("This page keeps no default account: the choice would be gone at the next visit"), &[]),
+    row(KEPT_HERE, Line, run_word!("This page opens on what its site asks for: the start view can't be chosen here"), &[]),
+    // //// Neoffice — a message asked to be signed or encrypted, held by the run that sends mail as it is written.
+    row(SENDING, Line, run_word!("Not sent: this account can't sign or encrypt mail yet"), &[]),
     row(COMMANDS, Line, run_word!("not available: {why}"), &[("why", Line)]),
     // What became of a change of a contact a server was told, or that waited for it (`remote_contacts::written`).
     row(CONTACTS, Line, run_word!("{name}: its address book can't be changed any more, so the change made here was undone."), &[]),

@@ -1098,6 +1098,9 @@ const NOT_PROVOKED: &[(&str, &str)] = &[
         "{n} messages aren't moved: their mail server has moved or removed them since, or the folders they were to go to are gone or won't take them.",
         "as above",
     ),
+    // //// Neoffice — no run of this build makes it: a message is asked to be signed or encrypted only where the program
+    // //// Neoffice — can do either (upstream's v0.18.0), so only a mailbox from elsewhere holds one.
+    ("Not sent: this account can't sign or encrypt mail yet", "held by the engine's own test (`jmap_sending_tests`)"),
 ];
 
 /// The files whose rows are a JMAP account's calendar and address book job's, or the engine's about their items, not a

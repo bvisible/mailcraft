@@ -143,7 +143,7 @@ mod tests {
     #[test]
     fn a_mark_a_move_or_a_delete_still_to_tell_a_server_is_no_unsent_work() {
         let (mut app, account, inbox, _) = jmap_window();
-        let server = mailcraft_model::sync::ServerMessage { id: "M1".into(), folder: "f-inbox".into(), read: false, ..Default::default() };
+        let server = mailcraft_model::sync::ServerMessage { id: "M1".into(), folder: "f-inbox".into(), read: Some(false), ..Default::default() };
         let read = Message { account, folder: inbox, subject: "Hello".into(), read: false, server: Some(server), ..Default::default() };
         let id = app.session.mailbox.add_message(read).unwrap();
         app.session.mailbox_changed();

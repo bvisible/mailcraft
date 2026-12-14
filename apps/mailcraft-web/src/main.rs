@@ -13,6 +13,8 @@
 // //// Neoffice — but a JMAP account (RFC 8620, 8621) is read over HTTPS, through `fetch`.
 //! An account kept in step with a JMAP server is read over HTTPS, through the browser's `fetch`
 //! (`jmap_services.rs`).
+// //// Neoffice — (not by upstream's event source, `push.rs`, which is made for its `jmap.rs`: this fork's page hears its mail
+// //// Neoffice — server's news on a connection of its own, `streams.rs`.)
 //! URL flags: `?webgl` forces WebGL2; `?sample` starts from the sample mailbox; `?empty` from an
 //! empty one; neither of those ever writes the mailbox kept in this browser. Without a flag the
 //! mailbox kept in this browser opens, or the first time the sample (an empty mailbox when the page
@@ -82,6 +84,7 @@ mod sender_icons;
 // //// Neoffice — « Plus tard »: what the window puts away and brings back, asked of the Neoffice server, which keeps it (built
 // everywhere, so that its calls are tested natively).
 mod snooze;
+// //// Neoffice — (no `mod push`: upstream's event source of JMAP accounts, made for its `jmap.rs`; this page's is `streams.rs`)
 #[cfg(target_arch = "wasm32")]
 mod web;
 

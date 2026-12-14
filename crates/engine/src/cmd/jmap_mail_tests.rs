@@ -139,7 +139,7 @@ fn a_complete_window_makes_the_mailbox_the_same_as_the_servers() {
     assert_eq!(known, vec![JmapKnown { mailbox: "Min".into(), ids: vec!["E3".into(), "E2".into(), "E1".into()] }]);
     // The server read one and lost another: a complete window says so.
     let mut two = mail("E2", "<2@x>", "Two", 200);
-    two.server.read = true;
+    two.server.read = Some(true);
     let answer = take(&mut s, account, None, vec![window("Min", vec![mail("E3", "<3@x>", "Three", 300), two], true)], true);
     assert_eq!((answer["changed"].as_u64(), answer["removedMessages"].as_u64()), (Some(1), Some(1)), "{answer}");
     let inbox = in_folder(&s, account, "Min");
@@ -151,7 +151,7 @@ fn a_new_message_shows_the_marks_the_server_gave_it() {
     let (mut s, account) = session();
     take(&mut s, account, Some(server()), vec![], true);
     let mut answered = mail("E1", "<1@x>", "One", 100);
-    (answered.server.read, answered.server.answered, answered.server.forwarded, answered.server.flag) = (true, true, true, FlagStatus::Flagged);
+    (answered.server.read, answered.server.answered, answered.server.forwarded, answered.server.flag) = (Some(true), true, true, FlagStatus::Flagged);
     let mut plain = mail("E2", "<2@x>", "Two", 200);
     plain.draft = Some(true);
     take(&mut s, account, None, vec![window("Min", vec![answered, plain], true)], true);
@@ -162,7 +162,7 @@ fn a_new_message_shows_the_marks_the_server_gave_it() {
     // What the message shows is what the server last said of it: nothing is waiting to go up.
     for m in inbox {
         let there = m.server.as_ref().unwrap();
-        assert_eq!((m.read, m.answered, m.forwarded, m.flag), (there.read, there.answered, there.forwarded, there.flag));
+        assert_eq!((m.read, m.answered, m.forwarded, m.flag), (there.read.unwrap_or(false), there.answered, there.forwarded, there.flag));
     }
 }
 
@@ -175,7 +175,8 @@ fn a_message_that_is_its_marks_alone_and_that_the_mailbox_no_longer_has_is_not_a
     // The host was told the mailbox has both and sends the marks of both; One is gone from here before they are taken in,
     // and nothing waits to delete it on the server (a delete for good would: see `deletes_for_good_are_not_brought_down`).
     s.mailbox.forget_message(one).unwrap();
-    let marks = |id: &str, read: bool| GraphMessage { server: ServerMessage { id: id.into(), read, ..Default::default() }, ..Default::default() };
+    let marks =
+        |id: &str, read: bool| GraphMessage { server: ServerMessage { id: id.into(), read: Some(read), ..Default::default() }, ..Default::default() };
     let answer = take(&mut s, account, None, vec![window("Min", vec![marks("E2", true), marks("E1", true)], true)], true);
     assert_eq!((answer["new"].as_u64(), answer["changed"].as_u64()), (Some(0), Some(1)), "{answer}");
     assert_eq!(in_folder(&s, account, "Min").iter().map(|m| (m.subject.as_str(), m.read)).collect::<Vec<_>>(), [("Two", true)]);
@@ -222,7 +223,7 @@ fn what_was_changed_here_is_not_undone_by_the_server() {
     assert_eq!((m.read, m.flag, m.answered), (true, FlagStatus::Flagged, true));
     // Once the server says what was done here, the next change there is taken.
     let mut read_there = mail("E1", "<1@x>", "One", 100);
-    (read_there.server.read, read_there.server.flag) = (true, FlagStatus::Flagged);
+    (read_there.server.read, read_there.server.flag) = (Some(true), FlagStatus::Flagged);
     take(&mut s, account, None, vec![window("Min", vec![read_there], true)], true);
     let mut unread_there = mail("E1", "<1@x>", "One", 100);
     unread_there.server.flag = FlagStatus::Flagged;
@@ -466,7 +467,7 @@ fn an_email_read_by_its_id_never_takes_the_place_of_what_a_send_receive_read_sin
     take(&mut s, account, Some(server()), vec![window("Min", Vec::new(), true)], true);
     // A Send/Receive brought it meanwhile, read on the server.
     let mut newer = mail("E9", "<9@example.org>", "Old plans", 50);
-    newer.server.read = true;
+    newer.server.read = Some(true);
     take(&mut s, account, None, vec![window("Map", vec![newer], false)], false);
     // The answer to the reading by its id, older, says it is unread: it is not taken.
     let older = JmapMailResult {

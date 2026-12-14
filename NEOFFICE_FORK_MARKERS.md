@@ -9,6 +9,33 @@ A file this fork adds says so in its first lines. `.github/workflows/neoffice-ma
 
 ## Base of the divergence
 
+- `b7136c8` (upstream's tag v0.18.0, 2026-12-14, 2090 commits after v0.16.0, v0.17.0 and v0.17.1 among them: S/MIME and
+  OpenPGP Sign, Encrypt and Digital Signatures (#30, `signing.rs`, `encrypting.rs`, `decrypt.rs`); delivery receipts; saved
+  searches in Favorites; the list in columns (#344) and groups that collapse (#929); To-Do List; Message Details; SVG pictures;
+  Clean Up › Senders; printing and Save as PDF; reading marked after a delay; the start view (#1400); CalDAV and CardDAV
+  servers; upstream's JMAP calendars, push, encrypted storage and pictures by the server), merged into `version-15` on
+  2026-12-14 with conflicts in 87 files, the catalogues among them. Where upstream's change meets the fork's: the fork's JMAP
+  run stays the one built (`crates/jmap` left out, the engine's `cmd/jmap_*.rs` the fork's, upstream's ui `jmap_mail.rs`,
+  web `jmap`, `fetch`, `jmap_rules` and `push`, and desktop `jmap_runner` not built, with their tests); ported into it: a
+  server that says nothing of the read state says nothing (#1783), nor of attachments (#575), a folder name that was cleaned
+  says so (#454), a meeting answered before the server's calendar showed it is there once (#1072, `jmap_pim.rs` calls
+  `merge_answered_copies`). Its calendars stay read and written by `jmap_pim.rs`, its new mail by the page's own streams
+  (upstream's event source is that run's, not built), and `Services::jmap_pictures` (#1524) is never set, as no encrypted
+  storage is read. A JMAP account signs and encrypts nothing: a message asked to be either (moved in from another account)
+  is held and never handed to the run, so it never goes in the clear (`jmap_send::hold_protected`,
+  `signing_tests.rs`, `jmap_sending_tests.rs`). Upstream's engine now takes a JMAP account's calendars for read-only
+  (#1072, #1090: theirs are never written); the fork writes them, so that assumption is undone where it decides something
+  (`cmd/remote.rs`: the calendar new events go to, `acts_itself`, `settle_calendars`, a calendar that can't be changed;
+  `cmd/calendar/invitation.rs`: invitations are answered there, and their occurrences found), while a meeting is still
+  forwarded by mail (`forwards_itself`). Since upstream's v0.17.0 a JMAP account's password is held in memory alone (no
+  build of this fork keeps one). The reading header is upstream's, with its labeled buttons, the fork's own
+  (exchanges, Nora, « Plus tard ») placed once before them (`reading.rs`, `fork_buttons_room`). The message rows take
+  upstream's columns, fold and layers inside the fork's variant D (`mail_view.rs`). In a hosting page's tab
+  (`Session::keeps_local` false): no Sign nor Encrypt, no delivery receipt, no saved search, no list in columns nor group
+  that collapses, no To-Do List, no sign-in applications, no default account to choose (`kept_here::V018_REFUSED`, refused
+  whoever asks; `host_later` out of Search Commands and the ribbon, the menus and File left without them), upstream's
+  desktop fetch commands out of Search Commands (`V018_HOST_SIDE`), no start view, and no bar over an Encrypted message
+  (nothing of its bytes is kept). Tests: `ui-egui/src/hosted_018_tests.rs`. What came before it:
 - `acc15a9` (upstream's tag v0.16.0, 2026-11-29, 894 commits after v0.15.0: a table pasted or reopened in a message keeps
   hidden what the reading pane hides (GHSA-f55q-xcgx-8vpx, `crates/html/src/blocks.rs`, `grid.rs`); agents, search, rules and the
   list read the text the pane shows (GHSA-xh67-66vf-wmp6, `Message::shown_text`, `cargo xtask text-part`); the browser build keeps
@@ -899,7 +926,8 @@ the marker check does not know as one that takes comments:
   `crates/i18n/po/zh_CN.po` (upstream's Romanian and Simplified Chinese, 0.13.0 on), `crates/i18n/po/cs.po`,
   `crates/i18n/po/hu.po`, `crates/i18n/po/ka.po` and `crates/i18n/po/pl.po` (upstream's Czech, Hungarian, Georgian and
   Polish, 0.14.0 on), `crates/i18n/po/he.po`, `crates/i18n/po/ja.po`, `crates/i18n/po/pt_BR.po`, `crates/i18n/po/pt_PT.po`
-  and `crates/i18n/po/sl.po` (upstream's Hebrew, Japanese, both Portugueses and Slovenian, 0.16.0 on): written by
+  and `crates/i18n/po/sl.po` (upstream's Hebrew, Japanese, both Portugueses and Slovenian, 0.16.0 on), `crates/i18n/po/tr.po`
+  (upstream's Turkish, 0.17.0 on): written by
   `cargo xtask i18n`, never by hand. They differ from upstream's by the fork's
   texts the extractor finds (new entries, untranslated in upstream's catalogues: their translations are in the fork's
   catalogues below) and by the files named in the references of

@@ -35,7 +35,7 @@ fn png() -> Vec<u8> {
 fn answering(app: &mut MailApp) -> Arc<Mutex<Vec<String>>> {
     let asked = Arc::new(Mutex::new(Vec::new()));
     let noted = asked.clone();
-    app.services.pictures = Some(Box::new(move |url: String| {
+    app.services.pictures = Some(Box::new(move |url: String, _keep: bool| {
         let (tx, rx) = mpsc::channel();
         let _ = tx.send(Ok(png()));
         noted.lock().unwrap().push(url);

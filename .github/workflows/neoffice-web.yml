@@ -26,6 +26,11 @@ jobs:
   web:
     name: Web (wasm)
     runs-on: ubuntu-latest
+    # `actions: write` for the last step alone: upstream's `cargo xtask workflows` (since v0.18.0) asks a job that makes a
+    # release to delete its run's artifacts.
+    permissions:
+      contents: write
+      actions: write
     env:
       CARGO_TERM_COLOR: always
       CARGO_INCREMENTAL: 0
@@ -49,9 +54,20 @@ jobs:
           echo "f2b4680cd239693a646a2795e4633c625328d7b2a044fbe749fa3a2fe9e7036b  $RUNNER_TEMP/trunk.tar.gz" | sha256sum -c -
           tar -xz -C "$HOME/.cargo/bin" -f "$RUNNER_TEMP/trunk.tar.gz" trunk
           trunk --version
-      - name: Build and zip
+      - name: Build and pack
         # Upstream keeps the script without its executable bit and calls it through bash (package.yml).
         run: bash packaging/web/package.sh
+      # Since v0.18.0 (#1525) upstream packs a .tar.gz, with manifest.json (every file's SHA-256) beside the files. The
+      # Suite's installer (craft_install.py) reads a zip: the same folder, repacked; the manifest goes with it.
+      - name: Repack as the zip the Suite installs
+        run: |
+          set -euo pipefail
+          cd dist/release
+          archive=$(ls mailcraft-web-*.tar.gz)
+          mkdir unpacked
+          tar -xzf "$archive" -C unpacked
+          (cd unpacked && zip -qr9 "../${archive%.tar.gz}.zip" .)
+          rm -rf unpacked "$archive"
       - name: Checksums
         run: |
           set -euo pipefail
@@ -79,4 +95,23 @@ jobs:
             --title "Browser build ${version} (${GITHUB_SHA::7})" \
             --notes "Browser build of MailCraft ${version} from commit ${GITHUB_SHA}. SHA-256 in SHA256SUMS.txt."
           echo "published $tag"
-
+      # The release holds the zip and its sum once it is made: the run's copy is deleted then (upstream's rule, above).
+      # A plain run keeps its artifact. No `if:` on the step, as the rule reads it; the shell decides.
+      - name: Delete the run's artifacts once the release holds them
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE: ${{ inputs.release }}
+        run: |
+          set -uo pipefail
+          if [ "$RELEASE" != true ]; then
+            echo "not a release run: the artifact is kept"
+            exit 0
+          fi
+          if ! ids="$(gh api --paginate "repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID/artifacts?per_page=100" --jq ".artifacts[].id")"; then
+            echo "::warning::couldn't list the run's artifacts; they expire on their own"
+            exit 0
+          fi
+          while read -r id; do
+            [ -n "$id" ] || continue
+            gh api -X DELETE "repos/$GITHUB_REPOSITORY/actions/artifacts/$id" || echo "::warning::artifact $id not deleted"
+          done <<< "$ids"

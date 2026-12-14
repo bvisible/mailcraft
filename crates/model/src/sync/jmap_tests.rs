@@ -66,12 +66,13 @@ fn request() -> JmapMailRequest {
             }],
             places: vec![super::JmapContactPlace { owner: crate::contact_sync::FolderOwner::Person(ME.into()), state: "s1".into(), books: vec![] }],
         }),
+        calendars: Some(super::JmapCalendarsRequest { from: 1_800_000_000, to: 1_830_000_000, zone: "Europe/Berlin".into() }),
     }
 }
 
 fn result() -> JmapMailResult {
     let message = GraphMessage {
-        server: ServerMessage { id: "E2".into(), folder: "M1".into(), read: true, answered: true, forwarded: true, ..Default::default() },
+        server: ServerMessage { id: "E2".into(), folder: "M1".into(), read: Some(true), answered: true, forwarded: true, ..Default::default() },
         message_id: "a@mail.example.org".into(),
         subject: format!("Hello {ME}"),
         from: Address::new("Ada", ME),
@@ -110,6 +111,7 @@ fn result() -> JmapMailResult {
             outcome: SendOutcome::Held { lost: false, why: format!("{ME} was refused") },
             draft: None,
             draft_left: String::new(),
+            blind_sent: Vec::new(),
         }],
         // //// Neoffice — what became of a draft filed, and a copy nobody wants.
         drafts: vec![JmapDraftDone { message: 8, saves: 2, id: "E10".into(), folder: "M3".into(), refused: Some(format!("{ME} may not file it")) }],
@@ -132,6 +134,14 @@ fn result() -> JmapMailResult {
         contacts_sent: Some(crate::contact_sync::ContactsUploaded { email: ME.into(), ..Default::default() }),
         contacts: vec![crate::remote::ContactsDownload { email: ME.into(), ..Default::default() }],
         contact_listed: vec![JmapContactPlace { owner: FolderOwner::Own, state: String::new(), books: vec![String::new(), "AB2".into()] }],
+        calendar_list: Some(crate::remote::CalendarsDownload { email: ME.into(), ..Default::default() }),
+        calendar_events: vec![crate::remote::EventsDownload {
+            email: ME.into(),
+            events: vec![crate::remote::RemoteEvent { title: format!("Lunch with {ME}"), ..Default::default() }],
+            ..Default::default()
+        }],
+        calendars_read: true,
+        encrypted_bodies: Some(true),
     }
 }
 
@@ -287,7 +297,7 @@ fn the_pieces_of_a_run_come_together() {
             changes: vec![JmapChangeDone { change: JmapChange::Destroy { id: "E9".into() }, outcome: JmapOutcome::Gone }],
             errors: vec!["One".into()],
             // //// Neoffice — what became of a message sent, of a draft filed, and a copy nobody wants, kept in order.
-            sent: vec![SendDone { message: 7, outcome: SendOutcome::Sent, draft: None, draft_left: String::new() }],
+            sent: vec![SendDone { message: 7, outcome: SendOutcome::Sent, draft: None, draft_left: String::new(), blind_sent: Vec::new() }],
             progress: Some(GraphProgress { folder: "M1".into(), read: 0, total: 2, number: 1, folders: 2 }),
             ..Default::default()
         },
@@ -325,6 +335,16 @@ fn the_pieces_of_a_run_come_together() {
     assert_eq!(whole.progress.map(|p| p.total), Some(2));
 }
 
+/// What the server says it stores (#1520) is what the last piece that says so says, yes or no.
+#[test]
+fn pieces_taken_in_at_once_keep_what_the_server_says_it_stores() {
+    let mut whole = JmapMailResult::default();
+    for (says, then) in [(None, None), (Some(true), Some(true)), (None, Some(true)), (Some(false), Some(false)), (None, Some(false))] {
+        whole.absorb(JmapMailResult { encrypted_bodies: says, ..Default::default() });
+        assert_eq!(whole.encrypted_bodies, then, "{says:?}");
+    }
+}
+
 /// The address of the account is in everything a request and a result are made of, and in
 /// none of what they print.
 #[test]
@@ -340,12 +360,12 @@ fn debug_output_has_counts_only() {
     assert_eq!(
         format!("{request:?}"),
         // //// Neoffice — (with the emails read by their ids alone, and the folder changes)
-        "JmapMailRequest { account: 3, bearer: true, window: 300, list_folders: true, scope: \"light+2\", mailboxes: 2, known: 3, changes: 3, folders: 1, sends: 1, drafts: 1, background: true, contact_ops: Some(1), emails: 1 }"
+        "JmapMailRequest { account: 3, bearer: true, window: 300, list_folders: true, scope: \"light+2\", mailboxes: 2, known: 3, changes: 3, folders: 1, sends: 1, drafts: 1, background: true, contact_ops: Some(1), calendars: true, emails: 1 }"
     );
     // //// Neoffice — (likewise)
     assert_eq!(
         format!("{result:?}"),
-        "JmapMailResult { account: 3, changes: 4, folders: 1, sent: 1, drafts: 1, unwanted: 1, listed: Some(1), pages: 1, messages: 1, errors: 1, busy_for: Some(30), partial: true, whole: true, stopped: true, progress: true, auth_refused: true, contacts_sent: Some(0), contact_books: 1 }"
+        "JmapMailResult { account: 3, changes: 4, folders: 1, sent: 1, drafts: 1, unwanted: 1, listed: Some(1), pages: 1, messages: 1, errors: 1, busy_for: Some(30), partial: true, whole: true, stopped: true, progress: true, auth_refused: true, contacts_sent: Some(0), contact_books: 1, calendars: Some(0), calendar_events: 1 }"
     );
 }
 
@@ -393,13 +413,14 @@ fn a_message_to_send_and_a_draft_to_file_read_and_write_as_json_and_show_counts_
 #[test]
 fn the_new_marks_of_the_server_are_written_only_when_they_are_set() {
     let plain = ServerMessage { id: "AAkA".into(), folder: "F1".into(), ..Default::default() };
-    assert_eq!(round_trip(&plain), r#"{"id":"AAkA","folder":"F1","read":false,"flag":"none","importance":"normal"}"#);
+    assert_eq!(round_trip(&plain), r#"{"id":"AAkA","folder":"F1","flag":"none","importance":"normal"}"#);
     let marked = ServerMessage { answered: true, forwarded: true, ..plain };
-    assert_eq!(
-        round_trip(&marked),
-        r#"{"id":"AAkA","folder":"F1","read":false,"answered":true,"forwarded":true,"flag":"none","importance":"normal"}"#
-    );
+    assert_eq!(round_trip(&marked), r#"{"id":"AAkA","folder":"F1","answered":true,"forwarded":true,"flag":"none","importance":"normal"}"#);
+    // A file from before the three-valued read state: its said false is still a said false,
+    // and the file writes back byte for byte the same.
+    let said: ServerMessage = serde_json::from_str(r#"{"id":"AAkA","folder":"F1","read":false,"flag":"none","importance":"normal"}"#).unwrap();
+    assert_eq!(round_trip(&said), r#"{"id":"AAkA","folder":"F1","read":false,"flag":"none","importance":"normal"}"#);
     // One from before reads as neither answered nor forwarded.
     let old: ServerMessage = serde_json::from_str(r#"{"id":"AAkA","folder":"F1","read":true}"#).unwrap();
-    assert!(old.read && !old.answered && !old.forwarded);
+    assert!(old.read == Some(true) && !old.answered && !old.forwarded);
 }
