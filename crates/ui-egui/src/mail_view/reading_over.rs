@@ -12,13 +12,20 @@
 //! stays selected, and shows again when its row is clicked, or another message is selected. Nothing of the mailbox changes: the
 //! message was read when it was selected, as it is beside the list.
 
-use egui::{Align2, Frame, Rect, Sense, Stroke, Ui, pos2, vec2};
+use egui::{Align2, Color32, Frame, Rect, Sense, Stroke, Ui, pos2, vec2};
 use mailcraft_model::Id;
 
 use crate::MailApp;
 use crate::theme::{Tokens, regular};
 
 /// The bar over the message: its height, and the cross's box.
+/// The corners of the panel: the other panes of the window round theirs by about this much.
+pub(crate) const RADIUS: u8 = 10;
+/// The shadow the panel throws on the list, at its left edge alone (it is docked at the right, it does not float): how far it reaches,
+/// the share of the theme's window shadow it starts with, and the steps its fall is cut in.
+const SHADOW_W: f32 = 22.0;
+const SHADOW_SHARE: f32 = 0.55;
+const SHADOW_STEPS: usize = 6;
 const BAR_H: f32 = 36.0;
 const CROSS: f32 = 28.0;
 /// The panel's width: this share of the room the list has, at least `MIN_W` and at most `MAX_W`; where that would leave the list
@@ -76,6 +83,34 @@ fn history_width(app: &MailApp, room: f32) -> Option<f32> {
     (room - width >= super::READING_MIN).then_some(width)
 }
 
+/// The shadow at the panel's left edge: darkest against it, gone `SHADOW_W` away, falling off softly, and fading out towards the
+/// panel's top and bottom so that it does not begin with a hard line.
+fn edge_shadow(p: &egui::Painter, panel: Rect, t: &Tokens) {
+    let inset = f32::from(RADIUS) * 0.6;
+    let fade = (f32::from(RADIUS) * 1.6).min(panel.height() * 0.25);
+    let rows = [(panel.min.y + inset, 0.0), (panel.min.y + inset + fade, 1.0), (panel.max.y - inset - fade, 1.0), (panel.max.y - inset, 0.0)];
+    let start = f32::from(t.shadow_window.a()) * SHADOW_SHARE;
+    let mut mesh = egui::Mesh::default();
+    for k in 0..=SHADOW_STEPS {
+        let along = k as f32 / SHADOW_STEPS as f32;
+        let x = panel.min.x - SHADOW_W * along;
+        let alpha = start * (1.0 - along) * (1.0 - along);
+        for (y, share) in rows {
+            mesh.colored_vertex(pos2(x, y), Color32::from_black_alpha((alpha * share).round() as u8));
+        }
+    }
+    let width = rows.len() as u32;
+    for k in 0..SHADOW_STEPS as u32 {
+        for r in 0..width - 1 {
+            let (a, b) = (k * width + r, k * width + r + 1);
+            let (c, d) = (a + width, b + width);
+            mesh.add_triangle(a, b, c);
+            mesh.add_triangle(b, d, c);
+        }
+    }
+    p.add(egui::Shape::mesh(mesh));
+}
+
 /// The message the panel shows: the one selected alone, unless it was closed on.
 fn shown(app: &MailApp, ui: &Ui) -> Option<Id> {
     let id = app.session.reading().filter(|_| app.session.sel.messages.len() == 1)?;
@@ -104,38 +139,35 @@ pub(super) fn show(app: &mut MailApp, ui: &mut Ui, area: Rect, t: &Tokens) {
     let mut close = false;
     let mut layer = ui.layer_id();
     egui::Area::new(egui::Id::unique("reading_over_panel")).order(egui::Order::Middle).fixed_pos(panel.min).constrain(false).show(&ctx, |ui| {
-        Frame::NONE
-            .fill(t.surface)
-            .stroke(Stroke::new(1.0, t.border))
-            .shadow(egui::Shadow { offset: [-4, 0], blur: 24, spread: 0, color: t.shadow_window })
-            .show(ui, |ui| {
-                layer = ui.layer_id();
-                ui.set_min_size(panel.size());
-                ui.set_max_size(panel.size());
-                ui.spacing_mut().item_spacing = vec2(0.0, 0.0);
-                // The history, as beside the message when the pane is at the right: at the panel's right, over its whole height.
-                if let Some(history) = history {
-                    crate::exchanges_pane::within(app, ui, history);
-                }
-                let (bar, _) = ui.allocate_exact_size(vec2(ui.available_width(), BAR_H), Sense::hover());
-                let cross = Rect::from_center_size(pos2(bar.min.x + 8.0 + CROSS / 2.0, bar.center().y), vec2(CROSS, CROSS));
-                let resp =
-                    ui.interact(cross, ui.scope_id().with("reading_over_close"), Sense::click()).on_hover_cursor(egui::CursorIcon::PointingHand);
-                let resp = resp.on_hover_text(tl!("Close"));
-                resp.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Button, true, tl!("Close")));
-                app.hit.add("readingOverClose", 0, cross);
-                let p = ui.painter();
-                if resp.hovered() {
-                    p.rect_filled(cross, 6.0, t.hover);
-                }
-                crate::icons::paint(p, cross.shrink(7.0), "close", t.icon, t.accent);
-                p.text(pos2(bar.max.x - 12.0, bar.center().y), Align2::RIGHT_CENTER, "Esc", regular(12.0), t.text_dim);
-                p.line_segment([pos2(bar.min.x, bar.max.y - 0.5), pos2(bar.max.x, bar.max.y - 0.5)], Stroke::new(1.0, t.border_faint));
-                if resp.clicked() {
-                    close = true;
-                }
-                crate::reading::show(app, ui);
-            });
+        // The shadow first, so that the panel is over it.
+        edge_shadow(ui.painter(), panel, t);
+        Frame::NONE.fill(t.surface).stroke(Stroke::new(1.0, t.border)).corner_radius(RADIUS).show(ui, |ui| {
+            layer = ui.layer_id();
+            ui.set_min_size(panel.size());
+            ui.set_max_size(panel.size());
+            ui.spacing_mut().item_spacing = vec2(0.0, 0.0);
+            // The history, as beside the message when the pane is at the right: at the panel's right, over its whole height.
+            if let Some(history) = history {
+                crate::exchanges_pane::within(app, ui, history);
+            }
+            let (bar, _) = ui.allocate_exact_size(vec2(ui.available_width(), BAR_H), Sense::hover());
+            let cross = Rect::from_center_size(pos2(bar.min.x + 8.0 + CROSS / 2.0, bar.center().y), vec2(CROSS, CROSS));
+            let resp = ui.interact(cross, ui.scope_id().with("reading_over_close"), Sense::click()).on_hover_cursor(egui::CursorIcon::PointingHand);
+            let resp = resp.on_hover_text(tl!("Close"));
+            resp.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Button, true, tl!("Close")));
+            app.hit.add("readingOverClose", 0, cross);
+            let p = ui.painter();
+            if resp.hovered() {
+                p.rect_filled(cross, CROSS / 2.0, t.hover);
+            }
+            crate::icons::paint(p, cross.shrink(7.0), "close", t.icon, t.accent);
+            p.text(pos2(bar.max.x - 12.0, bar.center().y), Align2::RIGHT_CENTER, "Esc", regular(12.0), t.text_dim);
+            p.line_segment([pos2(bar.min.x, bar.max.y - 0.5), pos2(bar.max.x, bar.max.y - 0.5)], Stroke::new(1.0, t.border_faint));
+            if resp.clicked() {
+                close = true;
+            }
+            crate::reading::show(app, ui);
+        });
     });
     // Escape, with nothing being typed: the panel is a layer of its own, which the keyboard goes to as it comes up; after a click on
     // a row it is the list's, the window's.

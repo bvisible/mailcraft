@@ -8,7 +8,7 @@
 //! One frame: [`prepare`] works out everything the pane shows (and asks the host for what is missing), [`draw`] paints it and says what
 //! the person did, [`carry_out`] does it. Nothing a message or a server says is anything but text here.
 
-use egui::{Align2, Color32, FontId, Frame, Margin, Rect, Sense, Stroke, Ui, pos2, vec2};
+use egui::{Align2, Color32, CornerRadius, FontId, Frame, Margin, Rect, Sense, Stroke, Ui, pos2, vec2};
 use mailcraft_model::FolderKind;
 use mailcraft_model::exchanges::{self as data, Doc, File, Linked, Row, Someone, Way};
 use mailcraft_time::DateTime;
@@ -204,7 +204,7 @@ pub(crate) fn side(app: &mut MailApp, ui: &mut Ui) {
     } else {
         egui::Panel::right("exchanges_pane").default_size(app.exchanges.width).size_range(240.0..=widest).resizable(true)
     };
-    let drawn = fill(app, ui, &t, panel);
+    let drawn = fill(app, ui, &t, panel, CornerRadius::ZERO);
     if !narrowed {
         // (One that opened by itself and that the person widens or narrows is theirs from then on: `exchanges::follow` leaves it.)
         if app.exchanges.auto && (drawn.width() - app.exchanges.width).abs() > 1.0 {
@@ -218,11 +218,13 @@ pub(crate) fn side(app: &mut MailApp, ui: &mut Ui) {
 // at a width of its own the person doesn't drag (the panel's width follows it).
 pub(crate) fn within(app: &mut MailApp, ui: &mut Ui, width: f32) {
     let t = Tokens::get(ui.ctx());
-    fill(app, ui, &t, egui::Panel::right("exchanges_pane_over").exact_size(width).resizable(false));
+    // Its right corners follow the panel's (`reading_over::RADIUS`).
+    let corners = CornerRadius { nw: 0, ne: crate::mail_view::reading_over::RADIUS, sw: 0, se: crate::mail_view::reading_over::RADIUS };
+    fill(app, ui, &t, egui::Panel::right("exchanges_pane_over").exact_size(width).resizable(false), corners);
 }
 
 /// `panel` drawn at the right of `ui` with the pane in it, and what the pane asked for carried out; where it was drawn.
-fn fill(app: &mut MailApp, ui: &mut Ui, t: &Tokens, panel: egui::Panel) -> Rect {
+fn fill(app: &mut MailApp, ui: &mut Ui, t: &Tokens, panel: egui::Panel, corners: CornerRadius) -> Rect {
     let view = prepare(app, ui.ctx());
     // What the pane asked of the host is asked at the next frame, which an idle window would not have.
     if app.exchanges.has_wants() {
@@ -231,7 +233,7 @@ fn fill(app: &mut MailApp, ui: &mut Ui, t: &Tokens, panel: egui::Panel) -> Rect 
     let mut words = app.exchanges.text.clone();
     let (tab, show, cc, domain) = (app.exchanges.tab, app.exchanges.show, app.exchanges.cc, app.exchanges.domain);
     let mut acts = Vec::new();
-    let drawn = panel.frame(Frame::NONE.fill(t.panel).stroke(Stroke::new(1.0, t.border))).show(ui, |ui| {
+    let drawn = panel.frame(Frame::NONE.fill(t.panel).stroke(Stroke::new(1.0, t.border)).corner_radius(corners)).show(ui, |ui| {
         draw(ui, t, &view, &mut words, (tab, show, cc, domain), &mut acts);
     });
     app.hit.add("exchangesPane", 0, drawn.response.rect);
