@@ -33545,6 +33545,11 @@ msgstr "serwer nie odpowiedział jeszcze, czy utworzył tę regułę: zmień ją
 msgid "the server is busy (HTTP {status})"
 msgstr ""
 
+#. interface
+#: crates/ui-egui/src/nora/answer.rs
+msgid "the server is not answering right now"
+msgstr ""
+
 #. why a mail server couldn't be used
 #: crates/proto/src/imap/idle.rs
 #, fuzzy

@@ -363,6 +363,95 @@ fn file_now_validates_and_follows_the_tidying_until_it_is_done_then_reads_the_jo
     assert_eq!(flow.journal.as_ref().unwrap().runs[0].run, "NFR-7");
 }
 
+/// A flow that follows the tidying of the inbox, its state read every two seconds, at the moment it is running.
+fn tidying_flow() -> (MailApp, Calls) {
+    let (mut app, calls) = with_state(false, "validated", true);
+    act(&mut app, Intent::Open { account: BOX.into(), journal: false });
+    reply(&calls, STATE, 200, ok(state(false, "validated", true)));
+    take(&mut app);
+    reply(&calls, PLAN, 200, ok(plan("Validated")));
+    take(&mut app);
+    act(&mut app, Intent::FileNow);
+    reply(&calls, TIDY, 200, ok(tidy("running", "NFR-8", 0)));
+    take(&mut app);
+    let mut running = state(false, "validated", true);
+    running["tidy"] = tidy("running", "NFR-8", 12);
+    reply(&calls, STATE, 200, ok(running));
+    take(&mut app);
+    assert_eq!(app.nora.sorting.flow.as_ref().unwrap().stage, Stage::Tidying);
+    assert_eq!(app.nora.sorting.available(BOX).unwrap().tidy.as_ref().unwrap().filed, 12);
+    (app, calls)
+}
+
+/// The next look at the tidying, now.
+fn look_now(app: &mut MailApp) {
+    app.nora.sorting.flow.as_mut().unwrap().next = 0.0;
+    take(app);
+}
+
+#[test]
+fn a_server_that_restarts_while_the_tidying_runs_does_not_end_it_on_screen() {
+    let (mut app, calls) = tidying_flow();
+    // One look lands on the restart (a 502, then the connection lost): nothing of it is said, what was shown stays, and the
+    // server, which went on filing, is asked again.
+    for code in [502, 0] {
+        look_now(&mut app);
+        reply(&calls, STATE, code, if code == 0 { json!("the connection was refused") } else { json!({}) });
+        take(&mut app);
+        let flow = app.nora.sorting.flow.as_ref().unwrap();
+        assert_eq!(flow.stage, Stage::Tidying);
+        assert!(flow.error.is_none(), "code {code}: {:?}", flow.error);
+        assert_eq!(app.nora.sorting.available(BOX).unwrap().tidy.as_ref().unwrap().filed, 12, "code {code}: its last state stays");
+    }
+    // It answers again, the tidying done: the flow ends as it should, with no error left on it.
+    look_now(&mut app);
+    let mut done = state(false, "validated", true);
+    done["tidy"] = tidy("done", "NFR-8", 23);
+    reply(&calls, STATE, 200, ok(done));
+    take(&mut app);
+    let flow = app.nora.sorting.flow.as_ref().unwrap();
+    assert_eq!(flow.stage, Stage::Done);
+    assert!(flow.error.is_none(), "{:?}", flow.error);
+    assert!(waiting(&calls, JOURNAL));
+}
+
+#[test]
+fn a_tidying_that_cannot_be_reached_for_two_minutes_says_so_and_a_refusal_is_said_at_once() {
+    let (mut app, calls) = tidying_flow();
+    // Unreachable for longer than it is waited for: said, in words, never as « HTTP 502 ».
+    look_now(&mut app);
+    app.nora.sorting.boxes.get_mut(BOX).unwrap().state_down_since = Some(crate::now_ms() - STATE_GIVE_UP_MS - 1_000.0);
+    reply(&calls, STATE, 502, json!({}));
+    take(&mut app);
+    let said = app.nora.sorting.flow.as_ref().unwrap().error.clone().unwrap_or_default();
+    assert_eq!(said, "Nora couldn't do it: the server is not answering right now");
+    // It answers again: what was said of the failed look goes away with it.
+    look_now(&mut app);
+    let mut running = state(false, "validated", true);
+    running["tidy"] = tidy("running", "NFR-8", 30);
+    reply(&calls, STATE, 200, ok(running));
+    take(&mut app);
+    assert!(app.nora.sorting.flow.as_ref().unwrap().error.is_none(), "{:?}", app.nora.sorting.flow.as_ref().unwrap().error);
+    // A refusal is not waited out: a mailbox that is no longer the person's.
+    look_now(&mut app);
+    reply(&calls, STATE, 417, thrown("ValidationError", "Vous ne lisez pas cette boîte dans NeoMail."));
+    take(&mut app);
+    let said = app.nora.sorting.flow.as_ref().unwrap().error.clone().unwrap_or_default();
+    assert!(said.contains("Vous ne lisez pas cette boîte"), "{said}");
+}
+
+#[test]
+fn the_banners_state_stays_shown_when_a_look_at_it_lands_on_a_restart() {
+    let (mut app, calls) = with_state(true, "validated", true);
+    assert!(app.nora.sorting.available(BOX).is_some());
+    // The minute's look at the box in view, answered by a restarting server: the banner is not blanked for the next minute.
+    app.nora.sorting.boxes.get_mut(BOX).unwrap().asked_at = 0.0;
+    take(&mut app);
+    reply(&calls, STATE, 502, json!({}));
+    take(&mut app);
+    assert!(app.nora.sorting.available(BOX).is_some(), "the last state stays");
+}
+
 #[test]
 fn a_validated_plan_tidies_without_validating_again_and_a_plan_changed_goes_as_the_person_left_it() {
     let (mut app, calls) = with_state(false, "validated", true);

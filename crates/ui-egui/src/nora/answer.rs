@@ -165,7 +165,12 @@ pub(crate) fn ready(answer: &NoraAnswer) -> Result<Value, String> {
 pub(crate) fn sorting(answer: &NoraAnswer) -> Result<Value, String> {
     let task = Task::Sort;
     let bare = task.failed(&format!("HTTP {}", answer.status));
-    let worded = |why: String| if why == bare { task.failed(tl!("the server turned it down without saying why")) } else { why };
+    let worded = |why: String| match answer.status {
+        // A server that restarts or is out of reach turned nothing down: it did not answer.
+        502..=504 if why == bare => task.failed(tl!("the server is not answering right now")),
+        _ if why == bare => task.failed(tl!("the server turned it down without saying why")),
+        _ => why,
+    };
     let body = parse(answer, task).map_err(worded)?;
     body.get("message").filter(|m| m.is_object()).cloned().ok_or_else(|| worded(task.failed(&reason(&body, answer.status))))
 }

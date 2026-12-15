@@ -74,6 +74,8 @@ pub(crate) const TIDY_EVERY_MS: f64 = 2_000.0;
 /// How often a plan made in the background (by activity: 6 to 25 seconds) is read again, and when it is given up.
 pub(crate) const PLAN_EVERY_MS: f64 = 3_000.0;
 pub(crate) const PLAN_GIVE_UP_MS: f64 = 120_000.0;
+/// How long a state that cannot be read (a server restarting, the network gone) is waited for, before it is said.
+pub(crate) const STATE_GIVE_UP_MS: f64 = 120_000.0;
 /// How often what Nora read (`survey`) is read again while she is still reading the mailbox (its catch-up `running`, or a
 /// mailbox she has just started on and read nothing of yet), how long a mailbox just started on is taken to be read, and
 /// when the reading is no longer followed.
@@ -795,6 +797,8 @@ pub(crate) struct Known {
     pub(crate) latest: Option<Run>,
     /// When its state was last asked (milliseconds): a refusal waits as long as an answer.
     asked_at: f64,
+    /// Since when its state cannot be read, a passing failure each time (milliseconds); none once it was read.
+    state_down_since: Option<f64>,
     /// The run the banner's summary was read for.
     latest_of: String,
     /// What she read of it, for the proposal over the list (`super::ask_bar`), and when it was asked (milliseconds).
@@ -948,6 +952,8 @@ pub(crate) struct Flow {
     pub(crate) journal_first: bool,
     /// The run of the tidying this flow started.
     pub(crate) tidy_run: String,
+    /// What `error` says is that the state of the mailbox could not be read: it goes when it is read again.
+    state_error: bool,
     /// « Ensuite, je continue toute seule ? » was answered.
     pub(crate) continued: bool,
     /// When the stage began, and when to read again (milliseconds).
@@ -982,6 +988,7 @@ impl Flow {
             on_intent: false,
             journal_first,
             tidy_run: String::new(),
+            state_error: false,
             continued: false,
             since: now,
             next: now,
@@ -1462,9 +1469,20 @@ fn land(app: &mut MailApp, what: Asking, result: Result<Value, String>, status: 
     match what {
         Asking::State(account) => match result {
             Ok(v) => {
+                if let Some(known) = app.nora.sorting.boxes.get_mut(&account) {
+                    known.state_down_since = None;
+                }
+                // What a failed look said goes with the look that works: the work went on, it is not what failed.
+                if let Some(flow) = flow_of(app, &account).filter(|f| f.state_error) {
+                    flow.error = None;
+                    flow.state_error = false;
+                }
                 let state = read_state(&v);
                 took_state(app, &account, state, now);
             }
+            // A passing failure (the server restarting, the network gone for a moment) of a state already known: what is shown
+            // stays, and it is read again at the next look. The server went on with what it was filing; only the look failed.
+            Err(_) if passing_state_failure(app, &account, status, now) => {}
             Err(why) => {
                 // A mailbox the person doesn't read, a session that ended: nothing of it is shown.
                 if let Some(known) = app.nora.sorting.boxes.get_mut(&account) {
@@ -1472,6 +1490,7 @@ fn land(app: &mut MailApp, what: Asking, result: Result<Value, String>, status: 
                 }
                 if let Some(flow) = flow_of(app, &account) {
                     flow.error = Some(why);
+                    flow.state_error = true;
                     if flow.stage == Stage::Loading {
                         flow.stage = Stage::Done;
                     }
@@ -1718,6 +1737,22 @@ fn plan_failed(code: &str) -> Option<String> {
 /// never waited out as a passing one.
 fn refusal(status: u16) -> bool {
     matches!(status, 401 | 403 | 417)
+}
+
+/// Whether a failed look at the state of `account` is a passing one, to be read again at the next look and said to no one:
+/// not a refusal, a state is known to keep showing, no flow waits for this very answer (its opening has nothing to keep), and
+/// the box has not been out of reach for `STATE_GIVE_UP_MS`. A server that restarts answers 502 for a few seconds, and the
+/// tidying it was running goes on (it is queued again by the server), so the screen must not say it failed.
+fn passing_state_failure(app: &mut MailApp, account: &str, status: u16, now: f64) -> bool {
+    if refusal(status) || flow_of(app, account).is_some_and(|f| f.stage == Stage::Loading) {
+        return false;
+    }
+    let Some(known) = app.nora.sorting.boxes.get_mut(account) else { return false };
+    if known.state.is_none() {
+        return false;
+    }
+    let since = *known.state_down_since.get_or_insert(now);
+    now - since < STATE_GIVE_UP_MS
 }
 
 /// What Nora read came (`survey`). Read again while she is still reading, a passing failure waits for the next read. When

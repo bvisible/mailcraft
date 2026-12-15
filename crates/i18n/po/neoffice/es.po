@@ -4132,6 +4132,9 @@ msgstr "Todavía estoy leyendo tu buzón: clasifico el resto mientras lo leo."
 msgid "the server turned it down without saying why"
 msgstr "el servidor lo rechazó sin decir por qué"
 
+msgid "the server is not answering right now"
+msgstr "el servidor no responde por ahora"
+
 # Her reading of a mailbox she reads for the first time, carried on tonight; a plan by activity that waits for it, or
 # could not be made; what a tidying that waits for her reading has filed so far.
 msgid "I carry on tonight."

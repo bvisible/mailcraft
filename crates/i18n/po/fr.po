@@ -32804,6 +32804,11 @@ msgstr "le serveur n'a pas encore dit s'il a créé cette règle : modifiez-la a
 msgid "the server is busy (HTTP {status})"
 msgstr ""
 
+#. interface
+#: crates/ui-egui/src/nora/answer.rs
+msgid "the server is not answering right now"
+msgstr ""
+
 #. why a mail server couldn't be used
 #: crates/proto/src/imap/idle.rs
 #, fuzzy
