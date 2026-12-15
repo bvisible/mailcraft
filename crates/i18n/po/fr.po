@@ -1133,6 +1133,11 @@ msgid "Accept @{domain}"
 msgstr ""
 
 #. interface
+#: crates/ui-egui/src/mail_view/new_senders.rs
+msgid "Accept @{domain}?"
+msgstr ""
+
+#. interface
 #: crates/ui-egui/src/meeting_dialogs.rs crates/ui-egui/src/reading/invitation.rs
 msgid "Accept Proposal"
 msgstr "Accepter la proposition"
@@ -3097,10 +3102,25 @@ msgstr "Noir"
 msgid "Block"
 msgstr ""
 
+#. interface
+#: crates/ui-egui/src/mail_view/new_senders.rs
+msgid "Block @{domain}"
+msgstr ""
+
+#. interface
+#: crates/ui-egui/src/mail_view/new_senders.rs
+msgid "Block @{domain}?"
+msgstr ""
+
 #. command label, interface
 #: crates/engine/src/cmd/junk.rs crates/ui-egui/src/ribbon.rs
 msgid "Block Sender"
 msgstr "Bloquer l'expéditeur"
+
+#. interface
+#: crates/ui-egui/src/mail_view/new_senders.rs
+msgid "Block everyone who writes from this domain"
+msgstr ""
 
 #. interface
 #: crates/ui-egui/src/forms/junk.rs
@@ -3462,7 +3482,7 @@ msgid "Can't sign"
 msgstr "Impossible de signer"
 
 #. android, interface
-#: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/AccountDialogs.kt apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/AccountScreens.kt apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/AttachmentsView.kt apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/CalendarEditor.kt apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/ComposerScreen.kt apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/MovePerson.kt apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/PersonEditor.kt apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/ReadingScreen.kt apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/TaskEditorScreen.kt crates/ui-egui/src/account_setup.rs crates/ui-egui/src/account_setup/help.rs crates/ui-egui/src/chrome.rs crates/ui-egui/src/close_to_tray.rs crates/ui-egui/src/dialogs.rs crates/ui-egui/src/encryption.rs crates/ui-egui/src/forms.rs crates/ui-egui/src/gnome_accounts.rs crates/ui-egui/src/import_pst.rs crates/ui-egui/src/import_tree.rs crates/ui-egui/src/mail_view/stream_tabs.rs crates/ui-egui/src/meeting_dialogs.rs crates/ui-egui/src/nora/assist.rs crates/ui-egui/src/nora/ready.rs crates/ui-egui/src/notes_view.rs crates/ui-egui/src/printing.rs crates/ui-egui/src/report_problem.rs crates/ui-egui/src/security.rs crates/ui-egui/src/snooze_hosted.rs
+#: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/AccountDialogs.kt apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/AccountScreens.kt apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/AttachmentsView.kt apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/CalendarEditor.kt apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/ComposerScreen.kt apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/MovePerson.kt apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/PersonEditor.kt apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/ReadingScreen.kt apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/TaskEditorScreen.kt crates/ui-egui/src/account_setup.rs crates/ui-egui/src/account_setup/help.rs crates/ui-egui/src/chrome.rs crates/ui-egui/src/close_to_tray.rs crates/ui-egui/src/dialogs.rs crates/ui-egui/src/encryption.rs crates/ui-egui/src/forms.rs crates/ui-egui/src/gnome_accounts.rs crates/ui-egui/src/import_pst.rs crates/ui-egui/src/import_tree.rs crates/ui-egui/src/mail_view/new_senders.rs crates/ui-egui/src/mail_view/stream_tabs.rs crates/ui-egui/src/meeting_dialogs.rs crates/ui-egui/src/nora/assist.rs crates/ui-egui/src/nora/ready.rs crates/ui-egui/src/notes_view.rs crates/ui-egui/src/printing.rs crates/ui-egui/src/report_problem.rs crates/ui-egui/src/security.rs crates/ui-egui/src/snooze_hosted.rs
 msgid "Cancel"
 msgstr "Annuler"
 
@@ -4328,7 +4348,7 @@ msgid "Clock"
 msgstr "Horloge"
 
 #. android, interface, ribbon
-#: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/AttachmentsView.kt apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/CalendarEditor.kt apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/IncomingLayers.kt crates/ui-egui/src/account_setup.rs crates/ui-egui/src/account_setup/exchange.rs crates/ui-egui/src/compose.rs crates/ui-egui/src/dialogs.rs crates/ui-egui/src/exchanges_pane.rs crates/ui-egui/src/find_replace.rs crates/ui-egui/src/folder_properties.rs crates/ui-egui/src/forms.rs crates/ui-egui/src/import_pst.rs crates/ui-egui/src/mail_view/new_senders.rs crates/ui-egui/src/mail_view/reading_over.rs crates/ui-egui/src/meeting_dialogs.rs crates/ui-egui/src/meeting_dialogs/share.rs crates/ui-egui/src/merge_contacts.rs crates/ui-egui/src/nora/ask_bar.rs crates/ui-egui/src/nora/assist.rs crates/ui-egui/src/nora/ready.rs crates/ui-egui/src/nora/sorting_view.rs crates/ui-egui/src/reminders.rs crates/ui-egui/src/report_problem.rs crates/ui-egui/src/ribbon.rs crates/ui-egui/src/senders.rs crates/ui-egui/src/spelling_dialog.rs crates/ui-egui/src/stream_correct.rs crates/ui-egui/src/symbol.rs crates/ui-egui/src/sync_panel.rs crates/ui-egui/src/tasks_view.rs crates/ui-egui/src/view_source.rs
+#: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/AttachmentsView.kt apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/CalendarEditor.kt apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/IncomingLayers.kt crates/ui-egui/src/account_setup.rs crates/ui-egui/src/account_setup/exchange.rs crates/ui-egui/src/compose.rs crates/ui-egui/src/dialogs.rs crates/ui-egui/src/exchanges_pane.rs crates/ui-egui/src/find_replace.rs crates/ui-egui/src/folder_properties.rs crates/ui-egui/src/forms.rs crates/ui-egui/src/import_pst.rs crates/ui-egui/src/mail_view/done.rs crates/ui-egui/src/mail_view/new_senders.rs crates/ui-egui/src/mail_view/reading_over.rs crates/ui-egui/src/meeting_dialogs.rs crates/ui-egui/src/meeting_dialogs/share.rs crates/ui-egui/src/merge_contacts.rs crates/ui-egui/src/nora/ask_bar.rs crates/ui-egui/src/nora/assist.rs crates/ui-egui/src/nora/ready.rs crates/ui-egui/src/nora/sorting_view.rs crates/ui-egui/src/reminders.rs crates/ui-egui/src/report_problem.rs crates/ui-egui/src/ribbon.rs crates/ui-egui/src/senders.rs crates/ui-egui/src/spelling_dialog.rs crates/ui-egui/src/stream_correct.rs crates/ui-egui/src/symbol.rs crates/ui-egui/src/sync_panel.rs crates/ui-egui/src/tasks_view.rs crates/ui-egui/src/view_source.rs
 msgid "Close"
 msgstr "Fermer"
 
@@ -6973,6 +6993,16 @@ msgstr "Tout le contenu de « {folder} » sera supprimé définitivement."
 #, fuzzy
 msgid "Everything kept on this phone was removed."
 msgstr "Tout ce qui était conservé sur ce téléphone a été supprimé."
+
+#. interface
+#: crates/ui-egui/src/mail_view/new_senders.rs
+msgid "Everything that comes from this domain will come in here from now on, whoever writes it."
+msgstr ""
+
+#. interface
+#: crates/ui-egui/src/mail_view/new_senders.rs
+msgid "Everything that comes from this domain will go to Junk E-mail from now on."
+msgstr ""
 
 #. interface
 #: crates/ui-egui/src/backstage.rs
@@ -11640,6 +11670,11 @@ msgid "Mark {n} message as done"
 msgid_plural "Mark these {n} messages as done"
 msgstr[0] ""
 msgstr[1] ""
+
+#. interface
+#: crates/ui-egui/src/mail_view/done.rs
+msgid "Marked as done"
+msgstr ""
 
 #. interface
 #: crates/ui-egui/src/mail_view/done.rs
@@ -18669,7 +18704,7 @@ msgid "See"
 msgstr ""
 
 #. interface
-#: crates/ui-egui/src/mail_view/new_senders.rs
+#: crates/ui-egui/src/mail_view/done.rs crates/ui-egui/src/mail_view/new_senders.rs
 msgid "See all"
 msgstr ""
 
@@ -25164,6 +25199,11 @@ msgid "This device only"
 msgstr "Cet appareil uniquement"
 
 #. interface
+#: crates/ui-egui/src/mail_view/new_senders.rs
+msgid "This domain is a public mail provider's, or one of your own mailboxes': it holds many people who have nothing to do with this sender."
+msgstr ""
+
+#. interface
 #: crates/ui-egui/src/account_setup/exchange.rs
 #, fuzzy
 msgid "This domain's servers have no automatic setup. Type the server's address in Server settings."
@@ -25970,6 +26010,11 @@ msgstr "Cette règle ne peut pas être conservée sur le serveur : {why}. Elle s
 #. interface
 #: crates/ui-egui/src/forms.rs
 msgid "This rule is kept with your mailboxes. It runs over the mail already there when you run it, not as mail arrives."
+msgstr ""
+
+#. interface
+#: crates/ui-egui/src/mail_view/new_senders.rs
+msgid "This sender only"
 msgstr ""
 
 #. what a command says
@@ -29282,6 +29327,12 @@ msgstr "jour"
 #, fuzzy
 msgid "delete it"
 msgstr "le supprimer"
+
+#. interface
+#: crates/ui-egui/src/mail_view/done.rs
+msgctxt "done"
+msgid "Done"
+msgstr ""
 
 #. interface
 #: crates/ui-egui/src/forms.rs
@@ -35800,6 +35851,13 @@ msgid "{n} message isn't moved: its mail server has moved or removed it since, o
 msgid_plural "{n} messages aren't moved: their mail server has moved or removed them since, or the folders they were to go to are gone or won't take them."
 msgstr[0] "{n} message n’est pas déplacé : son serveur de messagerie l’a déplacé ou supprimé depuis, ou son dossier de destination n’existe plus ou le refuse."
 msgstr[1] "{n} messages ne sont pas déplacés : leur serveur de messagerie les a déplacés ou supprimés depuis, ou leurs dossiers de destination n’existent plus ou les refusent."
+
+#. interface
+#: crates/ui-egui/src/mail_view/done.rs
+msgid "{n} message marked as done"
+msgid_plural "{n} messages marked as done"
+msgstr[0] ""
+msgstr[1] ""
 
 #. android
 #: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/MailListScreen.kt

@@ -5299,3 +5299,39 @@ msgstr "Sobre la lista"
 
 msgid "Reading pane over the list"
 msgstr "Panel de lectura sobre la lista"
+
+msgid "Accept @{domain}?"
+msgstr "¿Aceptar @{domain}?"
+
+msgid "Block @{domain}"
+msgstr "Bloquear @{domain}"
+
+msgid "Block @{domain}?"
+msgstr "¿Bloquear @{domain}?"
+
+msgid "Block everyone who writes from this domain"
+msgstr "Bloquear a todos los que escriben desde este dominio"
+
+msgid "Everything that comes from this domain will come in here from now on, whoever writes it."
+msgstr "Todo lo que venga de este dominio llegará aquí a partir de ahora, lo escriba quien lo escriba."
+
+msgid "Everything that comes from this domain will go to Junk E-mail from now on."
+msgstr "Todo lo que venga de este dominio irá a partir de ahora al correo no deseado."
+
+msgid "Marked as done"
+msgstr "Marcado como tratado"
+
+msgid "This domain is a public mail provider's, or one of your own mailboxes': it holds many people who have nothing to do with this sender."
+msgstr "Este dominio es el de un proveedor de correo público o de uno de tus buzones: reúne a muchas personas que no tienen nada que ver con este remitente."
+
+msgid "This sender only"
+msgstr "Solo este remitente"
+
+msgctxt "done"
+msgid "Done"
+msgstr "Tratado"
+
+msgid "{n} message marked as done"
+msgid_plural "{n} messages marked as done"
+msgstr[0] "{n} mensaje marcado como tratado"
+msgstr[1] "{n} mensajes marcados como tratados"

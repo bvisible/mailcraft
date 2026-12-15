@@ -8,8 +8,12 @@
 //! - Each row under the pointer shows its round at its left: a click marks it done; on its right, its quick actions (read or
 //!   unread, pin, flag, move, delete), those the window has, in place of upstream's two (flag, delete).
 //! - Each group's heading (Today, Yesterday, This week…) has its round: a click marks the whole group done.
-//! - Above the list, « Marqués comme traités (N) », folded or open, keeps what was marked done today, each with « Annuler »
-//!   (back to the folder it was in) and « Tout annuler ». A host keeps it between visits ([`MailApp::done_items`],
+//! - What was marked done today is kept, each with « Annuler » (back to the folder it was in) and « Tout annuler »: in the list
+//!   of variant D in a panel over its foot, not a section that stays in the way (`panel`): it comes when something was marked
+//!   done, as one line (« 3 messages marqués comme traités », « Annuler », « Voir tout »), goes by itself after a few seconds
+//!   (the pointer on it keeps it), and is brought back by the tick and its count beside « Afficher les traités » (`chip`),
+//!   where it lists all of them and stays until it is closed. In the other lists, above them, « Marqués comme traités (N) »,
+//!   folded or open. A host keeps it between visits ([`MailApp::done_items`],
 //!   [`MailApp::set_done_items`]: the web build keeps it on the Neoffice server, by each message's Message-ID, and puts it back
 //!   for the messages that are in their account's Archive).
 //! - Whatever archives in such a tab marks done ([`before_archive`], [`after_archive`]: `MailApp::run`): Backspace, which the
@@ -30,6 +34,7 @@ use mailcraft_model::{FlagStatus, FolderKind, Id, Message};
 use mailcraft_time::Timestamp;
 use serde_json::json;
 
+use super::card_buttons::{Kind, button};
 use crate::MailApp;
 use crate::theme::{Tokens, paint_clipped, regular, semibold};
 
@@ -56,6 +61,10 @@ const ROWS_SHOWN: f32 = 6.0;
 pub(crate) struct Done {
     pub(crate) items: Vec<Item>,
     pub(crate) open: bool,
+    /// Something was just marked done: the panel comes for a few seconds (set by [`after_archive`], taken by the next draw).
+    fresh: bool,
+    /// Until when (the clock of the window) the panel stays after something was marked done.
+    until: Option<f64>,
 }
 
 /// A message marked done: its Message-ID (what names it from one visit to the next), the folder it was in, when it was marked,
@@ -208,6 +217,7 @@ pub(crate) fn after_archive(app: &mut MailApp, items: Vec<Item>) -> bool {
     let mut items = moved;
     items.extend(std::mem::take(&mut app.done.items).into_iter().filter(|d| !ids.contains(&d.id)));
     app.done.items = items;
+    app.done.fresh = true;
     true
 }
 
@@ -615,94 +625,248 @@ pub(super) fn section(app: &mut MailApp, ui: &mut Ui) {
     }
 }
 
-/// The section in the list of variant D: its heading as a day's title (a small full round, « Marqués comme traités (N) », « Tout
-/// annuler »), then the newest of what was done as rows of the list, each with its full round (a click puts it back), the rounds
-/// joined by a rail down the lead column. In an open group of Principal, that group's alone.
-const D_HEAD_H: f32 = 40.0;
-const D_ROW_H: f32 = 50.0;
-const D_ROWS: usize = 5;
+/// The panel of what was marked done, in the list of variant D: how long it stays once something was marked done, its widest,
+/// the room it keeps round it, and its rows.
+const FLASH_SECONDS: f64 = 6.0;
+const PANEL_MAX_W: f32 = 460.0;
+const PANEL_ROOM: f32 = 12.0;
+const PANEL_PAD: f32 = 12.0;
+const PANEL_ROW_H: f32 = 38.0;
+const PANEL_ROWS: usize = 5;
 
-pub(super) fn section_d(app: &mut MailApp, ui: &mut Ui) {
+/// What the panel shows: what was marked done today, in an open group of Principal that group's alone.
+fn panel_items(app: &MailApp) -> Vec<Item> {
     let group = super::bundle::open_group(app.session.view.filter).filter(|_| offered(app));
-    let items: Vec<Item> =
-        here(app).into_iter().filter(|i| group.is_none_or(|g| app.session.mailbox.message(i.id).is_some_and(|m| m.stream == Some(g)))).collect();
+    here(app).into_iter().filter(|i| group.is_none_or(|g| app.session.mailbox.message(i.id).is_some_and(|m| m.stream == Some(g)))).collect()
+}
+
+/// How many the chip of the list's header counts: what was marked done today (the panel's).
+pub(super) fn count(app: &MailApp) -> usize {
+    panel_items(app).len()
+}
+
+/// The tick and its count beside « Afficher les traités », right of `right`, its middle on `y`: a click brings the panel and
+/// lists all of them, another puts it away. How wide it is.
+pub(super) fn chip(app: &mut MailApp, ui: &Ui, t: &Tokens, right: f32, y: f32, n: usize) -> f32 {
+    let words = n.to_string();
+    let words_w = ui.painter().layout_no_wrap(words.clone(), semibold(12.5), t.text).size().x;
+    let size = vec2(30.0 + words_w, 28.0);
+    let at = Rect::from_min_size(pos2(right - size.x, y - size.y / 2.0), size);
+    let resp = ui
+        .interact(at, ui.scope_id().with("done_chip"), Sense::click())
+        .on_hover_cursor(egui::CursorIcon::PointingHand)
+        .on_hover_text(if app.done.open { tl!("Hide what was marked as done") } else { tl!("Show what was marked as done") });
+    resp.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Button, true, tl!("Marked as done")));
+    app.hit.add("doneChip", 0, at);
+    let p = ui.painter();
+    let fill = if app.done.open {
+        t.accent_soft
+    } else if resp.hovered() {
+        t.hover
+    } else {
+        Color32::TRANSPARENT
+    };
+    p.rect(at, egui::CornerRadius::same(14), fill, Stroke::new(1.0, t.border), egui::StrokeKind::Inside);
+    paint_round_of(ui, t, pos2(at.min.x + 14.0, at.center().y), 7.0, false, true);
+    p.text(pos2(at.min.x + 26.0, at.center().y), Align2::LEFT_CENTER, words, semibold(12.5), t.text);
+    if resp.clicked() {
+        app.done.open = !app.done.open;
+        app.done.until = None;
+    }
+    size.x
+}
+
+/// What a click in the panel asks.
+enum Asked {
+    UndoThese(Vec<Id>),
+    UndoAll,
+    ShowAll,
+    Close,
+}
+
+/// The panel over the foot of the list of variant D, while something was marked done a few seconds ago or the person brought it
+/// back (`chip`): one line for what was just done, or all of today's rows with « Tout annuler ».
+pub(super) fn panel(app: &mut MailApp, ui: &mut Ui) {
+    let items = panel_items(app);
+    let now = ui.input(|i| i.time);
+    if std::mem::take(&mut app.done.fresh) {
+        app.done.until = Some(now + FLASH_SECONDS);
+    }
     if items.is_empty() {
+        app.done.open = false;
+        app.done.until = None;
+        return;
+    }
+    let flashing = app.done.until.is_some_and(|until| now < until);
+    if !flashing {
+        app.done.until = None;
+    }
+    if !app.done.open && !flashing {
         return;
     }
     let t = Tokens::get(ui.ctx());
-    let n = items.len();
-    let shown = items.len().min(D_ROWS);
-    let (area, _) = ui.allocate_exact_size(vec2(ui.available_width(), D_HEAD_H + D_ROW_H * shown as f32 + 6.0), Sense::hover());
-    let head = Rect::from_min_size(area.min, vec2(area.width(), D_HEAD_H));
-    app.hit.add("doneSection", 0, head);
-    let p = ui.painter().clone();
-    let lead_x = area.min.x + D_LEAD / 2.0;
-    // The rail, under the rounds: from the heading's to the last row's.
-    let last_y = head.max.y + D_ROW_H * (shown as f32 - 0.5);
-    p.line_segment([pos2(lead_x, head.center().y), pos2(lead_x, last_y)], Stroke::new(2.0, t.selection_edge.gamma_multiply(0.35)));
-    let tick = |center: Pos2, radius: f32| {
-        p.circle_filled(center, radius, t.selection_edge);
-        let k = radius / ROUND;
-        p.add(egui::Shape::line(
-            vec![center + vec2(-3.6 * k, 0.2 * k), center + vec2(-k, 2.8 * k), center + vec2(3.8 * k, -2.8 * k)],
-            Stroke::new(1.8, t.surface),
-        ));
+    let ctx = ui.ctx().clone();
+    let full = app.done.open;
+    // The list's foot: the panel stands over it, the last rows under it.
+    let room = ui.max_rect().intersect(ui.clip_rect());
+    let width = (room.width() - 2.0 * PANEL_ROOM).clamp(240.0, PANEL_MAX_W);
+    let rows = items.len().min(PANEL_ROWS);
+    let height = if full { 36.0 + PANEL_ROW_H * rows as f32 + 44.0 + 2.0 * PANEL_PAD } else { 40.0 + 2.0 * PANEL_PAD };
+    let pos = pos2(room.min.x + PANEL_ROOM, (room.max.y - PANEL_ROOM - height).max(room.min.y));
+    let mut asked: Option<Asked> = None;
+    let area = egui::Area::new(egui::Id::unique("done_panel")).order(egui::Order::Foreground).fixed_pos(pos).constrain(false).show(&ctx, |ui| {
+        egui::Frame::NONE
+            .fill(t.surface)
+            .stroke(Stroke::new(1.0, t.border))
+            .corner_radius(egui::CornerRadius::same(14))
+            .shadow(egui::Shadow { offset: [0, 4], blur: 16, spread: 0, color: Color32::from_black_alpha(if t.dark { 110 } else { 34 }) })
+            .inner_margin(egui::Margin::same(PANEL_PAD as i8))
+            .show(ui, |ui| {
+                ui.set_width(width - 2.0 * PANEL_PAD);
+                ui.spacing_mut().item_spacing = vec2(8.0, 0.0);
+                asked = if full { panel_all(app, ui, &t, &items) } else { panel_line(app, ui, &t, &items) };
+            });
+    });
+    app.hit.add("doneSection", 0, area.response.rect);
+    // The pointer on it keeps it; else it goes by itself, and the window is drawn again to see it go.
+    if ctx.input(|i| i.pointer.hover_pos()).is_some_and(|at| area.response.rect.contains(at)) && app.done.until.is_some() {
+        app.done.until = Some(now + FLASH_SECONDS);
+    }
+    if app.done.until.is_some() {
+        ctx.request_repaint_after(std::time::Duration::from_millis(300));
+    }
+    match asked {
+        Some(Asked::UndoThese(ids)) => undo_these(app, &ids),
+        Some(Asked::UndoAll) => {
+            let all: Vec<Id> = items.iter().map(|i| i.id).collect();
+            undo_these(app, &all);
+        }
+        Some(Asked::ShowAll) => {
+            app.done.open = true;
+            app.done.until = None;
+        }
+        Some(Asked::Close) => {
+            app.done.open = false;
+            app.done.until = None;
+        }
+        None => {}
+    }
+}
+
+/// The panel as one line: what was just marked done, « Annuler » and « Voir tout (N) ».
+fn panel_line(app: &mut MailApp, ui: &mut Ui, t: &Tokens, items: &[Item]) -> Option<Asked> {
+    let newest = items.first()?;
+    let batch: Vec<&Item> = items.iter().take_while(|i| i.at == newest.at).collect();
+    let said = if batch.len() == 1 {
+        tl!("Marked as done").to_owned()
+    } else {
+        tln!(batch.len(), "{n} message marked as done", "{n} messages marked as done")
     };
-    tick(pos2(lead_x, head.center().y), 10.0);
-    let title = crate::i18n::fmt(tl!("Marked as done ({count})"), &[("count", &n.to_string())]);
-    let x = area.min.x + D_LEAD;
-    let w = paint_clipped(&p, pos2(x, head.center().y), (area.width() - D_LEAD - 120.0).max(0.0), &title, semibold(14.0), t.group_label);
-    let words = tl!("Undo all");
-    let words_w = p.layout_no_wrap(words.to_string(), semibold(12.0), t.text).size().x;
-    let all_at = Rect::from_min_size(pos2(x + w + 12.0, head.center().y - 13.0), vec2(words_w + 20.0, 26.0));
-    let all = ui.interact(all_at, EguiId::unique("done_section_undo_all"), Sense::click()).on_hover_cursor(egui::CursorIcon::PointingHand);
-    all.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Button, true, words));
-    app.hit.add("doneUndoAll", 0, all_at);
-    p.rect(all_at, 13.0, if all.hovered() { t.hover } else { Color32::TRANSPARENT }, Stroke::new(1.0, t.border_strong), egui::StrokeKind::Inside);
-    p.text(all_at.center(), Align2::CENTER_CENTER, words, semibold(12.0), t.text);
-    let mut undo_one = None;
-    for (i, item) in items.iter().take(shown).enumerate() {
-        let r = Rect::from_min_size(pos2(area.min.x, head.max.y + D_ROW_H * i as f32), vec2(area.width(), D_ROW_H));
-        let center = pos2(lead_x, r.center().y);
-        let at = Rect::from_center_size(center, vec2(28.0, 28.0));
-        let resp = ui
-            .interact(at, ui.scope_id().with(("done_undo", item.id)), Sense::click())
-            .on_hover_cursor(egui::CursorIcon::PointingHand)
-            .on_hover_text(tl!("Put it back where it was"));
-        resp.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Button, true, tl!("Undo")));
-        app.hit.add("doneUndo", item.id, at);
-        if resp.hovered() {
-            p.circle_filled(center, D_ROUND + 3.0, t.hover);
+    let detail = if batch.len() == 1 {
+        let subject = if newest.subject.is_empty() { tl!("(no subject)") } else { newest.subject.as_str() };
+        format!("{} · {}", newest.who, subject)
+    } else {
+        String::new()
+    };
+    let mut asked = None;
+    ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+        let cross = crate::widgets::icon_button(ui, "close", tl!("Close"), 14.0, true);
+        app.hit.add("doneClose", 0, cross.rect);
+        if cross.clicked() {
+            asked = Some(Asked::Close);
         }
-        tick(center, D_ROUND);
-        let m = app.session.mailbox.message(item.id).cloned();
-        let picture = pos2(r.min.x + D_LEAD + 16.0, r.center().y);
-        if app.ui.sender_images
-            && let Some(m) = &m
-        {
-            crate::sender_images::avatar(app, ui, picture, 15.0, m, &m.from);
+        let all = button(ui, t, Kind::Link, tl!("See all"));
+        app.hit.add("doneSeeAll", 0, all.rect);
+        if all.clicked() {
+            asked = Some(Asked::ShowAll);
         }
-        let left = if app.ui.sender_images { picture.x + 15.0 + 14.0 } else { r.min.x + D_LEAD };
-        let date = m.as_ref().map(|m| {
-            crate::dates::list_label(mailcraft_engine::list::when(m), app.session.now(), app.session.offset_at(m.date), app.session.prefs.twelve_hour)
+        let undo = button(ui, t, Kind::Quiet, tl!("Undo"));
+        app.hit.add("doneUndoBatch", 0, undo.rect);
+        if undo.clicked() {
+            asked = Some(Asked::UndoThese(batch.iter().map(|i| i.id).collect()));
+        }
+        ui.with_layout(egui::Layout::left_to_right(egui::Align::Center), |ui| {
+            paint_round_of_at(ui, t, 11.0);
+            ui.vertical(|ui| {
+                ui.spacing_mut().item_spacing.y = 1.0;
+                ui.add(egui::Label::new(egui::RichText::new(said).font(semibold(13.5)).color(t.text)).truncate());
+                if !detail.is_empty() {
+                    ui.add(egui::Label::new(egui::RichText::new(detail).font(regular(12.0)).color(t.text_dim)).truncate());
+                }
+            });
         });
-        let end = r.max.x - 14.0;
-        let date_w = date.map_or(0.0, |date| p.text(pos2(end, r.center().y), Align2::RIGHT_CENTER, date, semibold(13.0), t.text_dim).size().x);
-        let room = (end - date_w - 12.0 - left).max(0.0);
-        let who_w = paint_clipped(&p, pos2(left, r.center().y), super::d_sender_width(room), &item.who, semibold(15.0), t.text_dim);
-        let subject = if item.subject.is_empty() { tl!("(no subject)") } else { item.subject.as_str() };
-        let sx = left + who_w.max(super::d_sender_width(room)) + 16.0;
-        paint_clipped(&p, pos2(sx, r.center().y), (left + room - sx).max(0.0), subject, regular(15.0), t.text_dim);
-        if resp.clicked() {
-            undo_one = Some(item.id);
+    });
+    asked
+}
+
+/// The panel with all of today's: its heading with « Tout annuler » and the cross, then a row each with « Annuler ».
+fn panel_all(app: &mut MailApp, ui: &mut Ui, t: &Tokens, items: &[Item]) -> Option<Asked> {
+    let mut asked = None;
+    ui.allocate_ui_with_layout(vec2(ui.available_width(), 36.0), egui::Layout::right_to_left(egui::Align::Center), |ui| {
+        let cross = crate::widgets::icon_button(ui, "close", tl!("Close"), 14.0, true);
+        app.hit.add("doneClose", 0, cross.rect);
+        if cross.clicked() {
+            asked = Some(Asked::Close);
         }
+        ui.with_layout(egui::Layout::left_to_right(egui::Align::Center), |ui| {
+            paint_round_of_at(ui, t, 11.0);
+            let title = crate::i18n::fmt(tl!("Marked as done ({count})"), &[("count", &items.len().to_string())]);
+            ui.add(egui::Label::new(egui::RichText::new(title).font(semibold(14.0)).color(t.text)).truncate());
+        });
+    });
+    egui::ScrollArea::vertical().id_salt("done_panel_rows").max_height(PANEL_ROW_H * PANEL_ROWS as f32).auto_shrink([false, true]).show(ui, |ui| {
+        for item in items {
+            ui.allocate_ui_with_layout(vec2(ui.available_width(), PANEL_ROW_H), egui::Layout::right_to_left(egui::Align::Center), |ui| {
+                let undo = button(ui, t, Kind::Link, tl!("Undo")).on_hover_text(tl!("Put it back where it was"));
+                app.hit.add("doneUndo", item.id, undo.rect);
+                if undo.clicked() {
+                    asked = Some(Asked::UndoThese(vec![item.id]));
+                }
+                ui.with_layout(egui::Layout::left_to_right(egui::Align::Center), |ui| {
+                    let subject = if item.subject.is_empty() { tl!("(no subject)") } else { item.subject.as_str() };
+                    ui.add(egui::Label::new(egui::RichText::new(format!("{}  ", item.who)).font(semibold(13.0)).color(t.text)).truncate());
+                    ui.add(egui::Label::new(egui::RichText::new(subject).font(regular(13.0)).color(t.text_dim)).truncate());
+                });
+            });
+        }
+    });
+    // « Tout annuler » under the rows, at the right.
+    ui.add_space(6.0);
+    ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+        let all = button(ui, t, Kind::Quiet, tl!("Undo all"));
+        app.hit.add("doneUndoAll", 0, all.rect);
+        if all.clicked() {
+            asked = Some(Asked::UndoAll);
+        }
+    });
+    asked
+}
+
+/// « Traité » among the actions of the message being read, where it is offered: the message is marked done and the panel it is
+/// read in goes back to the list (the next message is selected, and the panel stays shut on it).
+pub(crate) fn reading_button(app: &mut MailApp, ui: &mut Ui, m: &Message) {
+    if m.id == 0 || !offered(app) {
+        return;
     }
-    if all.clicked() {
-        let these: Vec<Id> = items.iter().map(|i| i.id).collect();
-        undo_these(app, &these);
-    } else if let Some(id) = undo_one {
-        undo(app, id);
+    let label = tlc!("done", "Done");
+    let button = crate::widgets::icon_text_button(ui, "check", label, true);
+    button.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Button, true, label));
+    app.hit.add("readingDone", m.id, button.rect);
+    let button = button.on_hover_text(tl!("Mark as done"));
+    if button.clicked() && mark(app, &[m.id]) {
+        super::reading_over::shut(ui, app);
     }
+}
+
+/// What [`reading_button`] takes of the row of actions, beside the others: its words, and the room between two.
+pub(crate) fn reading_room(app: &MailApp, ui: &Ui, spacing: f32) -> f32 {
+    if offered(app) { crate::widgets::icon_text_width(ui, tlc!("done", "Done")) + spacing } else { 0.0 }
+}
+
+/// A full round with its tick, `radius` wide, at the cursor: what was done.
+fn paint_round_of_at(ui: &mut Ui, t: &Tokens, radius: f32) {
+    let (r, _) = ui.allocate_exact_size(vec2(2.0 * radius, 2.0 * radius), Sense::hover());
+    paint_round_of(ui, t, r.center(), radius, false, true);
 }
 
 #[cfg(test)]

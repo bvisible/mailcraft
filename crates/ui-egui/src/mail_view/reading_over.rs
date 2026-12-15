@@ -119,6 +119,13 @@ fn shown(app: &MailApp, ui: &Ui) -> Option<Id> {
     (ui.data(|d| d.get_temp::<Id>(closed_id())) != Some(id)).then_some(id)
 }
 
+/// After a message was dealt with from the panel (marked done): the panel shuts on whatever is selected now, and the list is back.
+pub(crate) fn shut(ui: &Ui, app: &MailApp) {
+    if let Some(id) = app.session.reading() {
+        ui.data_mut(|d| d.insert_temp(closed_id(), id));
+    }
+}
+
 /// A click on a row asks for its message again, shut on it or not.
 pub(super) fn reopen(ui: &Ui) {
     ui.data_mut(|d| d.remove::<Id>(closed_id()));

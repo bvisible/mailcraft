@@ -33,6 +33,8 @@ pub(crate) mod new_senders;
 pub(crate) mod priority;
 // //// Neoffice — the reading pane as a panel that comes over the list (`Pane::Over`).
 pub(crate) mod reading_over;
+// //// Neoffice — the buttons of the cards over the list, as the design system draws them (new senders, what was marked done).
+mod card_buttons;
 
 // //// Neoffice — the list as Spark has it (variant D) where the mail is a hosting page's (a session that keeps nothing of its own):
 // the short header (header.rs), one mark at a row's left (the unread dot, the round of « Traité » under the pointer), no box to tick
@@ -876,7 +878,7 @@ fn list_notices(app: &mut MailApp, ui: &mut Ui, tabbed: bool, d: bool) {
     crate::stream_correct::offer_bar(app, ui);
     // //// Neoffice — « Marqués comme traités (N) »: what was marked done in this session (done.rs); in variant D its rows joined by a rail.
     if d {
-        done::section_d(app, ui);
+        done::panel(app, ui);
         // //// Neoffice — « Nouveaux expéditeurs (N) › » (new_senders.rs).
         new_senders::band(app, ui);
     } else {

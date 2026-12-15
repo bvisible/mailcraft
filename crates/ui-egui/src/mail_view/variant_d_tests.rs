@@ -76,6 +76,14 @@ fn has(w: &testing::Window, kind: &str, id: u64) -> bool {
     w.state().hit.rect(kind, id).is_some()
 }
 
+/// Bring the panel of what was marked done to all its rows, by the tick beside the read switch.
+fn see_all(w: &mut testing::Window) {
+    if !w.state().done.open {
+        click(w, "doneChip", 0);
+    }
+    assert!(w.state().done.open, "the tick opened the panel");
+}
+
 fn click(w: &mut testing::Window, kind: &str, id: u64) {
     let pos = w.state().hit.rect(kind, id).unwrap_or_else(|| panic!("no {kind} {id} in the window")).center();
     testing::click(w, pos, PointerButton::Primary, 1);
@@ -433,6 +441,7 @@ fn a_group_done_at_once_is_in_the_section_joined_by_its_rail_and_comes_back_with
     // From the open group: « ✓ ».
     click(&mut w, "bundle", 1);
     click(&mut w, "groupAllDone", 0);
+    see_all(&mut w);
     for id in &notes {
         assert_eq!(folder_of(&w, *id).1, FolderKind::Archive, "{id}");
         assert!(has(&w, "doneUndo", *id), "in the section, its own group's");
@@ -489,6 +498,7 @@ fn undo_all_in_an_open_group_puts_back_that_groups_alone() {
     for id in notes.iter().chain(&letters) {
         assert_eq!(folder_of(&w, *id).1, FolderKind::Archive, "{id}");
     }
+    see_all(&mut w);
     click(&mut w, "doneUndoAll", 0);
     for id in &notes {
         assert_eq!(folder_of(&w, *id).1, FolderKind::Inbox, "{id}");
@@ -651,6 +661,122 @@ fn the_window_of_all_the_cards_has_the_domain_button_too_and_opens_from_the_card
     let lists = w.state_mut().execute("junk.list", json!({"account": account})).unwrap();
     assert!(lists["safe"].as_array().unwrap().iter().any(|e| e == "@nord.example"), "{lists}");
     assert!(!super::new_senders::of(&w.state().session).iter().any(|s| s.who.email == "atelier@nord.example"));
+}
+
+/// A first message from `email` in Ada's Inbox, the newest of all: its sender is the card's.
+fn new_sender_at(w: &mut testing::Window, ada: Id, email: &str) -> Id {
+    let inbox = w.state().session.mailbox.folder_of_kind(ada, FolderKind::Inbox).unwrap();
+    let when = testing::now() - 30;
+    let m = Message { folder: inbox, from: Address::new("Pat", email), subject: "Hello".into(), date: when, received: when, ..Default::default() };
+    let id = w.state_mut().session.mailbox.add_message(m).unwrap();
+    // (A change through a command, as mail coming in is: the list's caches follow `Session::rev`.)
+    w.state_mut().run("mail.markRead", json!({"ids": [id]})).unwrap();
+    w.run_steps(3);
+    assert_eq!(super::new_senders::of(&w.state().session)[0].who.email, email, "its sender is the newest");
+    id
+}
+
+/// What Ada's list of `list` ("safe" or "blocked") holds.
+fn junk_list(w: &mut testing::Window, ada: Id, list: &str) -> Vec<String> {
+    let lists = w.state_mut().execute("junk.list", json!({"account": ada})).unwrap();
+    // (A list nothing was put in yet is `null`.)
+    lists[list].as_array().map(|all| all.iter().filter_map(|e| e.as_str().map(str::to_owned)).collect()).unwrap_or_default()
+}
+
+#[test]
+fn blocking_a_domain_always_asks_and_on_a_public_provider_the_sender_alone_is_the_way_out() {
+    let (mut w, ada, _team) = window(true);
+    let id = new_sender_at(&mut w, ada, "pat@gmail.com");
+    // Asked first: nothing is blocked until the answer, and the window offers the sender alone.
+    click(&mut w, "newSenderCardBlockDomain", 0);
+    assert!(has(&w, "newSenderConfirmDomain", 0) && has(&w, "newSenderConfirmCancel", 0));
+    assert!(has(&w, "newSenderConfirmSender", 0), "a public provider's domain offers the sender alone");
+    assert!(junk_list(&mut w, ada, "blocked").is_empty());
+    // « Annuler »: nothing happens.
+    click(&mut w, "newSenderConfirmCancel", 0);
+    assert!(!has(&w, "newSenderConfirmDomain", 0));
+    assert!(junk_list(&mut w, ada, "blocked").is_empty());
+    assert_eq!(folder_of(&w, id).1, FolderKind::Inbox);
+    // The sender alone: the address is blocked, the domain is not, and its mail goes to Junk E-mail.
+    click(&mut w, "newSenderCardBlockDomain", 0);
+    click(&mut w, "newSenderConfirmSender", 0);
+    let blocked = junk_list(&mut w, ada, "blocked");
+    assert!(blocked.iter().any(|e| e == "pat@gmail.com"), "{blocked:?}");
+    assert!(!blocked.iter().any(|e| e == "@gmail.com"), "{blocked:?}");
+    assert_eq!(folder_of(&w, id).1, FolderKind::Junk);
+    assert!(!has(&w, "newSenderConfirmDomain", 0), "the window is gone");
+}
+
+#[test]
+fn blocking_an_ordinary_domain_asks_once_then_blocks_it_and_sends_its_mail_to_junk() {
+    let (mut w, ada, _team) = window(true);
+    let id = new_sender_at(&mut w, ada, "billing@hosting.example");
+    click(&mut w, "newSenderCardBlockDomain", 0);
+    assert!(has(&w, "newSenderConfirmDomain", 0), "it asks, whatever the domain");
+    assert!(!has(&w, "newSenderConfirmSender", 0), "no warning, no alternative for an ordinary domain");
+    assert!(junk_list(&mut w, ada, "blocked").is_empty());
+    click(&mut w, "newSenderConfirmDomain", 0);
+    let blocked = junk_list(&mut w, ada, "blocked");
+    assert!(blocked.iter().any(|e| e == "@hosting.example"), "{blocked:?}");
+    assert_eq!(folder_of(&w, id).1, FolderKind::Junk);
+}
+
+#[test]
+fn accepting_a_public_providers_domain_asks_and_an_ordinary_one_does_not() {
+    let (mut w, ada, _team) = window(true);
+    let id = new_sender_at(&mut w, ada, "pat@gmail.com");
+    click(&mut w, "newSenderCardAcceptDomain", 0);
+    assert!(has(&w, "newSenderConfirmSender", 0) && has(&w, "newSenderConfirmDomain", 0), "it asks for such a domain");
+    click(&mut w, "newSenderConfirmCancel", 0);
+    assert!(junk_list(&mut w, ada, "safe").iter().all(|e| !e.contains("gmail.com")));
+    click(&mut w, "newSenderCardAcceptDomain", 0);
+    click(&mut w, "newSenderConfirmSender", 0);
+    let safe = junk_list(&mut w, ada, "safe");
+    assert!(safe.iter().any(|e| e == "pat@gmail.com"), "{safe:?}");
+    assert!(!safe.iter().any(|e| e == "@gmail.com"), "{safe:?}");
+    assert_eq!(folder_of(&w, id).1, FolderKind::Inbox, "accepted: it stays where it is");
+    // An ordinary domain goes in at once (see the card's test above).
+    let _ = new_sender_at(&mut w, ada, "billing@hosting.example");
+    click(&mut w, "newSenderCardAcceptDomain", 0);
+    assert!(!has(&w, "newSenderConfirmDomain", 0));
+    assert!(junk_list(&mut w, ada, "safe").iter().any(|e| e == "@hosting.example"));
+}
+
+#[test]
+fn a_domain_is_a_wide_one_when_it_is_a_public_providers_or_one_of_the_persons_own() {
+    let (w, _ada, _team) = window(true);
+    let app = w.state();
+    for wide in ["gmail.com", "GMAIL.COM", " outlook.com ", "example.org"] {
+        assert!(super::new_senders::risky(app, wide), "{wide}");
+    }
+    for narrow in ["hosting.example", "nord.example", ""] {
+        assert!(!super::new_senders::risky(app, narrow), "{narrow}");
+    }
+}
+
+#[test]
+fn the_panel_over_the_list_has_a_done_button_that_marks_the_message_done_and_shuts_the_panel() {
+    let (mut w, _ada, _team) = window(true);
+    w.state_mut().execute("view.readingPane", json!({"value": "over"})).unwrap();
+    w.run_steps(4);
+    let first = drawn(&mut w)[0];
+    click(&mut w, "message", first);
+    w.run_steps(8);
+    let panel = w.state().hit.rect("readingPane", 0).expect("the panel");
+    let button = w.state().hit.rect("readingDone", first).expect("« Traité » among the actions");
+    assert!(panel.contains(button.center()), "{button:?} in {panel:?}");
+    click(&mut w, "readingDone", first);
+    w.run_steps(6);
+    assert_eq!(folder_of(&w, first).1, FolderKind::Archive, "archived");
+    assert_eq!(w.state().done.items.iter().map(|i| i.id).collect::<Vec<_>>(), [first], "and kept as done");
+    assert!(!has(&w, "readingPane", 0), "the panel is shut and the list is back");
+    assert!(has(&w, "doneSection", 0), "what was done can be undone from the line over the list");
+    // Not where the window keeps its mail: there it is not offered.
+    let (mut local, _, _) = window(false);
+    let first = drawn(&mut local)[0];
+    click(&mut local, "message", first);
+    local.run_steps(8);
+    assert!(!has(&local, "readingDone", first), "no « Traité » where the window keeps its own mail");
 }
 
 #[test]
@@ -840,6 +966,9 @@ fn variant_d_screens_in_french() {
             "19-groupe-etroit-230",
             "20-volet-superpose-liste",
             "21-volet-superpose-message",
+            "22-traite-panneau",
+            "23-traites-liste",
+            "24-bloquer-domaine",
         ] {
             if screen.starts_with("19") {
                 let name = format!("{screen}-{}.png", if dark { "sombre" } else { "clair" });
@@ -894,6 +1023,21 @@ fn variant_d_screens_in_french() {
                     let id = drawn(&mut w)[0];
                     click(&mut w, "message", id);
                     w.run_steps(6);
+                }
+                "22-traite-panneau" => {
+                    let id = drawn(&mut w)[0];
+                    hover(&mut w, "message", id);
+                    click(&mut w, "doneRound", id);
+                }
+                "23-traites-liste" => {
+                    let ids: Vec<Id> = drawn(&mut w).into_iter().take(3).collect();
+                    assert!(crate::mail_view::done::mark(w.state_mut(), &ids));
+                    w.run_steps(3);
+                    click(&mut w, "doneChip", 0);
+                }
+                "24-bloquer-domaine" => {
+                    click(&mut w, "allInboxes", 0);
+                    click(&mut w, "newSenderCardBlockDomain", 0);
                 }
                 "13-une-ligne" => {
                     w.state_mut().execute("view.readingPane", json!({"value": "off"})).unwrap();

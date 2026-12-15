@@ -5297,3 +5297,39 @@ msgstr "Sopra la lista"
 
 msgid "Reading pane over the list"
 msgstr "Riquadro di lettura sopra la lista"
+
+msgid "Accept @{domain}?"
+msgstr "Accettare @{domain}?"
+
+msgid "Block @{domain}"
+msgstr "Blocca @{domain}"
+
+msgid "Block @{domain}?"
+msgstr "Bloccare @{domain}?"
+
+msgid "Block everyone who writes from this domain"
+msgstr "Blocca tutti quelli che scrivono da questo dominio"
+
+msgid "Everything that comes from this domain will come in here from now on, whoever writes it."
+msgstr "Tutto ciò che arriva da questo dominio arriverà qui d'ora in poi, chiunque lo scriva."
+
+msgid "Everything that comes from this domain will go to Junk E-mail from now on."
+msgstr "Tutto ciò che arriva da questo dominio andrà d'ora in poi nella posta indesiderata."
+
+msgid "Marked as done"
+msgstr "Segnato come gestito"
+
+msgid "This domain is a public mail provider's, or one of your own mailboxes': it holds many people who have nothing to do with this sender."
+msgstr "Questo dominio è quello di un fornitore di posta pubblico o di una delle tue caselle: riunisce molte persone che non c'entrano con questo mittente."
+
+msgid "This sender only"
+msgstr "Solo questo mittente"
+
+msgctxt "done"
+msgid "Done"
+msgstr "Gestito"
+
+msgid "{n} message marked as done"
+msgid_plural "{n} messages marked as done"
+msgstr[0] "{n} messaggio segnato come gestito"
+msgstr[1] "{n} messaggi segnati come gestiti"

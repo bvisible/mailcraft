@@ -119,6 +119,12 @@ pub(super) fn show(app: &mut MailApp, ui: &mut Ui) {
                 let _ = app.run("view.showDone", json!({}));
             }
         }
+        // //// Neoffice — what was marked done today, as a tick and its count (also in the folder it came from): it brings the
+        // panel of them (done.rs).
+        let n = done::count(app);
+        if n > 0 {
+            left_of -= done::chip(app, ui, &t, left_of, r.center().y, n) + GAP;
+        }
     }
 
     // An open group of Principal: « ← | ✓ », its name and how many it holds (bundle.rs).

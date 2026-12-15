@@ -584,7 +584,8 @@ pub(crate) const ACTIONS: [(&str, &str, &str); 4] = [
 // //// Neoffice — « Plus tard »'s, so that a subject beside them is given what is left, or goes above them.
 fn fork_buttons_room(app: &MailApp, ui: &Ui, spacing: f32) -> f32 {
     let nora = if app.services.nora.is_some() { crate::widgets::icon_text_width(ui, tl!("Nora")) + 12.0 + spacing } else { 0.0 };
-    nora + 2.0 * (28.0 + spacing)
+    // //// Neoffice — and « Traité »'s, where the Inbox of a hosting page's tab is in view (mail_view/done.rs).
+    nora + 2.0 * (28.0 + spacing) + crate::mail_view::done::reading_room(app, ui, spacing)
 }
 
 /// Whether the date goes on a line of its own: the pane is too narrow to give the sender a
@@ -624,6 +625,8 @@ fn header(app: &mut MailApp, ui: &mut Ui, m: &Arc<Message>, place: Place, pictur
                 crate::nora::pane::button(app, ui, m);
                 // //// Neoffice — « Plus tard »'s clock, where the mailbox's server keeps it: its times (snooze_hosted.rs).
                 crate::snooze_hosted::reading_button(app, ui, m);
+                // //// Neoffice — « Traité »: marks the message done from the panel it is read in (mail_view/done.rs).
+                crate::mail_view::done::reading_button(app, ui, m);
                 for (icon, label, id) in ACTIONS {
                     if id == "mail.delete" && m.id != 0 {
                         // Reserve the whole button before its ID scope, so a wrapped row moves it together.

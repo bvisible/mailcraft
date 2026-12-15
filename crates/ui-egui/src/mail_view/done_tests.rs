@@ -29,6 +29,15 @@ fn click(w: &mut testing::Window, kind: &str, id: u64) {
     w.run_steps(3);
 }
 
+/// Bring the panel of what was marked done to all its rows, by the tick and its count beside the read switch (at first it is one
+/// line, for what was just done, and it goes by itself).
+fn see_all(w: &mut testing::Window) {
+    if !w.state().done.open {
+        click(w, "doneChip", 0);
+    }
+    assert!(w.state().done.open, "the tick opened the panel");
+}
+
 /// A click at `pos` with `modifiers` held (⌘/Ctrl, Shift).
 fn click_with(w: &mut testing::Window, pos: egui::Pos2, modifiers: egui::Modifiers) {
     w.run_steps(45);
@@ -114,8 +123,11 @@ fn undo_puts_one_back_undo_all_the_rest_and_the_section_empties() {
     let ids: Vec<Id> = drawn(&mut w).into_iter().take(3).collect();
     assert!(mark(w.state_mut(), &ids));
     assert_eq!(w.state().done.items.len(), 3);
-    // In the list of variant D, open: each of them with its round, joined by the rail.
+    // In the list of variant D: first one line for what was just done, then, by the tick, each of them with its round.
     w.run_steps(3);
+    assert!(has(&w, "doneSection", 0) && has(&w, "doneUndoBatch", 0) && has(&w, "doneSeeAll", 0));
+    assert!(!has(&w, "doneUndo", ids[0]), "the rows wait for « Voir tout » or the tick");
+    see_all(&mut w);
     assert!(ids.iter().all(|id| has(&w, "doneUndo", *id)));
     click(&mut w, "doneUndo", ids[1]);
     assert_eq!(folder_kind(&w, ids[1]), Some(FolderKind::Inbox));
@@ -128,6 +140,52 @@ fn undo_puts_one_back_undo_all_the_rest_and_the_section_empties() {
     undo(w.state_mut(), ids[0]);
     undo_all(w.state_mut());
     assert!(w.state().done.items.is_empty());
+}
+
+#[test]
+fn the_panel_comes_when_something_is_marked_done_goes_by_itself_and_the_tick_brings_it_back() {
+    let mut w = inbox(true);
+    let first = drawn(&mut w)[0];
+    assert!(!has(&w, "doneChip", 0), "nothing done: no tick");
+    hover(&mut w, "message", first);
+    click(&mut w, "doneRound", first);
+    // One line for what was just done, a tick with its count in the header, and no row of the list's own.
+    assert!(has(&w, "doneSection", 0) && has(&w, "doneUndoBatch", 0) && has(&w, "doneSeeAll", 0) && has(&w, "doneChip", 0));
+    assert!(!has(&w, "doneUndo", first) && !w.state().done.open);
+    // It goes by itself after a few seconds; what was done is kept.
+    w.hover_at(egui::pos2(2.0, 2.0));
+    w.run_steps(420);
+    assert!(!has(&w, "doneSection", 0), "gone by itself");
+    assert!(has(&w, "doneChip", 0) && w.state().done.items.len() == 1, "kept, and counted by the tick");
+    // The tick brings it back with its rows, and it stays until it is closed.
+    click(&mut w, "doneChip", 0);
+    assert!(has(&w, "doneSection", 0) && has(&w, "doneUndo", first));
+    w.hover_at(egui::pos2(2.0, 2.0));
+    w.run_steps(420);
+    assert!(has(&w, "doneSection", 0), "opened by hand, it stays");
+    click(&mut w, "doneClose", 0);
+    assert!(!has(&w, "doneSection", 0) && has(&w, "doneChip", 0), "closed, still counted");
+    // The pointer on the line keeps it as long as it stays there.
+    let second = drawn(&mut w)[0];
+    hover(&mut w, "message", second);
+    click(&mut w, "doneRound", second);
+    hover(&mut w, "doneSection", 0);
+    w.run_steps(420);
+    assert!(has(&w, "doneSection", 0), "the pointer on it keeps it");
+    w.hover_at(egui::pos2(2.0, 2.0));
+    w.run_steps(420);
+    assert!(!has(&w, "doneSection", 0), "and it goes when the pointer leaves");
+}
+
+#[test]
+fn undo_on_the_line_puts_back_all_that_was_just_done_at_once() {
+    let mut w = inbox(true);
+    let ids: Vec<Id> = drawn(&mut w).into_iter().take(3).collect();
+    assert!(mark(w.state_mut(), &ids));
+    w.run_steps(3);
+    click(&mut w, "doneUndoBatch", 0);
+    assert!(ids.iter().all(|id| folder_kind(&w, *id) == Some(FolderKind::Inbox)), "all back");
+    assert!(w.state().done.items.is_empty() && !has(&w, "doneSection", 0) && !has(&w, "doneChip", 0), "nothing left, nothing shown");
 }
 
 #[test]
@@ -298,6 +356,7 @@ fn the_section_shows_what_was_marked_done_today_and_undo_all_puts_back_that_alon
     items.iter_mut().find(|i| i.id == ids[0]).expect("marked").at = yesterday;
     w.state_mut().set_done_items(items);
     w.run_steps(3);
+    see_all(&mut w);
     assert!(!has(&w, "doneUndo", ids[0]), "yesterday's is not in today's section");
     assert!(has(&w, "doneUndo", ids[1]) && has(&w, "doneUndo", ids[2]));
     click(&mut w, "doneUndoAll", 0);
@@ -318,6 +377,9 @@ fn what_a_host_puts_back_at_the_next_visit_shows_and_each_undo_puts_it_back_wher
     let mut next = next_visit(&kept);
     let back: Vec<Id> = next.state().done_items().iter().map(|i| i.id).collect();
     assert_eq!(back.len(), 3);
+    // Nothing stays in the way of the list at the next visit: the tick counts them, and brings them.
+    assert!(!has(&next, "doneSection", 0) && has(&next, "doneChip", 0), "kept, not shown");
+    see_all(&mut next);
     assert!(back.iter().all(|id| has(&next, "doneUndo", *id)), "each in the section, as it was");
     assert!(has(&next, "doneSection", 0) && has(&next, "doneUndoAll", 0));
     click(&mut next, "doneUndo", back[1]);
@@ -334,6 +396,7 @@ fn a_message_back_in_a_folder_or_gone_leaves_the_section() {
     let ids: Vec<Id> = drawn(&mut w).into_iter().take(3).collect();
     assert!(mark(w.state_mut(), &ids));
     w.run_steps(3);
+    see_all(&mut w);
     assert!(ids.iter().all(|id| has(&w, "doneUndo", *id)));
     let inbox_folder = w.state().session.view.folder;
     // Put back from elsewhere (another window, the phone), as a run brings it; and gone from the mailbox.
@@ -434,6 +497,7 @@ fn backspace_marks_done_what_it_archives_in_the_inbox_as_the_rounds_words_say() 
     backspace_on(&mut w, first);
     assert_eq!(folder_kind(&w, first), Some(FolderKind::Archive), "archived");
     assert_eq!(w.state().done.items.iter().map(|i| i.id).collect::<Vec<_>>(), [first], "and kept as done");
+    see_all(&mut w);
     assert!(has(&w, "doneUndo", first), "in the section, which puts it back");
     click(&mut w, "doneUndo", first);
     assert_eq!(folder_kind(&w, first), Some(FolderKind::Inbox));
@@ -449,6 +513,7 @@ fn backspace_in_another_folder_marks_it_done_and_the_section_there_and_the_inbox
     assert_eq!(folder_kind(&w, moved[0]), Some(FolderKind::Archive));
     let item = w.state().done.items.iter().find(|i| i.id == moved[0]).cloned().expect("kept as done");
     assert_eq!(item.from, folder, "with the folder it was in");
+    see_all(&mut w);
     assert!(has(&w, "doneSection", 0) && has(&w, "doneUndo", moved[0]), "the section shows it in the folder it left");
     click(&mut w, "doneUndo", moved[0]);
     assert_eq!(here(&w, moved[0]), Some(folder), "« Annuler »: back in « Receipts »");
@@ -458,6 +523,7 @@ fn backspace_in_another_folder_marks_it_done_and_the_section_there_and_the_inbox
     assert_eq!(folder_kind(&w, moved[1]), Some(FolderKind::Archive));
     w.state_mut().execute("folder.select", json!({"kind": "inbox"})).unwrap();
     w.run_steps(3);
+    see_all(&mut w);
     assert!(has(&w, "doneUndo", moved[1]), "the Inbox's section has it too");
     click(&mut w, "doneUndoAll", 0);
     assert_eq!(here(&w, moved[1]), Some(folder), "« Tout annuler »: back in « Receipts », not in the Inbox");
@@ -479,6 +545,7 @@ fn what_is_done_elsewhere_shows_in_the_folder_it_came_from_and_the_inbox_alone()
     backspace_on(&mut w, first);
     w.state_mut().execute("folder.select", json!({"id": folder})).unwrap();
     w.run_steps(3);
+    see_all(&mut w);
     assert!(has(&w, "doneUndo", moved[0]) && !has(&w, "doneUndo", first), "« Receipts » shows its own");
 }
 
