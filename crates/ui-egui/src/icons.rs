@@ -930,6 +930,11 @@ pub fn paint(p: &Painter, r: Rect, name: &str, c: Color32, accent: Color32) {
             pen.rect(2.5, 3.5, 17.5, 16.5, c);
             pen.line_c(&[(7.0, 3.5), (7.0, 16.5)], a);
         }
+        // //// Neoffice — the reading pane over the list (`Pane::Over`): the window, and a panel over its right part.
+        "readingOver" => {
+            pen.rect(2.5, 3.5, 17.5, 16.5, c);
+            pen.rect(8.0, 6.0, 17.5, 14.0, a);
+        }
         // The switch between the modules at the foot of the pane (#1174): the pane, with a row
         // of four dots along its lower edge where the modules sit.
         "navigationBar" => {
@@ -1379,6 +1384,8 @@ pub fn paint(p: &Painter, r: Rect, name: &str, c: Color32, accent: Color32) {
 
 /// The names [`paint`] draws (not a lettered tile); tests check ribbon icons against it.
 pub const NAMES: &[&str] = &[
+    // //// Neoffice — the reading pane over the list.
+    "readingOver",
     "popOut",
     "paste",
     "mail",

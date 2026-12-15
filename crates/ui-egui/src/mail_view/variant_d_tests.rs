@@ -578,6 +578,197 @@ fn new_senders_are_those_nothing_says_the_person_knows_and_accept_and_block_writ
     assert!(!super::new_senders::of(&w.state().session).iter().any(|s| s.who.email == "marc@dupont.example"));
 }
 
+#[test]
+fn the_card_over_the_list_has_the_buttons_and_one_accepts_a_whole_domain() {
+    let (mut w, ada, _team) = window(true);
+    click(&mut w, "allInboxes", 0);
+    // Two more messages from one domain, never written to: accepting the domain takes in the second sender as well as the first.
+    let inbox = w.state().session.mailbox.folder_of_kind(ada, FolderKind::Inbox).unwrap();
+    let when = testing::now() - 90;
+    let mut added = Vec::new();
+    for (i, email) in ["facturation@hosting.example", "support@hosting.example"].into_iter().enumerate() {
+        let m = Message {
+            folder: inbox,
+            from: Address::new("Hosting", email),
+            subject: "Your invoice".into(),
+            date: when - i as i64,
+            received: when - i as i64,
+            ..Default::default()
+        };
+        added.push(w.state_mut().session.mailbox.add_message(m).unwrap());
+    }
+    // (A change through a command, as mail coming in is: the list's caches follow `Session::rev`.)
+    w.state_mut().run("mail.markRead", json!({"ids": [added[1]]})).unwrap();
+    w.run_steps(3);
+    // The card stands at the top of the list (over its first row), with its three buttons, and no window is open.
+    let card = w.state().hit.rect("newSenders", 0).expect("the card's title");
+    assert!(!has(&w, "newSendersClose", 0), "the window of all the cards stays closed");
+    for kind in ["newSenderCardAccept", "newSenderCardAcceptDomain", "newSenderCardBlock"] {
+        let b = w.state().hit.rect(kind, 0).unwrap_or_else(|| panic!("no {kind} on the card"));
+        assert!(b.min.y > card.min.y && b.height() > 10.0, "{kind} {b:?} under the title {card:?}");
+    }
+    let first_row = drawn(&mut w).first().and_then(|id| w.state().hit.rect("message", *id)).expect("a row");
+    let button = w.state().hit.rect("newSenderCardBlock", 0).unwrap();
+    assert!(button.max.y <= first_row.min.y + 0.5, "the card ends before the rows: {button:?} {first_row:?}");
+    // The newest sender is the one on the card.
+    let newest = super::new_senders::of(&w.state().session)[0].who.email.clone();
+    assert_eq!(newest, "facturation@hosting.example");
+    click(&mut w, "newSenderCardAcceptDomain", 0);
+    let lists = w.state_mut().execute("junk.list", json!({"account": ada})).unwrap();
+    assert!(lists["safe"].as_array().unwrap().iter().any(|e| e == "@hosting.example"), "{lists}");
+    // Both of the domain's senders are known now, and nobody was blocked.
+    let left: Vec<String> = super::new_senders::of(&w.state().session).iter().map(|s| s.who.email.clone()).collect();
+    assert!(!left.iter().any(|e| e.ends_with("@hosting.example")), "{left:?}");
+    assert!(lists["blocked"].as_array().unwrap().is_empty(), "{lists}");
+    // « Accepter » takes in the one address only.
+    let (email, account) = {
+        let n = &super::new_senders::of(&w.state().session)[0];
+        (n.who.email.clone(), n.account)
+    };
+    click(&mut w, "newSenderCardAccept", 0);
+    let lists = w.state_mut().execute("junk.list", json!({"account": account})).unwrap();
+    assert!(lists["safe"].as_array().unwrap().iter().any(|e| *e == email.as_str()), "{lists}");
+    assert!(!lists["safe"].as_array().unwrap().iter().any(|e| *e == format!("@{}", email.split('@').nth(1).unwrap_or(""))), "{lists}");
+}
+
+#[test]
+fn the_window_of_all_the_cards_has_the_domain_button_too_and_opens_from_the_card() {
+    let (mut w, _ada, _team) = window(true);
+    click(&mut w, "allInboxes", 0);
+    click(&mut w, "newSenders", 0);
+    assert!(has(&w, "newSendersClose", 0));
+    let count = super::new_senders::of(&w.state().session).len() as u64;
+    assert!(count >= 3);
+    for i in 0..count {
+        assert!(has(&w, "newSenderAcceptDomain", i) || i > 3, "a domain button on card {i}");
+    }
+    let (target, account) = {
+        let all = super::new_senders::of(&w.state().session);
+        let at = all.iter().position(|s| s.who.email == "atelier@nord.example").unwrap();
+        (at as u64, all[at].account)
+    };
+    click(&mut w, "newSenderAcceptDomain", target);
+    let lists = w.state_mut().execute("junk.list", json!({"account": account})).unwrap();
+    assert!(lists["safe"].as_array().unwrap().iter().any(|e| e == "@nord.example"), "{lists}");
+    assert!(!super::new_senders::of(&w.state().session).iter().any(|s| s.who.email == "atelier@nord.example"));
+}
+
+#[test]
+fn the_mark_of_a_row_stands_on_the_middle_of_its_picture_not_on_the_senders_line() {
+    let _language = crate::i18n::RestoreLanguage::hold();
+    // A list 320 wide: rows of two lines, a picture before the name.
+    let rows = narrow_list(320.0, false, false, None);
+    for (i, r) in rows.iter().enumerate() {
+        let round = r.round.unwrap_or_else(|| panic!("{i}: a picture in a list 320 wide"));
+        let dot = r.dot.unwrap_or_else(|| panic!("{i}: the unread dot"));
+        let done = r.done.unwrap_or_else(|| panic!("{i}: « Traité » under the pointer"));
+        assert!((dot.center().y - round.center().y).abs() < 1.0, "{i}: the dot {dot:?} on the picture {round:?}");
+        assert!((done.center().y - round.center().y).abs() < 1.0, "{i}: the round {done:?} on the picture {round:?}");
+        // (Not on the sender's line, which is higher.)
+        assert!(done.center().y > r.sender.center().y + 3.0, "{i}: the round {done:?} lower than the name {:?}", r.sender);
+    }
+}
+
+#[test]
+fn a_hosted_tab_reads_the_message_in_a_panel_over_the_list_and_the_panel_closes() {
+    let (mut w, _ada, _team) = window(true);
+    w.state_mut().execute("view.readingPane", json!({"value": "over"})).unwrap();
+    w.state_mut().execute("mail.select", json!({"id": 0, "copy": false, "extend": false, "range": false})).ok();
+    w.run_steps(4);
+    // Nothing selected: no pane beside the list and no panel, the list has the whole width.
+    assert!(!has(&w, "readingPane", 0), "no panel with nothing to read");
+    let list_alone = w.state().hit.rect("mailList", 0).expect("the list");
+    let beside = {
+        let (mut r, _, _) = window(true);
+        r.state_mut().execute("view.readingPane", json!({"value": "right"})).unwrap();
+        r.run_steps(4);
+        r.state().hit.rect("mailList", 0).expect("the list beside a pane")
+    };
+    assert!(list_alone.width() > beside.width() + 200.0, "{list_alone:?} against {beside:?}");
+    // A click on a row: the panel comes over the right of the list, which keeps its width.
+    let first = drawn(&mut w)[0];
+    click(&mut w, "message", first);
+    w.run_steps(8);
+    let panel = w.state().hit.rect("readingPane", 0).expect("the panel");
+    let list = w.state().hit.rect("mailList", 0).unwrap();
+    assert_eq!(list, list_alone, "the list keeps its room under the panel");
+    assert!((panel.max.x - list.max.x).abs() < 1.0 && panel.min.x > list.min.x + 100.0, "{panel:?} over {list:?}");
+    assert!(has(&w, "readingOverClose", 0));
+    assert_eq!(w.state().session.reading(), Some(first));
+    // Its cross shuts it; the message stays selected.
+    click(&mut w, "readingOverClose", 0);
+    w.run_steps(4);
+    assert!(!has(&w, "readingPane", 0) && !has(&w, "readingOverClose", 0), "shut");
+    assert_eq!(w.state().session.reading(), Some(first), "still the selected message");
+    // A click on its row reads it again; Escape shuts it.
+    click(&mut w, "message", first);
+    w.run_steps(8);
+    assert!(has(&w, "readingPane", 0), "the row asks for it again");
+    testing::key(&mut w, egui::Key::Escape);
+    w.run_steps(4);
+    assert!(!has(&w, "readingPane", 0), "Escape shuts the panel");
+    // Another message opens it again, as it opens for any row.
+    let second = drawn(&mut w).into_iter().find(|id| *id != first).unwrap();
+    click(&mut w, "message", second);
+    w.run_steps(8);
+    assert!(has(&w, "readingPane", 0) && w.state().session.reading() == Some(second));
+}
+
+#[test]
+fn the_history_stands_inside_the_panel_over_the_list_at_its_right_and_not_at_the_windows() {
+    let (mut w, _ada, _team) = window(true);
+    w.set_size(egui::vec2(2000.0, 900.0));
+    w.state_mut().execute("view.readingPane", json!({"value": "over"})).unwrap();
+    w.run_steps(4);
+    let first = drawn(&mut w)[0];
+    click(&mut w, "message", first);
+    w.run_steps(8);
+    // Open with the message (the window is wide): inside the panel, at its right, and nothing of it at the window's edge.
+    assert!(w.state().exchanges.open, "the history opens by itself with the message, as beside it");
+    let panel = w.state().hit.rect("readingPane", 0).expect("the panel");
+    let history = w.state().hit.rect("exchangesPane", 0).expect("the history");
+    // (Its frame's line is a point beyond the panel's own.)
+    assert!(history.min.x >= panel.min.x && history.max.x <= panel.max.x + 1.5 && history.max.y <= panel.max.y + 1.5, "{history:?} in {panel:?}");
+    assert!((history.max.x - panel.max.x).abs() < 1.5, "at the panel's right: {history:?} {panel:?}");
+    assert!((history.height() - panel.height()).abs() < 2.5, "over its whole height: {history:?} {panel:?}");
+    assert!(history.min.x > panel.min.x + 380.0, "the message keeps its room: {history:?} {panel:?}");
+    let list = w.state().hit.rect("mailList", 0).unwrap();
+    assert!(panel.min.x > list.min.x + 100.0, "a strip of the list stays to click in: {panel:?} over {list:?}");
+    // The panel shut: the history goes with it, and nothing stands at the window's right.
+    click(&mut w, "readingOverClose", 0);
+    w.run_steps(4);
+    assert!(!has(&w, "readingPane", 0) && !has(&w, "exchangesPane", 0));
+    // The pane at the right keeps the history at the window's right edge, as it has.
+    w.state_mut().execute("view.readingPane", json!({"value": "right"})).unwrap();
+    w.run_steps(6);
+    let at_right = w.state().hit.rect("exchangesPane", 0).expect("the history beside the message");
+    let list = w.state().hit.rect("mailList", 0).unwrap();
+    assert!(at_right.min.x > list.max.x, "{at_right:?} beside {list:?}");
+}
+
+#[test]
+fn a_hosted_tab_starts_on_the_panel_over_the_list_once_and_keeps_what_the_person_chose_after() {
+    use mailcraft_engine::Pane;
+    let started = |hosted: bool, saved: Pane, flag: bool| {
+        let (mut w, _, _) = window(hosted);
+        let mut ui = crate::UiState::default();
+        ui.view.reading_pane = saved;
+        ui.reading_over_started = flag;
+        w.state_mut().apply_prefs(ui);
+        (w.state().session.view.reading_pane, w.state().ui.reading_over_started)
+    };
+    // A first run of a hosted tab, and one that had the pane at the right: the panel over the list, said once.
+    assert_eq!(started(true, Pane::Right, false), (Pane::Over, true));
+    // Someone who chose the bottom or none keeps it; so does one who came back to the right once it was said.
+    assert_eq!(started(true, Pane::Bottom, false), (Pane::Bottom, true));
+    assert_eq!(started(true, Pane::Off, false), (Pane::Off, true));
+    assert_eq!(started(true, Pane::Right, true), (Pane::Right, true));
+    // The desktop program keeps what it has always had.
+    assert_eq!(started(false, Pane::Right, false), (Pane::Right, false));
+    // A saved panel over the list comes back as it was.
+    assert_eq!(started(true, Pane::Over, true), (Pane::Over, true));
+}
+
 /// A group of Principal's row drawn alone, `width` wide (a narrow list beside Nora's pane), French: its count's and its chevron's
 /// rectangles, and its name's.
 fn narrow_group(width: f32, dark: bool, shot: Option<&std::path::Path>) -> (egui::Rect, egui::Rect, egui::Rect) {
@@ -647,6 +838,8 @@ fn variant_d_screens_in_french() {
             "13-une-ligne",
             "18-nouveaux-expediteurs",
             "19-groupe-etroit-230",
+            "20-volet-superpose-liste",
+            "21-volet-superpose-message",
         ] {
             if screen.starts_with("19") {
                 let name = format!("{screen}-{}.png", if dark { "sombre" } else { "clair" });
@@ -691,6 +884,16 @@ fn variant_d_screens_in_french() {
                 "18-nouveaux-expediteurs" => {
                     click(&mut w, "allInboxes", 0);
                     click(&mut w, "newSenders", 0);
+                }
+                "20-volet-superpose-liste" => {
+                    w.state_mut().execute("view.readingPane", json!({"value": "over"})).unwrap();
+                }
+                "21-volet-superpose-message" => {
+                    w.state_mut().execute("view.readingPane", json!({"value": "over"})).unwrap();
+                    w.run_steps(3);
+                    let id = drawn(&mut w)[0];
+                    click(&mut w, "message", id);
+                    w.run_steps(6);
                 }
                 "13-une-ligne" => {
                     w.state_mut().execute("view.readingPane", json!({"value": "off"})).unwrap();
@@ -890,6 +1093,15 @@ fn narrow_list(width: f32, dark: bool, all: bool, shot: Option<&std::path::Path>
         m.subject = "Question sur la commande".into();
         m.date = now - 60 - i as i64 * 60;
         m.received = m.date;
+    }
+    // Everyone who wrote is known: this measures the rows' left, and « Nouveaux expéditeurs » would stand over them (its card is as
+    // tall as a few rows in a window 420 high).
+    let senders: std::collections::BTreeSet<(String, String)> =
+        w.state().session.mailbox.messages.values().map(|m| (m.from.name.clone(), m.from.email.clone())).collect();
+    for (name, address) in senders {
+        let contact =
+            mailcraft_model::Contact { display_name: name, emails: vec![mailcraft_model::Labeled::new("work", address)], ..Default::default() };
+        w.state_mut().session.mailbox.add_contact(contact);
     }
     w.state_mut().session.mailbox_changed();
     w.state_mut().execute("ui.language", json!({"language": "fr"})).unwrap();

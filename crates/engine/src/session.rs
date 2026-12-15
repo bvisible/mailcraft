@@ -238,6 +238,10 @@ pub enum Pane {
     Right,
     Bottom,
     Off,
+    // //// Neoffice — the message in a panel that comes over the list when one is selected, and is closed with it: no empty pane
+    // //// Neoffice — beside the list (2026-12-15: « ça bouffe de la place pour rien »), and no window of its own either. Upstream has
+    // //// Neoffice — the three above; this one reads as `Right` does (a selected message is shown, and read), drawn over the list.
+    Over,
 }
 
 /// Which message is selected after the one selected leaves the list (Archive, Delete, Move…;

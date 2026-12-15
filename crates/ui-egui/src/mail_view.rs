@@ -31,6 +31,8 @@ mod bundle;
 // //// Neoffice — « Prioritaire » at the head of Principal, and « Nouveaux expéditeurs » over it (variant D).
 pub(crate) mod new_senders;
 pub(crate) mod priority;
+// //// Neoffice — the reading pane as a panel that comes over the list (`Pane::Over`).
+pub(crate) mod reading_over;
 
 // //// Neoffice — the list as Spark has it (variant D) where the mail is a hosting page's (a session that keeps nothing of its own):
 // the short header (header.rs), one mark at a row's left (the unread dot, the round of « Traité » under the pointer), no box to tick
@@ -278,9 +280,13 @@ pub fn show(app: &mut MailApp, ui: &mut Ui) {
     // The list takes the whole width when the reading pane is off, unless a message is being written.
     // //// Neoffice — and while Nora's pane stands in the message's place (`Beside::Pane`); where each is drawn, for the tests of
     // //// Neoffice — what stands beside what (`mailList`, `readingPane`).
-    if (pane == Pane::Off && !composing) || !room.message {
+    // //// Neoffice — `Pane::Over`: the list has the whole width, and the message selected opens in a panel over it (reading_over.rs).
+    if ((pane == Pane::Off || pane == Pane::Over) && !composing) || !room.message {
         let drawn = egui::CentralPanel::default().frame(egui::Frame::NONE.fill(t.surface)).show(ui, |ui| list(app, ui));
         app.hit.add("mailList", 0, drawn.response.rect);
+        if pane == Pane::Over && !composing && room.message {
+            reading_over::show(app, ui, drawn.response.rect, &t);
+        }
         return;
     }
     let frame = egui::Frame::NONE.fill(t.surface).stroke(Stroke::new(1.0, t.border));
@@ -1482,6 +1488,10 @@ fn message_row_content(app: &mut MailApp, ui: &mut Ui, row: &Row, rect: Rect, lo
     };
     let lift = row_tightening(app.session.prefs.tight_spacing, t.dense, one) / 2.0 - drop;
     let (line1, line2) = if one { (line1, line2) } else { (line1 - lift, line2 - lift) };
+    // //// Neoffice — in variant D the marks of the lead column (the unread dot, the round of « Traité », a conversation's arrow) stand
+    // //// Neoffice — on the middle of the sender's picture, which is lower than the sender's line: on that line they sat at the top of a
+    // //// Neoffice — row of two lines and a preview, away from the picture they stand beside (2026-12-15). Upstream's list is unchanged.
+    let lead_y = if d && !one { rect.min.y - lift + AVATAR_Y } else { line1 };
     // //// Neoffice — in the inbox's tabs by kind of sender a box ticks the row (what a Ctrl+click does), on top of the row; after
     // //// Neoffice — the round of « Traité » where it is offered (`lead`, done.rs).
     let tick = (stream_tabs::shown(ui) && !d).then(|| stream_tabs::row_box(ui, key, rect.translate(vec2(lead, 0.0)), line1));
@@ -1499,7 +1509,7 @@ fn message_row_content(app: &mut MailApp, ui: &mut Ui, row: &Row, rect: Rect, lo
     // //// Neoffice — after the round of « Traité » where it is offered (`lead`); in variant D, after the lead column; past the box
     // //// Neoffice — that ticks the row, to the text, where one is drawn.
     let arrow_rect = if d {
-        Rect::from_min_max(pos2(strip.max.x - 2.0, line1 - 11.0), pos2(strip.max.x + D_ARROW, line1 + 11.0))
+        Rect::from_min_max(pos2(strip.max.x - 2.0, lead_y - 11.0), pos2(strip.max.x + D_ARROW, lead_y + 11.0))
     } else if tick.is_some() {
         Rect::from_min_max(pos2(strip.max.x, line1 - 11.0), pos2(rect.min.x + lead + TEXT_LEFT, line1 + 11.0))
     } else {
@@ -1605,7 +1615,8 @@ fn message_row_content(app: &mut MailApp, ui: &mut Ui, row: &Row, rect: Rect, lo
     // //// Neoffice — clear of the box that ticks the row (its left edge, 7 further right): left of it where the box is drawn; and
     // //// Neoffice — after the round of « Traité » (`lead`). In the Neoffice look the dot is the signal (a field, not text).
     // //// Neoffice — in variant D, in the middle of the lead column, and not while the round of « Traité » takes its place (`rounded`).
-    let dot = if d { pos2(rect.min.x + done::D_LEAD / 2.0, line1) } else { pos2(body.min.x + lead + if tick.is_some() { 5.0 } else { 10.0 }, line1) };
+    let dot =
+        if d { pos2(rect.min.x + done::D_LEAD / 2.0, lead_y) } else { pos2(body.min.x + lead + if tick.is_some() { 5.0 } else { 10.0 }, line1) };
     let dot_radius = if d { 4.0 } else { 3.5 };
     let rounded = d && ((done && over) || listed_done);
     if unread && !rounded {
@@ -1716,7 +1727,7 @@ fn message_row_content(app: &mut MailApp, ui: &mut Ui, row: &Row, rect: Rect, lo
     }
     // //// Neoffice — the round of « Traité », drawn over the row, and Spark's quick actions (done.rs); in variant D in the lead column,
     // //// Neoffice — and full on a message listed as done, which it puts back in the Inbox.
-    let round = done::round_at(rect.min.x, line1, d);
+    let round = done::round_at(rect.min.x, lead_y, d);
     if listed_done {
         if done::listed_done_round(app, ui, key, row, round) {
             return;
@@ -2113,6 +2124,8 @@ fn clicks(app: &mut MailApp, ui: &Ui, resp: &egui::Response, row: &Row, m: &Mess
     let (id, copy) = (row.id, row.copy);
     let mods = ui.input(|i| i.modifiers);
     if resp.clicked() {
+        // //// Neoffice — a message shut in the panel over the list comes again with a click on its row (reading_over.rs).
+        reading_over::reopen(ui);
         let _ = app.run("mail.select", json!({"id": id, "copy": copy, "extend": mods.command, "range": mods.shift}));
     }
     // A double click opens the message in a window of its own: a draft ready to be written in
@@ -2253,8 +2266,11 @@ mod open_conversation_tests;
 mod overlay_scroll_tests;
 #[cfg(test)]
 mod pane_width_tests;
+// //// Neoffice — (reading_over.rs.)
 #[cfg(test)]
 mod readability_tests;
+#[cfg(test)]
+mod reading_over_tests;
 // //// Neoffice — tests of the inbox's tabs by kind of sender.
 #[cfg(test)]
 mod stream_tabs_tests;

@@ -623,6 +623,8 @@ pub fn status_bar(app: &mut MailApp, ui: &mut Ui) {
                                 ("list", "off", pane == Pane::Off, tl_later!("Reading pane off")),
                                 ("previewLines", "bottom", pane == Pane::Bottom, tl_later!("Reading pane at the bottom")),
                                 ("readingPane", "right", pane == Pane::Right, tl_later!("Reading pane on the right")),
+                                // //// Neoffice — the message in a panel over the list (`Pane::Over`).
+                                ("readingOver", "over", pane == Pane::Over, tl_later!("Reading pane over the list")),
                             ] {
                                 let (r, resp) = ui.allocate_exact_size(vec2(22.0, 20.0), Sense::click());
                                 if on {

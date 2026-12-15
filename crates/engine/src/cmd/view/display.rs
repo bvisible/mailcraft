@@ -73,19 +73,24 @@ impl ListView {
     /// The view the list is in now, when it is one of these.
     pub fn of(s: &Session) -> Option<ListView> {
         let (one, lines, pane) = (s.prefs.one_line, s.prefs.preview_lines.min(3), s.view.reading_pane);
+        // //// Neoffice — the panel over the list (`Pane::Over`) is a reading pane that is on, as the one at the right is.
+        let on = matches!(pane, Pane::Right | Pane::Over);
         ListView::ALL.into_iter().find(|v| match v {
-            ListView::Compact => !one && lines == 1 && pane == Pane::Right,
-            ListView::Single => one && pane == Pane::Right,
+            ListView::Compact => !one && lines == 1 && on,
+            ListView::Single => one && on,
             ListView::Preview => !one && lines == 3 && pane == Pane::Off,
         })
     }
 
     fn apply(self, s: &mut Session) {
+        // //// Neoffice — a pane that is on stays where it was put: at the right, or over the list (`Pane::Over`).
+        let on = if s.view.reading_pane == Pane::Over { Pane::Over } else { Pane::Right };
         let (one, lines, pane) = match self {
-            ListView::Compact => (false, 1, Pane::Right),
+            ListView::Compact => (false, 1, on),
             // A single-line row shows no text of the message: the lines set before are kept for
             // when the rows have two lines again.
-            ListView::Single => (true, s.prefs.preview_lines.min(3), Pane::Right),
+            // //// Neoffice — `on` keeps a pane that is over the list over the list (see above).
+            ListView::Single => (true, s.prefs.preview_lines.min(3), on),
             ListView::Preview => (false, 3, Pane::Off),
         };
         (s.prefs.one_line, s.prefs.preview_lines, s.view.reading_pane) = (one, lines, pane);

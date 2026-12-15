@@ -6,9 +6,15 @@
 //! who wrote to the Inbox in view (every one of « Toutes les boîtes ») in the last [`DAYS`] days and that nothing says the person
 //! knows: in neither list of Junk E-mail Options (Safe Senders, Blocked Senders: the account's, `Mailbox::junk_lists`), not one of
 //! the contacts, never written to (no message of Sent Items to them here). A click opens their cards: each says who, how many
-//! messages and the last subject, with « Accepter » (the sender goes to Safe Senders: `junk.neverBlockSender`) and « Bloquer »
-//! (to Blocked Senders, their messages to Junk E-mail: `junk.blockSender`). The lists are each mailbox's, which a hosting page's
-//! window keeps on its server (kept.rs of the browser build).
+//! messages and the last subject, with « Accepter » (the sender goes to Safe Senders: `junk.neverBlockSender`), « Accepter @domaine »
+//! (the whole domain goes there, for everything one organisation sends: `junk.neverBlockDomain`) and
+//! « Bloquer » (to Blocked Senders, their messages to Junk E-mail: `junk.blockSender`). The lists are each mailbox's, which a
+//! hosting page's window keeps on its server (kept.rs of the browser build).
+//!
+//! Over the list the newest of them stands as a card with its buttons, not as a thin band that goes unseen (Spark has cards): one
+//! click settles it and the next takes its place; « Voir tout » opens the cards of all of them.
+//! A domain entry of the lists matches that domain only, never its subdomains (`mailcraft_model::JunkLists::verdict`): « Accepter
+//! @tm.example.com » leaves « @example.com » to be accepted on its own.
 //!
 //! Nor someone who wrote before those days or whose mail was answered: they are known already.
 //!
@@ -17,7 +23,7 @@
 
 use std::collections::{HashMap, HashSet};
 
-use egui::{Color32, CornerRadius, Frame, Margin, Rect, Sense, Stroke, Ui, pos2, vec2};
+use egui::{Color32, CornerRadius, Frame, Margin, Sense, Stroke, Ui, pos2, vec2};
 use mailcraft_engine::Session;
 use mailcraft_model::{Address, FolderKind, Id};
 use serde_json::json;
@@ -27,9 +33,11 @@ use crate::theme::{Tokens, paint_clipped, regular, semibold};
 
 /// How far back a sender counts as new.
 pub(crate) const DAYS: i64 = 14;
-/// The band over the list: its height and the room around it.
-const BAND_H: f32 = 38.0;
+/// The room over and under the card over the list.
 const BAND_ROOM: f32 = 8.0;
+/// The card over the list: the room left of it, and its title's line.
+const CARD_LEFT: f32 = 12.0;
+const HEAD_H: f32 = 22.0;
 
 /// A sender nothing says the person knows, of one mailbox.
 #[derive(Clone, Debug, PartialEq)]
@@ -136,7 +144,14 @@ fn open_id() -> egui::Id {
     egui::Id::unique("new_senders_open")
 }
 
-/// The band « Nouveaux expéditeurs (N) › » over the list, where there are some; a click opens their cards.
+/// What a click on a card's button asks: the command and its messages' ids.
+type Chosen = (&'static str, Vec<Id>);
+/// The names of the three buttons of the card over the list, and of those of the window of all the cards.
+const CARD_HITS: [&str; 3] = ["newSenderCardAccept", "newSenderCardAcceptDomain", "newSenderCardBlock"];
+const MODAL_HITS: [&str; 3] = ["newSenderAccept", "newSenderAcceptDomain", "newSenderBlock"];
+
+/// The card « Nouveaux expéditeurs (N) » over the list, where there are some: the newest of them with its buttons, and « Tout voir »
+/// (a click on its title) for the cards of all of them.
 pub(super) fn band(app: &mut MailApp, ui: &mut Ui) {
     // (Its cards close with it: they don't open again by themselves with the next new sender.)
     if !offered(app) {
@@ -149,34 +164,65 @@ pub(super) fn band(app: &mut MailApp, ui: &mut Ui) {
         return;
     }
     let t = Tokens::get(ui.ctx());
-    let (r, _) = ui.allocate_exact_size(vec2(ui.available_width(), BAND_H + BAND_ROOM), Sense::hover());
-    let band =
-        Rect::from_min_max(pos2(r.min.x + 12.0, r.min.y + BAND_ROOM / 2.0), pos2(r.max.x - super::lane_width(app) - 8.0, r.max.y - BAND_ROOM / 2.0));
-    let resp = ui.interact(band, ui.scope_id().with("new_senders_band"), Sense::click()).on_hover_cursor(egui::CursorIcon::PointingHand);
-    let title = crate::i18n::fmt(tl!("New senders ({count})"), &[("count", &senders.len().to_string())]);
-    resp.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Button, true, &title));
-    app.hit.add("newSenders", 0, band);
-    let p = ui.painter();
-    p.rect(
-        band,
-        CornerRadius::same(10),
-        if resp.hovered() { t.hover } else { t.surface_sunken },
-        Stroke::new(1.0, t.border),
-        egui::StrokeKind::Inside,
-    );
-    let x = band.min.x + 14.0;
-    let w = paint_clipped(p, pos2(x, band.center().y), (band.width() - 60.0).max(0.0), &title, semibold(14.0), t.text);
-    let said = tl!("Accept or block them before they come in here");
-    paint_clipped(p, pos2(x + w + 12.0, band.center().y), (band.max.x - 30.0 - x - w - 12.0).max(0.0), said, regular(13.0), t.text_dim);
-    let c = pos2(band.max.x - 16.0, band.center().y);
-    p.line(vec![c + vec2(-2.5, -5.0), c + vec2(2.5, 0.0), c + vec2(-2.5, 5.0)], Stroke::new(1.6, t.text_dim));
-    if resp.clicked() {
+    let mut chosen: Option<Chosen> = None;
+    let mut open = false;
+    // (Room round the card: left, right of the list's scroll lane, and over and under.)
+    let room = egui::Margin {
+        left: CARD_LEFT as i8,
+        right: (super::lane_width(app) + 8.0).min(100.0) as i8,
+        top: (BAND_ROOM / 2.0) as i8,
+        bottom: (BAND_ROOM / 2.0) as i8,
+    };
+    // (A signal's wash: a card to be seen, as Spark's is, not a line among the rows.)
+    Frame::new()
+        .fill(t.accent_soft)
+        .stroke(Stroke::new(1.0, t.border))
+        .corner_radius(CornerRadius::same(12))
+        .inner_margin(Margin::same(12))
+        .outer_margin(room)
+        .show(ui, |ui| {
+            ui.set_width(ui.available_width());
+            let (head, resp) = ui.allocate_exact_size(vec2(ui.available_width(), HEAD_H), Sense::click());
+            let resp = resp.on_hover_cursor(egui::CursorIcon::PointingHand);
+            let title = crate::i18n::fmt(tl!("New senders ({count})"), &[("count", &senders.len().to_string())]);
+            resp.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Button, true, &title));
+            app.hit.add("newSenders", 0, head);
+            let p = ui.painter();
+            let chevron = pos2(head.max.x - 6.0, head.center().y);
+            p.line(
+                vec![chevron + vec2(-2.5, -5.0), chevron + vec2(2.5, 0.0), chevron + vec2(-2.5, 5.0)],
+                Stroke::new(1.6, if resp.hovered() { t.text } else { t.text_dim }),
+            );
+            let mut right = head.max.x - 20.0;
+            if senders.len() > 1 {
+                let all = tl!("See all");
+                right -= p.text(pos2(right, head.center().y), egui::Align2::RIGHT_CENTER, all, regular(13.0), t.text_dim).width() + 10.0;
+            }
+            paint_clipped(p, pos2(head.min.x, head.center().y), (right - head.min.x).max(0.0), &title, semibold(14.5), t.text);
+            if resp.clicked() {
+                open = true;
+            }
+            ui.add(
+                egui::Label::new(egui::RichText::new(tl!("Accept or block them before they come in here")).font(regular(12.5)).color(t.text_dim))
+                    .wrap(),
+            );
+            ui.add_space(8.0);
+            if let Some(newest) = senders.first() {
+                sender_head(app, ui, &t, newest);
+                ui.add_space(8.0);
+                chosen = buttons(app, ui, &t, newest, 0, CARD_HITS);
+            }
+        });
+    if open {
         ui.data_mut(|d| d.insert_temp(open_id(), true));
+    }
+    if let Some((command, ids)) = chosen {
+        let _ = app.run(command, json!({"ids": ids}));
     }
     cards(app, ui, &senders);
 }
 
-/// The cards, in a window over the page while they are open: each sender with « Accepter » and « Bloquer ».
+/// The cards, in a window over the page while they are open: each sender with « Accepter », « Accepter @domaine » and « Bloquer ».
 fn cards(app: &mut MailApp, ui: &mut Ui, senders: &[NewSender]) {
     if !ui.data(|d| d.get_temp::<bool>(open_id())).unwrap_or(false) {
         return;
@@ -184,7 +230,7 @@ fn cards(app: &mut MailApp, ui: &mut Ui, senders: &[NewSender]) {
     let t = Tokens::get(ui.ctx());
     let ctx = ui.ctx().clone();
     let mut close = false;
-    let mut act: Option<(&'static str, Vec<Id>)> = None;
+    let mut act: Option<Chosen> = None;
     let modal = egui::Modal::new(egui::Id::unique("new_senders_cards"))
         .backdrop_color(Color32::from_black_alpha(110))
         .frame(Frame::new().fill(t.surface).corner_radius(CornerRadius::same(16)).inner_margin(Margin::same(22)))
@@ -225,47 +271,75 @@ fn cards(app: &mut MailApp, ui: &mut Ui, senders: &[NewSender]) {
     }
 }
 
-/// A sender's card: who, how many and the last subject, « Accepter » and « Bloquer ». What was clicked: the command and its ids.
-fn card(app: &mut MailApp, ui: &mut Ui, t: &Tokens, sender: &NewSender, i: usize) -> Option<(&'static str, Vec<Id>)> {
+/// A sender's card in the window of all of them: who, how many and the last subject, and the buttons.
+fn card(app: &mut MailApp, ui: &mut Ui, t: &Tokens, sender: &NewSender, i: usize) -> Option<Chosen> {
     let mut chosen = None;
     Frame::new().fill(t.surface_sunken).stroke(Stroke::new(1.0, t.border)).corner_radius(CornerRadius::same(12)).inner_margin(Margin::same(12)).show(
         ui,
         |ui| {
             ui.set_width(ui.available_width());
-            ui.horizontal(|ui| {
-                let (picture, _) = ui.allocate_exact_size(vec2(34.0, 34.0), Sense::hover());
-                if let Some(m) = sender.ids.first().and_then(|id| app.session.mailbox.message(*id)).cloned() {
-                    crate::sender_images::avatar(app, ui, picture.center(), 17.0, &m, &sender.who);
-                }
-                ui.vertical(|ui| {
-                    ui.spacing_mut().item_spacing.y = 2.0;
-                    let name = sender.who.display().to_string();
-                    ui.label(egui::RichText::new(&name).font(semibold(14.0)).color(t.text));
-                    if !sender.who.name.trim().is_empty() {
-                        ui.label(egui::RichText::new(sender.who.email.trim()).font(regular(12.0)).color(t.text_dim));
-                    }
-                    let count = tln!(sender.ids.len(), "{n} message", "{n} messages");
-                    let said = if sender.subject.is_empty() { count } else { format!("{count} · {}", sender.subject) };
-                    ui.add(egui::Label::new(egui::RichText::new(said).font(regular(12.0)).color(t.text_dim)).truncate());
-                });
-            });
+            sender_head(app, ui, t, sender);
             ui.add_space(6.0);
-            ui.horizontal(|ui| {
-                let accept = ui.add(egui::Button::new(egui::RichText::new(tl!("Accept")).font(semibold(13.0))).corner_radius(CornerRadius::same(14)));
-                app.hit.add("newSenderAccept", i as u64, accept.rect);
-                let block = ui.add(
-                    egui::Button::new(egui::RichText::new(tl!("Block")).font(semibold(13.0)).color(t.red)).corner_radius(CornerRadius::same(14)),
-                );
-                app.hit.add("newSenderBlock", i as u64, block.rect);
-                if accept.clicked() {
-                    chosen = sender.ids.first().map(|id| ("junk.neverBlockSender", vec![*id]));
-                }
-                if block.clicked() {
-                    chosen = Some(("junk.blockSender", sender.ids.clone()));
-                }
-            });
+            chosen = buttons(app, ui, t, sender, i, MODAL_HITS);
         },
     );
     ui.add_space(8.0);
+    chosen
+}
+
+/// Who a sender is: their picture, their name and address, how many messages and the last subject.
+fn sender_head(app: &mut MailApp, ui: &mut Ui, t: &Tokens, sender: &NewSender) {
+    ui.horizontal(|ui| {
+        let (picture, _) = ui.allocate_exact_size(vec2(34.0, 34.0), Sense::hover());
+        if let Some(m) = sender.ids.first().and_then(|id| app.session.mailbox.message(*id)).cloned() {
+            crate::sender_images::avatar(app, ui, picture.center(), 17.0, &m, &sender.who);
+        }
+        ui.vertical(|ui| {
+            ui.spacing_mut().item_spacing.y = 2.0;
+            let name = sender.who.display().to_string();
+            ui.add(egui::Label::new(egui::RichText::new(&name).font(semibold(14.0)).color(t.text)).truncate());
+            if !sender.who.name.trim().is_empty() {
+                ui.add(egui::Label::new(egui::RichText::new(sender.who.email.trim()).font(regular(12.0)).color(t.text_dim)).truncate());
+            }
+            let count = tln!(sender.ids.len(), "{n} message", "{n} messages");
+            let said = if sender.subject.is_empty() { count } else { format!("{count} · {}", sender.subject) };
+            ui.add(egui::Label::new(egui::RichText::new(said).font(regular(12.0)).color(t.text_dim)).truncate());
+        });
+    });
+}
+
+/// The domain of a sender's address, when it has one.
+fn domain_of(sender: &NewSender) -> Option<&str> {
+    sender.who.email.trim().rsplit_once('@').map(|(_, domain)| domain).filter(|domain| !domain.is_empty())
+}
+
+/// A sender's buttons: « Accepter » (the sender), « Accepter @domaine » (everyone of the domain) and « Bloquer ». What was clicked:
+/// the command and its ids. `hit` names the three buttons for the tests, `i` their number.
+fn buttons(app: &mut MailApp, ui: &mut Ui, t: &Tokens, sender: &NewSender, i: usize, hit: [&'static str; 3]) -> Option<Chosen> {
+    let mut chosen = None;
+    ui.horizontal_wrapped(|ui| {
+        ui.spacing_mut().item_spacing = vec2(6.0, 6.0);
+        let accept = ui.add(egui::Button::new(egui::RichText::new(tl!("Accept")).font(semibold(13.0))).corner_radius(CornerRadius::same(14)));
+        app.hit.add(hit[0], i as u64, accept.rect);
+        if accept.clicked() {
+            chosen = sender.ids.first().map(|id| ("junk.neverBlockSender", vec![*id]));
+        }
+        if let Some(domain) = domain_of(sender) {
+            let label = crate::i18n::fmt(tl!("Accept @{domain}"), &[("domain", domain)]);
+            let all = ui
+                .add(egui::Button::new(egui::RichText::new(label).font(semibold(13.0))).corner_radius(CornerRadius::same(14)))
+                .on_hover_text(tl!("Accept everyone who writes from this domain"));
+            app.hit.add(hit[1], i as u64, all.rect);
+            if all.clicked() {
+                chosen = sender.ids.first().map(|id| ("junk.neverBlockDomain", vec![*id]));
+            }
+        }
+        let block =
+            ui.add(egui::Button::new(egui::RichText::new(tl!("Block")).font(semibold(13.0)).color(t.red)).corner_radius(CornerRadius::same(14)));
+        app.hit.add(hit[2], i as u64, block.rect);
+        if block.clicked() {
+            chosen = Some(("junk.blockSender", sender.ids.clone()));
+        }
+    });
     chosen
 }

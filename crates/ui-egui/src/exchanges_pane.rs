@@ -188,14 +188,13 @@ pub(crate) fn side(app: &mut MailApp, ui: &mut Ui) {
     if !app.exchanges.open {
         return;
     }
+    // //// Neoffice — with the reading pane over the list (`Pane::Over`) it stands inside that panel, at its right (`within`).
+    if crate::mail_view::reading_over::holds_history(app) {
+        return;
+    }
     let t = Tokens::get(ui.ctx());
     if app.exchanges.width < 240.0 {
         app.exchanges.width = crate::exchanges::WIDTH;
-    }
-    let view = prepare(app, ui.ctx());
-    // What the pane asked of the host is asked at the next frame, which an idle window would not have.
-    if app.exchanges.has_wants() {
-        ui.ctx().request_repaint();
     }
     // Never so wide that the list at its narrowest and a message beside it would have less than they keep (`mail_view::message_room`).
     let widest = (ui.available_width() - crate::mail_view::LIST_MIN - crate::mail_view::READING_MIN).max(240.0);
@@ -205,22 +204,40 @@ pub(crate) fn side(app: &mut MailApp, ui: &mut Ui) {
     } else {
         egui::Panel::right("exchanges_pane").default_size(app.exchanges.width).size_range(240.0..=widest).resizable(true)
     };
+    let drawn = fill(app, ui, &t, panel);
+    if !narrowed {
+        // (One that opened by itself and that the person widens or narrows is theirs from then on: `exchanges::follow` leaves it.)
+        if app.exchanges.auto && (drawn.width() - app.exchanges.width).abs() > 1.0 {
+            app.exchanges.auto = false;
+        }
+        app.exchanges.width = drawn.width();
+    }
+}
+
+// //// Neoffice — the pane inside the panel over the list (`mail_view::reading_over`): `width` wide at its right, over its whole height,
+// at a width of its own the person doesn't drag (the panel's width follows it).
+pub(crate) fn within(app: &mut MailApp, ui: &mut Ui, width: f32) {
+    let t = Tokens::get(ui.ctx());
+    fill(app, ui, &t, egui::Panel::right("exchanges_pane_over").exact_size(width).resizable(false));
+}
+
+/// `panel` drawn at the right of `ui` with the pane in it, and what the pane asked for carried out; where it was drawn.
+fn fill(app: &mut MailApp, ui: &mut Ui, t: &Tokens, panel: egui::Panel) -> Rect {
+    let view = prepare(app, ui.ctx());
+    // What the pane asked of the host is asked at the next frame, which an idle window would not have.
+    if app.exchanges.has_wants() {
+        ui.ctx().request_repaint();
+    }
     let mut words = app.exchanges.text.clone();
     let (tab, show, cc, domain) = (app.exchanges.tab, app.exchanges.show, app.exchanges.cc, app.exchanges.domain);
     let mut acts = Vec::new();
     let drawn = panel.frame(Frame::NONE.fill(t.panel).stroke(Stroke::new(1.0, t.border))).show(ui, |ui| {
-        draw(ui, &t, &view, &mut words, (tab, show, cc, domain), &mut acts);
+        draw(ui, t, &view, &mut words, (tab, show, cc, domain), &mut acts);
     });
     app.hit.add("exchangesPane", 0, drawn.response.rect);
-    if !narrowed {
-        // (One that opened by itself and that the person widens or narrows is theirs from then on: `exchanges::follow` leaves it.)
-        if app.exchanges.auto && (drawn.response.rect.width() - app.exchanges.width).abs() > 1.0 {
-            app.exchanges.auto = false;
-        }
-        app.exchanges.width = drawn.response.rect.width();
-    }
     app.exchanges.text = words;
     carry_out(app, &ui.ctx().clone(), &view, acts);
+    drawn.response.rect
 }
 
 fn draw(ui: &mut Ui, t: &Tokens, view: &View, words: &mut String, state: (Tab, Show, bool, bool), acts: &mut Vec<Act>) {

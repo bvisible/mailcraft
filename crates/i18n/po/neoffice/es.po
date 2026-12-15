@@ -5282,3 +5282,20 @@ msgstr "El servidor de correo de esta página no solicita confirmación de entre
 
 msgid "This page's mailboxes come from the site that opened them: their sign-in is set there"
 msgstr "Los buzones de esta página vienen del sitio que los abrió: su inicio de sesión se configura allí"
+
+# The reading pane over the list, and accepting a whole domain from the new senders' card (2026-12-15).
+
+msgid "See all"
+msgstr "Ver todos"
+
+msgid "Accept @{domain}"
+msgstr "Aceptar @{domain}"
+
+msgid "Accept everyone who writes from this domain"
+msgstr "Aceptar a todos los que escriben desde este dominio"
+
+msgid "Over the list"
+msgstr "Sobre la lista"
+
+msgid "Reading pane over the list"
+msgstr "Panel de lectura sobre la lista"

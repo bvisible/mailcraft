@@ -5280,3 +5280,20 @@ msgstr "Il server di posta di questa pagina non richiede alcuna ricevuta di cons
 
 msgid "This page's mailboxes come from the site that opened them: their sign-in is set there"
 msgstr "Le caselle di posta di questa pagina provengono dal sito che le ha aperte: l’accesso è impostato lì"
+
+# The reading pane over the list, and accepting a whole domain from the new senders' card (2026-12-15).
+
+msgid "See all"
+msgstr "Vedi tutti"
+
+msgid "Accept @{domain}"
+msgstr "Accetta @{domain}"
+
+msgid "Accept everyone who writes from this domain"
+msgstr "Accetta tutti quelli che scrivono da questo dominio"
+
+msgid "Over the list"
+msgstr "Sopra la lista"
+
+msgid "Reading pane over the list"
+msgstr "Riquadro di lettura sopra la lista"

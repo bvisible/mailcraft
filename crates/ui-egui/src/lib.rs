@@ -1315,6 +1315,9 @@ pub struct UiState {
     /// What the window shows when MailCraft starts: Mail (the default), or the module that was
     /// open when it was closed (#1400).
     pub start_view: start_view::StartView,
+    // //// Neoffice — whether a hosting page's tab was moved onto the reading pane over the list, once (`start_reading_over`): after
+    // //// Neoffice — that the person's own choice of pane is kept, whichever it is.
+    pub reading_over_started: bool,
     /// A message's body on a light page in the light theme's colours, as its sender made it, also
     /// when the window is dark: the reading pane and a message's own window, not its header.
     pub light_messages: bool,
@@ -1503,6 +1506,8 @@ impl Default for UiState {
             custom_accent: None,
             dark_style: theme::DarkStyle::default(),
             start_view: start_view::StartView::default(),
+            // //// Neoffice — the reading pane over the list is the start of a hosting page's tab, once (`start_reading_over`).
+            reading_over_started: false,
             light_messages: false,
             check_spelling_as_you_type: true,
             spelling_language: String::new(),
@@ -3119,6 +3124,22 @@ impl MailApp {
     /// off (#755). The hosts call this where they would otherwise [`MailApp::apply_prefs`].
     pub fn fresh_prefs(&mut self) {
         self.session.prefs = fresh_options();
+        // //// Neoffice — (a first run of a hosting page's tab starts with the message over the list.)
+        self.start_reading_over();
+    }
+
+    // //// Neoffice — a hosting page's tab (variant D, `!keeps_local`) starts with the message in a panel over the list, not in a
+    // //// Neoffice — pane beside it that stands empty (2026-12-15: « par défaut, la partie droite n'est pas ouverte »): once, a pane
+    // //// Neoffice — at the right (what every window started with) becomes that; a person who chose the bottom or none keeps it, and
+    // //// Neoffice — so does one who chooses the right pane after (`reading_over_started`). The desktop program keeps upstream's.
+    fn start_reading_over(&mut self) {
+        if self.session.keeps_local || self.ui.reading_over_started {
+            return;
+        }
+        self.ui.reading_over_started = true;
+        if self.session.view.reading_pane == mailcraft_engine::Pane::Right {
+            self.session.view.reading_pane = mailcraft_engine::Pane::Over;
+        }
     }
 
     /// Restore preferences saved by [`MailApp::prefs`].
@@ -3193,6 +3214,8 @@ impl MailApp {
         {
             (v.folder, v.unified) = (anchor, Some(kind));
         }
+        // //// Neoffice — (see `start_reading_over`.)
+        self.start_reading_over();
     }
 
     /// Whether a command exists and is enabled.

@@ -2256,9 +2256,13 @@ pub(crate) fn menu_contents(ui: &mut Ui, app: &mut MailApp, menu: Menu) {
         }
         Menu::ReadingPane => {
             let cur = app.session.view.reading_pane;
-            for (label, code, pane) in
-                [(tl_later!("Right"), "right", Pane::Right), (tl_later!("Bottom"), "bottom", Pane::Bottom), (tl_later!("Off"), "off", Pane::Off)]
-            {
+            // //// Neoffice — « Superposé »: the message opens in a panel over the list (`Pane::Over`, mail_view/reading_over.rs).
+            for (label, code, pane) in [
+                (tl_later!("Right"), "right", Pane::Right),
+                (tl_later!("Bottom"), "bottom", Pane::Bottom),
+                (tl_later!("Over the list"), "over", Pane::Over),
+                (tl_later!("Off"), "off", Pane::Off),
+            ] {
                 mi_check(ui, app, label, cur == pane, "view.readingPane", json!({"value": code}));
             }
         }

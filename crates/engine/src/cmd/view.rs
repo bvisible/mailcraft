@@ -29,7 +29,7 @@ pub fn specs() -> Vec<CommandSpec> {
         CommandSpec::new("view.people", "People", "Navigation", people).reads().key("Mod+3"),
         // //// Neoffice — not offered where nothing made here is kept (`kept_here`: a hosting page's tab).
         CommandSpec::new("view.tasks", "Tasks", "Navigation", tasks).reads().key("Mod+4").when(super::kept_here::tasks_refusal),
-        CommandSpec::new("view.readingPane", "Reading Pane", "View › Layout", reading_pane).reads().params(r#"{"value": "right"|"bottom"|"off"}"#),
+        CommandSpec::new("view.readingPane", "Reading Pane", "View › Layout", reading_pane).reads().params(r#"{"value": "right"|"bottom"|"off"|"over"}"#),
         CommandSpec::new("view.gmailCategories", "Gmail Categories", "View › Layout", gmail_categories)
             .reads()
             .when(crate::gmail::offered)
@@ -184,7 +184,8 @@ fn show_done(s: &mut Session, v: &Value) -> CmdResult {
 
 fn reading_pane(s: &mut Session, v: &Value) -> CmdResult {
     let was = s.view.reading_pane;
-    s.view.reading_pane = parse_enum::<Pane>(p::req_str(v, "value")?).ok_or_else(|| bad("`value` is right, bottom or off"))?;
+    // //// Neoffice — `over` is the reading pane as a panel over the list (`Pane::Over`); upstream knows right, bottom and off.
+    s.view.reading_pane = parse_enum::<Pane>(p::req_str(v, "value")?).ok_or_else(|| bad("`value` is right, bottom, off or over"))?;
     // Turned on, it shows the message selected: read, as a click on it would be (#1734).
     if was == Pane::Off {
         super::mail::mark_opened(s, false);

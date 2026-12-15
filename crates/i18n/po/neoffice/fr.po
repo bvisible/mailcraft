@@ -6249,3 +6249,20 @@ msgstr "Le serveur de courrier de cette page ne demande aucun accusé de récept
 
 msgid "This page's mailboxes come from the site that opened them: their sign-in is set there"
 msgstr "Les boîtes aux lettres de cette page viennent du site qui les a ouvertes : leur connexion y est réglée"
+
+# The reading pane over the list, and accepting a whole domain from the new senders' card (2026-12-15).
+
+msgid "See all"
+msgstr "Voir tout"
+
+msgid "Accept @{domain}"
+msgstr "Accepter @{domain}"
+
+msgid "Accept everyone who writes from this domain"
+msgstr "Accepter tous ceux qui écrivent depuis ce domaine"
+
+msgid "Over the list"
+msgstr "Par-dessus la liste"
+
+msgid "Reading pane over the list"
+msgstr "Volet de lecture par-dessus la liste"

@@ -321,6 +321,11 @@ pub(crate) fn room_for_it(app: &MailApp, room: f32) -> bool {
     let folders = if app.services.host_menu.is_none() && app.session.view.folder_pane { app.ui.folder_pane_width } else { 0.0 };
     let list = app.ui.list_width.max(crate::mail_view::LIST_MIN);
     let pane = if app.exchanges.width >= 240.0 { app.exchanges.width } else { WIDTH };
+    // //// Neoffice — over the list (`Pane::Over`) the pane stands inside the panel that covers it, which keeps the room the message
+    // //// Neoffice — has beside it (mail_view/reading_over.rs); the list keeps nothing of its own.
+    if app.session.view.reading_pane == mailcraft_engine::Pane::Over {
+        return room - folders - pane >= crate::mail_view::reading_over::WITH_HISTORY_MIN;
+    }
     room - folders - list - pane >= READING_COMFORT
 }
 
@@ -329,7 +334,8 @@ pub(crate) fn room_for_it(app: &MailApp, room: f32) -> bool {
 /// (`UiState::exchanges_declined`), and never over Nora's pane, which comes first. One the person opened stays theirs.
 pub(crate) fn follow(app: &mut MailApp, room: f32) {
     let reading = app.session.view.module == mailcraft_engine::Module::Mail
-        && app.session.view.reading_pane == mailcraft_engine::Pane::Right
+        // //// Neoffice — and over the list (`Pane::Over`): the history comes with the message, inside its panel.
+        && matches!(app.session.view.reading_pane, mailcraft_engine::Pane::Right | mailcraft_engine::Pane::Over)
         && app.session.compose.is_none()
         && app.session.sel.focus().and_then(|id| app.session.mailbox.message(id)).is_some_and(|m| target_of(app, m).is_some());
     let wanted = !app.session.keeps_local && !app.ui.exchanges_declined && !crate::nora::assist::shown(app) && reading && room_for_it(app, room);

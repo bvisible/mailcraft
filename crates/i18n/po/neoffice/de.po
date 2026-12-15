@@ -5260,3 +5260,20 @@ msgstr "Der Mailserver dieser Seite fordert keine Zustellbestätigung an"
 
 msgid "This page's mailboxes come from the site that opened them: their sign-in is set there"
 msgstr "Die Postfächer dieser Seite stammen von der Website, die sie geöffnet hat: Ihre Anmeldung wird dort eingestellt"
+
+# The reading pane over the list, and accepting a whole domain from the new senders' card (2026-12-15).
+
+msgid "See all"
+msgstr "Alle anzeigen"
+
+msgid "Accept @{domain}"
+msgstr "@{domain} annehmen"
+
+msgid "Accept everyone who writes from this domain"
+msgstr "Alle Absender von dieser Domain annehmen"
+
+msgid "Over the list"
+msgstr "Über der Liste"
+
+msgid "Reading pane over the list"
+msgstr "Lesebereich über der Liste"

@@ -499,6 +499,9 @@ mod read_delay_tests;
 mod read_header_kept_tests;
 #[cfg(test)]
 mod read_pane_off_tests;
+// //// Neoffice — the reading pane over the list (`Pane::Over`).
+#[cfg(test)]
+mod read_pane_over_tests;
 #[cfg(test)]
 mod search_budget_tests;
 #[cfg(test)]
