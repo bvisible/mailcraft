@@ -18,14 +18,15 @@ use mailcraft_model::Id;
 use crate::MailApp;
 use crate::theme::{Tokens, regular};
 
-/// The bar over the message: its height, and the cross's box.
-/// The corners of the panel: the other panes of the window round theirs by about this much.
-pub(crate) const RADIUS: u8 = 10;
+/// The corners of the panel's left side (the panel comes from the right and is flush with it, so its right corners stay square):
+/// the other panes of the window round theirs by about this much.
+const RADIUS: u8 = 10;
 /// The shadow the panel throws on the list, at its left edge alone (it is docked at the right, it does not float): how far it reaches,
 /// the share of the theme's window shadow it starts with, and the steps its fall is cut in.
 const SHADOW_W: f32 = 22.0;
 const SHADOW_SHARE: f32 = 0.55;
 const SHADOW_STEPS: usize = 6;
+/// The bar over the message: its height, and the cross's box.
 const BAR_H: f32 = 36.0;
 const CROSS: f32 = 28.0;
 /// The panel's width: this share of the room the list has, at least `MIN_W` and at most `MAX_W`; where that would leave the list
@@ -141,33 +142,38 @@ pub(super) fn show(app: &mut MailApp, ui: &mut Ui, area: Rect, t: &Tokens) {
     egui::Area::new(egui::Id::unique("reading_over_panel")).order(egui::Order::Middle).fixed_pos(panel.min).constrain(false).show(&ctx, |ui| {
         // The shadow first, so that the panel is over it.
         edge_shadow(ui.painter(), panel, t);
-        Frame::NONE.fill(t.surface).stroke(Stroke::new(1.0, t.border)).corner_radius(RADIUS).show(ui, |ui| {
-            layer = ui.layer_id();
-            ui.set_min_size(panel.size());
-            ui.set_max_size(panel.size());
-            ui.spacing_mut().item_spacing = vec2(0.0, 0.0);
-            // The history, as beside the message when the pane is at the right: at the panel's right, over its whole height.
-            if let Some(history) = history {
-                crate::exchanges_pane::within(app, ui, history);
-            }
-            let (bar, _) = ui.allocate_exact_size(vec2(ui.available_width(), BAR_H), Sense::hover());
-            let cross = Rect::from_center_size(pos2(bar.min.x + 8.0 + CROSS / 2.0, bar.center().y), vec2(CROSS, CROSS));
-            let resp = ui.interact(cross, ui.scope_id().with("reading_over_close"), Sense::click()).on_hover_cursor(egui::CursorIcon::PointingHand);
-            let resp = resp.on_hover_text(tl!("Close"));
-            resp.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Button, true, tl!("Close")));
-            app.hit.add("readingOverClose", 0, cross);
-            let p = ui.painter();
-            if resp.hovered() {
-                p.rect_filled(cross, CROSS / 2.0, t.hover);
-            }
-            crate::icons::paint(p, cross.shrink(7.0), "close", t.icon, t.accent);
-            p.text(pos2(bar.max.x - 12.0, bar.center().y), Align2::RIGHT_CENTER, "Esc", regular(12.0), t.text_dim);
-            p.line_segment([pos2(bar.min.x, bar.max.y - 0.5), pos2(bar.max.x, bar.max.y - 0.5)], Stroke::new(1.0, t.border_faint));
-            if resp.clicked() {
-                close = true;
-            }
-            crate::reading::show(app, ui);
-        });
+        Frame::NONE
+            .fill(t.surface)
+            .stroke(Stroke::new(1.0, t.border))
+            .corner_radius(egui::CornerRadius { nw: RADIUS, sw: RADIUS, ne: 0, se: 0 })
+            .show(ui, |ui| {
+                layer = ui.layer_id();
+                ui.set_min_size(panel.size());
+                ui.set_max_size(panel.size());
+                ui.spacing_mut().item_spacing = vec2(0.0, 0.0);
+                // The history, as beside the message when the pane is at the right: at the panel's right, over its whole height.
+                if let Some(history) = history {
+                    crate::exchanges_pane::within(app, ui, history);
+                }
+                let (bar, _) = ui.allocate_exact_size(vec2(ui.available_width(), BAR_H), Sense::hover());
+                let cross = Rect::from_center_size(pos2(bar.min.x + 8.0 + CROSS / 2.0, bar.center().y), vec2(CROSS, CROSS));
+                let resp =
+                    ui.interact(cross, ui.scope_id().with("reading_over_close"), Sense::click()).on_hover_cursor(egui::CursorIcon::PointingHand);
+                let resp = resp.on_hover_text(tl!("Close"));
+                resp.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Button, true, tl!("Close")));
+                app.hit.add("readingOverClose", 0, cross);
+                let p = ui.painter();
+                if resp.hovered() {
+                    p.rect_filled(cross, CROSS / 2.0, t.hover);
+                }
+                crate::icons::paint(p, cross.shrink(7.0), "close", t.icon, t.accent);
+                p.text(pos2(bar.max.x - 12.0, bar.center().y), Align2::RIGHT_CENTER, "Esc", regular(12.0), t.text_dim);
+                p.line_segment([pos2(bar.min.x, bar.max.y - 0.5), pos2(bar.max.x, bar.max.y - 0.5)], Stroke::new(1.0, t.border_faint));
+                if resp.clicked() {
+                    close = true;
+                }
+                crate::reading::show(app, ui);
+            });
     });
     // Escape, with nothing being typed: the panel is a layer of its own, which the keyboard goes to as it comes up; after a click on
     // a row it is the list's, the window's.
