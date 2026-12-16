@@ -5341,3 +5341,6 @@ msgstr "nächster Lauf um {time}"
 
 msgid "Sort {box} with Nora"
 msgstr "{box} mit Nora sortieren"
+
+msgid "Put back everything Nora filed in this mailbox?"
+msgstr "Alles, was Nora in diesem Postfach eingeordnet hat, an den ursprünglichen Ort zurücksetzen?"

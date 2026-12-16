@@ -96,8 +96,10 @@ const MAX_SAID: usize = 1_000;
 const MAX_RETAINED: usize = 500;
 /// How many times an undo is called again while the server says some mails are left (500 a call).
 const MAX_UNDO_ROUNDS: u32 = 20;
-/// The days of the inbox « Ranger maintenant » tidies (the planche's « les 30 derniers jours »).
-pub(crate) const TIDY_DAYS: u64 = 30;
+/// The days of mail Nora reads to propose a plan (`survey`, `begin`).
+pub(crate) const READ_DAYS: u64 = 30;
+/// //// Neoffice — what « Ranger maintenant » files: the whole inbox, not a month of it (neoffice-maintenance#4120).
+const FILE_DAYS: u64 = 0;
 /// How often what Nora read of the mailbox in view is read again for the proposal over the list (`super::ask_bar`), while she
 /// files none of it: every half hour.
 pub(crate) const PROPOSAL_EVERY_MS: f64 = 30.0 * 60_000.0;
@@ -108,7 +110,9 @@ pub(crate) const PRIORITY_EVERY_MS: f64 = 60_000.0;
 pub(crate) const PRIORITY_LIMIT: u64 = 200;
 pub(crate) const PRIORITY_DAYS: u64 = 30;
 /// The most runs of the journal read, and the most items of any list taken from an answer.
-const JOURNAL_RUNS: u64 = 20;
+// //// Neoffice — as many as a list of an answer keeps (MAX_ITEMS): a run every few minutes pushes a tidying out of
+// twenty within a day (#4120).
+pub(crate) const JOURNAL_RUNS: u64 = 50;
 const MAX_ITEMS: usize = 50;
 /// The longest name of a run or of a question taken (Frappe's names are shorter).
 const MAX_NAME: usize = 140;
@@ -963,6 +967,10 @@ pub(crate) struct Flow {
     pub(crate) since: f64,
     pub(crate) next: f64,
     undo_rounds: u32,
+    /// //// Neoffice — the mails the calls of this undo have put back so far: what she says at the end counts them all (#4120).
+    undone_so_far: u64,
+    /// //// Neoffice — « Undo all » was pressed once, and waits for the yes (#4120).
+    pub(crate) confirm_undo_all: bool,
     /// What Nora read was asked; the mailbox, which she had never read, was started on (`switch`); it can't be: she has
     /// never read it and the person may not start her on it.
     surveyed: bool,
@@ -996,6 +1004,8 @@ impl Flow {
             since: now,
             next: now,
             undo_rounds: 0,
+            undone_so_far: 0,
+            confirm_undo_all: false,
             surveyed: false,
             woke: false,
             unstarted: false,
@@ -1174,6 +1184,11 @@ pub(crate) enum Intent {
     FileNow,
     StopTidy,
     Undo(String),
+    // //// Neoffice — « Undo all »: asked, then (`sure`) done; and the question put aside (#4120).
+    UndoAll {
+        sure: bool,
+    },
+    KeepFiled,
     /// « Ensuite, je continue ? »: a rhythm in minutes, or none.
     Continue(Option<u64>),
     /// A question answered by one of its buttons (its name, the choice's code); in the person's own words (what they typed
@@ -1327,11 +1342,13 @@ fn look_at(app: &mut MailApp, account: &str, now: f64) -> Option<f64> {
         return Some(now + every);
     }
     // //// Neoffice — (see `filed_seen`, #4120)
+    let mut filed_more = false;
     if let Some(state) = known.state.as_ref() {
         let (run, filed) = state.last_run.as_ref().map(|r| (r.run.clone(), r.filed)).unwrap_or_default();
         let now_filed = (run, filed, state.tidy.as_ref().map_or(0, |t| t.filed));
         if known.filed_seen.as_ref().is_some_and(|seen| *seen != now_filed) && (now_filed.1 > 0 || now_filed.2 > 0) {
             app.session.driver.round.last_auto = 0.0;
+            filed_more = true;
         }
         known.filed_seen = Some(now_filed);
     }
@@ -1340,6 +1357,10 @@ fn look_at(app: &mut MailApp, account: &str, now: f64) -> Option<f64> {
     if let Some(run) = latest.filter(|run| *run != known.latest_of) {
         known.latest_of = run.clone();
         call(app, JOURNAL, json!({"account": account, "limit": 1}), Asking::Latest(account.to_string(), run));
+    }
+    // //// Neoffice — and the journal open in her pane, so the run she just made is in it (#4120).
+    if filed_more && flow_of(app, account).is_some() {
+        call(app, JOURNAL, json!({"account": account, "limit": JOURNAL_RUNS}), Asking::Journal(account.to_string()));
     }
     // What she read of it, for the proposal over the list, while she files none of it (not while its flow is in her pane, which
     // reads it, and whose reading is taken for the proposal: `read_now`).
@@ -1350,7 +1371,7 @@ fn look_at(app: &mut MailApp, account: &str, now: f64) -> Option<f64> {
     let proposes = wanted && !flowing && known.state.as_ref().is_some_and(|s| s.available && !s.on && !s.tidying());
     if proposes && (known.survey_at <= 0.0 || now - known.survey_at >= PROPOSAL_EVERY_MS) {
         known.survey_at = now;
-        call(app, SURVEY, json!({"account": account, "days": TIDY_DAYS}), Asking::Proposal(account.to_string()));
+        call(app, SURVEY, json!({"account": account, "days": READ_DAYS}), Asking::Proposal(account.to_string()));
     }
     Some(due)
 }
@@ -1404,7 +1425,7 @@ fn follow_flow(app: &mut MailApp, now: f64) -> Option<f64> {
     // brought up to date (not while the person changes it: their rows are theirs).
     let plan_again = read_again && flow.stage == Stage::Plan && flow.editing.is_none();
     if read_again {
-        call(app, SURVEY, json!({"account": account, "days": TIDY_DAYS}), Asking::Survey(account.clone()));
+        call(app, SURVEY, json!({"account": account, "days": READ_DAYS}), Asking::Survey(account.clone()));
     }
     if plan_again {
         call(app, PLAN, json!({"account": account}), Asking::Plan(account.clone()));
@@ -1864,10 +1885,10 @@ fn start_reading(app: &mut MailApp, account: &str, state: &BoxState, now: f64) {
     let account = account.to_string();
     if state.secretary {
         flow.surveyed = true;
-        call(app, SURVEY, json!({"account": account, "days": TIDY_DAYS}), Asking::Survey(account.clone()));
+        call(app, SURVEY, json!({"account": account, "days": READ_DAYS}), Asking::Survey(account.clone()));
     } else if state.may_set {
         flow.woke = true;
-        call(app, BEGIN, json!({"account": account, "days": TIDY_DAYS}), Asking::Begin(account.clone()));
+        call(app, BEGIN, json!({"account": account, "days": READ_DAYS}), Asking::Begin(account.clone()));
     } else {
         flow.unstarted = true;
         flow.enter(Stage::Done, now);
@@ -2085,7 +2106,7 @@ fn switched(app: &mut MailApp, account: &str, after: AfterSwitch, result: Result
                 flow.surveyed = true;
             }
             let account = account.to_string();
-            call(app, SURVEY, json!({"account": account, "days": TIDY_DAYS}), Asking::Survey(account.clone()));
+            call(app, SURVEY, json!({"account": account, "days": READ_DAYS}), Asking::Survey(account.clone()));
         }
         AfterSwitch::Rhythm(minutes) => {
             if let Some(flow) = flow_of(app, account) {
@@ -2106,14 +2127,18 @@ fn undone(app: &mut MailApp, account: &str, run: &str, result: Result<Value, Str
     match result {
         Ok(v) => {
             let done = read_undone(&v);
+            flow.undone_so_far = flow.undone_so_far.saturating_add(done.undone);
             if done.remaining > 0 && flow.undo_rounds < MAX_UNDO_ROUNDS {
                 // The server undoes 500 mails a call: the rest, at once.
                 flow.undo_rounds += 1;
-                call(app, UNDO, json!({"account": account, "run": run}), Asking::Undo(account.to_string(), run.to_string()));
+                // //// Neoffice — no run: « Undo all » (#4120).
+                let args = if run.is_empty() { json!({"account": account, "every": 1}) } else { json!({"account": account, "run": run}) };
+                call(app, UNDO, args, Asking::Undo(account.to_string(), run.to_string()));
                 return;
             }
             flow.undo_rounds = 0;
-            let mut said = vec![tln!(done.undone, "{n} message is back where it was.", "{n} messages are back where they were.")];
+            let undone = std::mem::take(&mut flow.undone_so_far);
+            let mut said = vec![tln!(undone, "{n} message is back where it was.", "{n} messages are back where they were.")];
             if done.moved > 0 {
                 said.push(tln!(
                     done.moved,
@@ -2135,6 +2160,7 @@ fn undone(app: &mut MailApp, account: &str, run: &str, result: Result<Value, Str
         }
         Err(why) => {
             flow.undo_rounds = 0;
+            flow.undone_so_far = 0;
             flow.error = Some(why);
         }
     }
@@ -2319,6 +2345,23 @@ pub(crate) fn act(app: &mut MailApp, intent: Intent) {
                 call(app, UNDO, json!({"account": account, "run": run}), Asking::Undo(account.clone(), run));
             }
         }
+        // //// Neoffice — every mail she filed of this mailbox put back, whatever run filed it (#4120).
+        Intent::UndoAll { sure } => {
+            if let (Some(account), Some(flow)) = (flow_account, app.nora.sorting.flow.as_mut()) {
+                flow.confirm_undo_all = !sure;
+                if sure {
+                    flow.error = None;
+                    flow.said = None;
+                    flow.undo_rounds = 0;
+                    call(app, UNDO, json!({"account": account, "every": 1}), Asking::Undo(account.clone(), String::new()));
+                }
+            }
+        }
+        Intent::KeepFiled => {
+            if let Some(flow) = app.nora.sorting.flow.as_mut() {
+                flow.confirm_undo_all = false;
+            }
+        }
         Intent::Continue(rhythm) => {
             let Some(account) = flow_account else { return };
             if let Some(flow) = app.nora.sorting.flow.as_mut() {
@@ -2423,7 +2466,7 @@ fn file_now(app: &mut MailApp) {
             .collect::<Vec<_>>()
     });
     if validated && edited.is_none() {
-        call(app, TIDY, json!({"account": account, "days": TIDY_DAYS}), Asking::Tidy(account.clone()));
+        call(app, TIDY, json!({"account": account, "days": FILE_DAYS}), Asking::Tidy(account.clone()));
         return;
     }
     let file_mails = u8::from(flow.on_intent);
@@ -2431,7 +2474,7 @@ fn file_now(app: &mut MailApp) {
     call(
         app,
         VALIDATE,
-        json!({"account": account, "folders": folders, "file_mails": file_mails, "tidy_days": TIDY_DAYS}),
+        json!({"account": account, "folders": folders, "file_mails": file_mails, "tidy_days": FILE_DAYS}),
         Asking::Validate(account.clone(), true),
     );
 }

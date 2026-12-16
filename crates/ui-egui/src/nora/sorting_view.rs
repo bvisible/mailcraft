@@ -1346,7 +1346,27 @@ fn journal(ui: &mut Ui, ds: &Ds, flow: &Flow, cx: &FlowCx, enabled: bool) -> Opt
             ui.set_width(ui.available_width());
             ui.spacing_mut().item_spacing.y = 0.0;
             // A run that filed nothing (a tidying while she was still reading the mailbox) is no line of it: no « 0 messages ».
-            let runs: Vec<&Run> = journal.runs.iter().filter(|r| r.filed > 0 || r.status == "running").take(8).collect();
+            // //// Neoffice — all the runs the server sends, not eight: this is where what she did is looked for (#4120).
+            let runs: Vec<&Run> = journal.runs.iter().filter(|r| r.filed > 0 || r.status == "running").collect();
+            // //// Neoffice — and all of it put back at once, after a yes.
+            if enabled && journal.runs.iter().any(|r| r.can_undo) {
+                if flow.confirm_undo_all {
+                    ui.add_space(6.0);
+                    let words = tl!("Put back everything Nora filed in this mailbox?");
+                    ui.add(Label::new(RichText::new(words).font(face(ui, TextStyle::Body, 13.0)).color(ds.text)).wrap().selectable(false));
+                }
+                ui.horizontal(|ui| {
+                    ui.set_min_height(30.0);
+                    ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
+                        if pane_link(ui, ds, tl!("Undo all"), TextStyle::Button, 13.0).clicked() {
+                            intent = Some(Intent::UndoAll { sure: flow.confirm_undo_all });
+                        }
+                        if flow.confirm_undo_all && pane_link(ui, ds, tl!("Cancel"), TextStyle::Button, 13.0).clicked() {
+                            intent = Some(Intent::KeepFiled);
+                        }
+                    });
+                });
+            }
             if runs.is_empty() && journal.learned.is_empty() {
                 ui.add_space(6.0);
                 note(ui, ds, tl!("Nothing filed yet."));
@@ -1383,6 +1403,12 @@ fn journal(ui: &mut Ui, ds: &Ds, flow: &Flow, cx: &FlowCx, enabled: bool) -> Opt
                         });
                     }
                 });
+                // //// Neoffice — where that run put the mail (#4120).
+                if !run.folders.is_empty() {
+                    let words = run.folders.iter().map(|f| format!("{} {}", f.said(), f.count)).collect::<Vec<_>>().join(" · ");
+                    ui.add(Label::new(RichText::new(tied(&words)).font(face(ui, TextStyle::Small, 12.0)).color(ds.text_2)).wrap().selectable(false));
+                    ui.add_space(4.0);
+                }
             }
             for learned in &journal.learned {
                 ui.horizontal(|ui| {

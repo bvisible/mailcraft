@@ -215,8 +215,10 @@ fn a_second_run_changes_a_keyword_and_removes_a_message_the_server_no_longer_lis
     assert_eq!(subjects(&rig.mail("Sent")), ["outgoing"]);
 }
 
+// //// Neoffice — being outside a window cut short removes nothing; what the server says it no longer has goes, or a mail
+// //// Neoffice — filed out of a mailbox bigger than the window stayed on screen for good (neoffice-maintenance#4120).
 #[test]
-fn a_window_cut_short_adds_and_updates_but_removes_nothing() {
+fn a_window_cut_short_removes_only_what_the_server_no_longer_has() {
     let mut rig = Rig::new();
     // (A server that keeps no state of its mail, so that the runs that start by themselves read their windows.)
     rig.stateless = true;
@@ -236,15 +238,17 @@ fn a_window_cut_short_adds_and_updates_but_removes_nothing() {
     rig.deliver(&inbox, "late", &[], "2026-10-16T00:00:00Z");
     let answers = rig.run(false, &[]);
     assert_eq!(answers.last().unwrap()["errors"], json!([]));
-    // The newest three of what the server has are read; what is outside them is neither added nor removed.
-    let now = subjects(&rig.mail("Inbox"));
-    assert!(now.contains(&"late".to_string()) && now.contains(&"m5".to_string()) && now.contains(&"m0".to_string()), "{now:?}");
-    assert_eq!(answers[0]["removedMessages"], 0);
-    // The window grows to hold everything: now the two it lost are gone here too.
+    // The newest three of what the server has are read. What is outside them stays, unless the server says it no longer
+    // has it (m5). The engine names only as many of its newest as the window holds, so the oldest (m0) is not asked about.
+    let mut now = subjects(&rig.mail("Inbox"));
+    now.sort();
+    assert_eq!(now, ["late", "m0", "m1", "m2", "m3", "m4"]);
+    assert_eq!(answers.iter().map(|a| a["removedMessages"].as_u64().unwrap_or(0)).sum::<u64>(), 1, "{answers:?}");
+    // The window grows to hold everything: now the other one it lost is gone here too.
     rig.s.prefs.sync_limit = 500;
     rig.run(false, &[]);
     let now = subjects(&rig.mail("Inbox"));
-    assert!(!now.contains(&"m5".to_string()) && !now.contains(&"m0".to_string()), "{now:?}");
+    assert!(!now.contains(&"m0".to_string()), "{now:?}");
     assert_eq!(now.len(), 5);
 }
 

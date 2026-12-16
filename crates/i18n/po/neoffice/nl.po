@@ -990,3 +990,6 @@ msgstr "volgende run om {time}"
 
 msgid "Sort {box} with Nora"
 msgstr "{box} sorteren met Nora"
+
+msgid "Put back everything Nora filed in this mailbox?"
+msgstr "Alles terugzetten wat Nora in deze postbus heeft geordend?"

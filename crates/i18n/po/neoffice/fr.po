@@ -6330,3 +6330,6 @@ msgstr "prochain passage à {time}"
 
 msgid "Sort {box} with Nora"
 msgstr "Trier {box} avec Nora"
+
+msgid "Put back everything Nora filed in this mailbox?"
+msgstr "Remettre tout ce que Nora a rangé dans cette boîte ?"

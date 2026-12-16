@@ -5361,3 +5361,6 @@ msgstr "prossima esecuzione alle {time}"
 
 msgid "Sort {box} with Nora"
 msgstr "Ordina {box} con Nora"
+
+msgid "Put back everything Nora filed in this mailbox?"
+msgstr "Rimettere al loro posto tutte le email smistate da Nora in questa casella?"

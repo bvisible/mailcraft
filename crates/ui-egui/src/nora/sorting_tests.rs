@@ -253,7 +253,7 @@ fn without_a_validated_plan_the_switch_opens_the_card_and_the_card_turns_nora_on
     assert_eq!(app.nora.sorting.flow.as_ref().unwrap().stage, Stage::Plan);
     // « Ranger maintenant »: the plan validated as proposed, the new mail filed from now on (she was turned on), the inbox tidied.
     act(&mut app, Intent::FileNow);
-    assert_eq!(made(&calls, VALIDATE), vec![json!({"account": BOX, "folders": null, "file_mails": 1, "tidy_days": 30})]);
+    assert_eq!(made(&calls, VALIDATE), vec![json!({"account": BOX, "folders": null, "file_mails": 1, "tidy_days": 0})]);
 }
 
 #[test]
@@ -344,6 +344,56 @@ fn the_status_bar_says_what_nora_does_with_the_mail() {
     assert_eq!(status_said(&app), None, "a box she doesn't file says nothing");
 }
 
+// //// Neoffice — the journal open in her pane takes the run she made since (neoffice-maintenance#4120).
+#[test]
+fn the_journal_in_her_pane_takes_the_run_she_made_since() {
+    let (mut app, calls) = with_state(true, "validated", true);
+    act(&mut app, Intent::Open { account: BOX.into(), journal: true });
+    take(&mut app);
+    reply(&calls, JOURNAL, 200, ok(journal("R0")));
+    reply(&calls, STATE, 200, ok(state(true, "validated", true)));
+    take(&mut app);
+    take(&mut app);
+    let whole = |calls: &Calls| made(calls, JOURNAL).iter().filter(|a| a["limit"] == JOURNAL_RUNS).count();
+    assert_eq!(whole(&calls), 1, "asked once, at the opening");
+    app.nora.sorting.boxes.get_mut(BOX).unwrap().asked_at = 0.0;
+    take(&mut app);
+    let mut said = state(true, "validated", true);
+    said["last_run"] = json!({
+        "run": "R1", "kind": "reading", "status": "completed", "filed": 1, "seconds": 0.4,
+        "started_at": "2026-12-16 10:35:00",
+    });
+    reply(&calls, STATE, 200, ok(said));
+    take(&mut app);
+    take(&mut app);
+    assert_eq!(whole(&calls), 2, "she filed since: her journal is read again");
+}
+
+// //// Neoffice — « Undo all » puts back everything she filed, whatever the run, after a yes (neoffice-maintenance#4120).
+#[test]
+fn undo_all_is_asked_first_then_goes_on_until_nothing_is_left() {
+    let (mut app, calls) = with_state(true, "validated", true);
+    act(&mut app, Intent::Open { account: BOX.into(), journal: true });
+    take(&mut app);
+    act(&mut app, Intent::UndoAll { sure: false });
+    assert!(made(&calls, UNDO).is_empty(), "asked first");
+    assert!(app.nora.sorting.flow.as_ref().unwrap().confirm_undo_all);
+    act(&mut app, Intent::KeepFiled);
+    assert!(!app.nora.sorting.flow.as_ref().unwrap().confirm_undo_all);
+    act(&mut app, Intent::UndoAll { sure: false });
+    act(&mut app, Intent::UndoAll { sure: true });
+    let every = json!({"account": BOX, "every": 1});
+    assert_eq!(made(&calls, UNDO), vec![every.clone()]);
+    reply(&calls, UNDO, 200, ok(json!({"undone": 500, "moved": 0, "gone": 0, "failed": 0, "remaining": 1})));
+    take(&mut app);
+    assert_eq!(made(&calls, UNDO), vec![every.clone(), every]);
+    // What she says at the end counts every call's mails, not the last one's.
+    reply(&calls, UNDO, 200, ok(json!({"undone": 12, "moved": 0, "gone": 0, "failed": 0, "remaining": 0})));
+    take(&mut app);
+    let said = app.nora.sorting.flow.as_ref().unwrap().said.clone().unwrap_or_default();
+    assert!(said.contains("512"), "{said}");
+}
+
 #[test]
 fn file_now_validates_and_follows_the_tidying_until_it_is_done_then_reads_the_journal() {
     let (mut app, calls) = with_state(false, "proposed", true);
@@ -355,7 +405,7 @@ fn file_now_validates_and_follows_the_tidying_until_it_is_done_then_reads_the_jo
     take(&mut app);
     assert_eq!(app.nora.sorting.flow.as_ref().unwrap().stage, Stage::Plan);
     act(&mut app, Intent::FileNow);
-    assert_eq!(made(&calls, VALIDATE), vec![json!({"account": BOX, "folders": null, "file_mails": 0, "tidy_days": 30})]);
+    assert_eq!(made(&calls, VALIDATE), vec![json!({"account": BOX, "folders": null, "file_mails": 0, "tidy_days": 0})]);
     let mut validated = plan("Validated");
     validated["tidy"] = tidy("running", "NFR-7", 0);
     reply(&calls, VALIDATE, 200, ok(validated));
@@ -486,7 +536,7 @@ fn a_validated_plan_tidies_without_validating_again_and_a_plan_changed_goes_as_t
     take(&mut app);
     act(&mut app, Intent::FileNow);
     assert!(made(&calls, VALIDATE).is_empty());
-    assert_eq!(made(&calls, TIDY), vec![json!({"account": BOX, "days": 30})]);
+    assert_eq!(made(&calls, TIDY), vec![json!({"account": BOX, "days": 0})]);
     reply(&calls, TIDY, 200, ok(tidy("running", "NFR-8", 0)));
     take(&mut app);
     assert_eq!(app.nora.sorting.flow.as_ref().unwrap().stage, Stage::Tidying);
@@ -1130,7 +1180,7 @@ fn a_tidying_that_waits_for_her_reading_is_followed_at_its_pace_until_the_days_a
     reply(&calls, SURVEY, 200, ok(first_reading(0, "running")));
     take(&mut app);
     act(&mut app, Intent::FileNow);
-    assert_eq!(made(&calls, TIDY), vec![json!({"account": BOX, "days": 30})]);
+    assert_eq!(made(&calls, TIDY), vec![json!({"account": BOX, "days": 0})]);
     reply(&calls, TIDY, 200, ok(tidy("running", "NFR-9", 0)));
     take(&mut app);
     assert_eq!(app.nora.sorting.flow.as_ref().unwrap().stage, Stage::Tidying);
