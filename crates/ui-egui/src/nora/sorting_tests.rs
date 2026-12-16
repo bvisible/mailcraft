@@ -471,6 +471,37 @@ fn the_delay_and_the_invoices_are_asked_then_filed_with_the_senders() {
     assert_eq!(made(&calls, VALIDATE), vec![json!({"account": BOX, "folders": folders, "file_mails": 0, "tidy_days": 0, "keep_days": 30})]);
 }
 
+// //// Neoffice (maintenance#4120): a plan only proposed offers another way to file, as a validated one offers a new plan:
+// a way chosen by mistake is left without filing first.
+#[test]
+fn a_plan_offers_another_way_before_it_is_validated_and_after() {
+    use egui_kittest::kittest::Queryable as _;
+    for (status, answer, words) in [("proposed", "Proposed", "Another way to file"), ("validated", "Validated", "Make a new plan")] {
+        let (mut app, calls) = with_state(false, status, true);
+        act(&mut app, Intent::Open { account: BOX.into(), journal: false });
+        reply(&calls, STATE, 200, ok(state(false, status, true)));
+        take(&mut app);
+        reply(&calls, PLAN, 200, ok(plan(answer)));
+        reply(&calls, SURVEY, 200, ok(survey()));
+        take(&mut app);
+        let cx = crate::nora::sorting_view::FlowCx {
+            today: mailcraft_time::Date::new(2026, 12, 16).unwrap(),
+            now: 0.0,
+            address: BOX.into(),
+            changing: false,
+            show_box: false,
+        };
+        let sorting = &mut app.nora.sorting;
+        let mut harness = egui_kittest::Harness::new_ui(|ui| {
+            let flow = sorting.flow.as_mut().unwrap();
+            let state = sorting.boxes.get(&flow.account).and_then(|known| known.state.as_ref());
+            crate::nora::sorting_view::flow(ui, flow, state, &mut sorting.questions, &cx);
+        });
+        harness.run();
+        assert!(harness.query_by_label(words).is_some(), "{status}: « {words} » is offered");
+    }
+}
+
 /// A flow that follows the tidying of the inbox, its state read every two seconds, at the moment it is running.
 fn tidying_flow() -> (MailApp, Calls) {
     let (mut app, calls) = with_state(false, "validated", true);

@@ -1011,7 +1011,10 @@ fn plan_bubble(ui: &mut Ui, ds: &Ds, flow: &mut Flow, plan: &Plan, act: bool) ->
                     intent = Some(Intent::Edit);
                 }
             });
-            if plan.status == "validated" && flow.editing.is_none() && pane_link(ui, ds, tl!("Make a new plan"), TextStyle::Button, 13.0).clicked() {
+            // //// Neoffice (maintenance#4120): a plan only proposed offers another way too, else a way chosen by mistake
+            // can be left only by filing with it.
+            let another = if plan.status == "validated" { tl!("Make a new plan") } else { tl!("Another way to file") };
+            if flow.editing.is_none() && pane_link(ui, ds, another, TextStyle::Button, 13.0).clicked() {
                 intent = Some(Intent::NewPlan);
             }
         }
