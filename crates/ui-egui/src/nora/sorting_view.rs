@@ -687,6 +687,7 @@ pub(crate) fn flow(ui: &mut Ui, flow: &mut Flow, state: Option<&BoxState>, asked
         }
     }
     let plan = flow.plan.clone();
+    let plan_top = ui.cursor().min.y;
     if matches!(flow.stage, Stage::Plan | Stage::Tidying | Stage::Done)
         && !flow.journal_first
         && let Some(plan) = plan.as_ref()
@@ -741,6 +742,13 @@ pub(crate) fn flow(ui: &mut Ui, flow: &mut Flow, state: Option<&BoxState>, asked
         if let Some(asked) = journal(ui, &ds, flow, cx, enabled) {
             intent = Some(asked);
         }
+    }
+    // //// Neoffice — the pane keeps to its end, so a mailbox with a long journal opened on the journal alone, its plan and its
+    // questions out of sight above: put it on the plan, once, when both are there (neoffice-maintenance#4120).
+    if !flow.plan_shown && !flow.journal_first && matches!(flow.stage, Stage::Plan | Stage::Done) && flow.plan.is_some() && flow.journal.is_some() {
+        flow.plan_shown = true;
+        let top = egui::Rect::from_min_size(pos2(ui.max_rect().left(), plan_top), vec2(1.0, 1.0));
+        ui.scroll_to_rect_animation(top, Some(Align::TOP), egui::style::ScrollAnimation::none());
     }
     intent
 }

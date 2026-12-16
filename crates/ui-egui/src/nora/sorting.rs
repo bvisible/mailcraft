@@ -981,6 +981,8 @@ pub(crate) struct Flow {
     pub(crate) on_intent: bool,
     /// Opened from the banner's « Voir le journal »: the journal first, nothing read of the mailbox again.
     pub(crate) journal_first: bool,
+    /// The pane was put on the plan once, the journal under it having arrived (it keeps to its end otherwise).
+    pub(crate) plan_shown: bool,
     /// The run of the tidying this flow started.
     pub(crate) tidy_run: String,
     /// What `error` says is that the state of the mailbox could not be read: it goes when it is read again.
@@ -1024,6 +1026,7 @@ impl Flow {
             per_supplier: None,
             on_intent: false,
             journal_first,
+            plan_shown: false,
             tidy_run: String::new(),
             state_error: false,
             continued: false,

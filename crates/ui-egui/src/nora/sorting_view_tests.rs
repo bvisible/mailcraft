@@ -117,6 +117,25 @@ fn see_the_plan_opens_her_pane_on_the_flow_and_its_home_has_sort_my_mailbox_and_
     assert!(has(&h, "‹ Back to the conversation"));
 }
 
+// //// Neoffice — a mailbox she has filed before has a long journal, and the pane keeps to its end: « Trier ma boîte » showed the
+// journal alone, the plan and its questions out of sight above (neoffice-maintenance#4120).
+#[test]
+fn a_filed_mailbox_opens_on_its_plan_and_not_on_the_end_of_its_journal() {
+    let mut app = in_flow(Stage::Plan, true);
+    let mut journal = read_journal(&answers::journal("NFR-3"));
+    let run = journal.runs[0].clone();
+    journal.runs = (0..12).map(|_| run.clone()).collect();
+    let flow = app.nora.sorting.flow.as_mut().unwrap();
+    flow.plan = Some(read_plan(&answers::plan("Validated")));
+    flow.journal = None;
+    let mut h = window(app, (1440.0, 800.0));
+    // The journal comes after the plan, as from the server.
+    h.state_mut().nora.sorting.flow.as_mut().unwrap().journal = Some(journal);
+    h.run_steps(12);
+    let link = h.get_by_label("Make a new plan").rect();
+    assert!(link.min.y > 130.0 && link.max.y < 700.0, "« Make a new plan » is in sight: {link:?}");
+}
+
 /// Her pane open on the flow at `stage`, with what the server said.
 fn in_flow(stage: Stage, may_set: bool) -> MailApp {
     let mut app = hosted(answers::state(false, if stage == Stage::Done { "validated" } else { "proposed" }, may_set), false);
