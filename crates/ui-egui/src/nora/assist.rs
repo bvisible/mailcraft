@@ -470,14 +470,16 @@ pub(crate) fn side(app: &mut MailApp, ui: &mut Ui) {
                 // « Trier avec Nora »: drawn where the panel draws an empty conversation, under its head and its greeting, with
                 // a conversation of its own that stays empty; what the person types goes to hers ([`side`]).
                 Some(flow) => {
-                    assist.panel.pane_words.greeting = tl!("Sort with Nora").into();
                     // New conversation leaves the flow, also before her conversation began (the panel draws an empty one).
                     assist.panel.new_leaves_page = true;
                     let state = sorting.boxes.get(&flow.account).and_then(|known| known.state.as_ref());
+                    // //// Neoffice — the pane names the mailbox it sorts (neoffice-maintenance#4120).
+                    let address = state.map(|s| s.address.clone()).filter(|a| !a.is_empty()).unwrap_or_else(|| flow.account.clone());
+                    assist.panel.pane_words.greeting = fmt(tl!("Sort {box} with Nora"), &[("box", &address)]);
                     let cx = sorting_view::FlowCx {
                         today: home.today,
                         now: ui.input(|i| i.time),
-                        address: state.map(|s| s.address.clone()).filter(|a| !a.is_empty()).unwrap_or_else(|| flow.account.clone()),
+                        address,
                         changing: home.changing,
                         show_box: home.show_box,
                     };

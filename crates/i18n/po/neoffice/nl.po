@@ -965,3 +965,28 @@ msgstr "De mailserver van deze pagina vraagt geen afleveringsbevestiging"
 
 msgid "This page's mailboxes come from the site that opened them: their sign-in is set there"
 msgstr "De mailboxen van deze pagina komen van de site die ze opende: de aanmelding wordt daar ingesteld"
+
+msgid "Nora is reading {box}: {read} of {total} messages"
+msgstr "Nora leest {box}: {read} van {total} berichten"
+
+msgid "Nora is filing {box}: {n} message so far"
+msgid_plural "Nora is filing {box}: {n} messages so far"
+msgstr[0] "Nora sorteert {box}: tot nu toe {n} bericht"
+msgstr[1] "Nora sorteert {box}: tot nu toe {n} berichten"
+
+msgid "Nora is filing {box}…"
+msgstr "Nora sorteert {box}…"
+
+msgid "{box}: Nora filed {n} message at {time}"
+msgid_plural "{box}: Nora filed {n} messages at {time}"
+msgstr[0] "{box}: Nora heeft om {time} {n} bericht gesorteerd"
+msgstr[1] "{box}: Nora heeft om {time} {n} berichten gesorteerd"
+
+msgid "Nora files {box}"
+msgstr "Nora sorteert {box}"
+
+msgid "next run at {time}"
+msgstr "volgende run om {time}"
+
+msgid "Sort {box} with Nora"
+msgstr "{box} sorteren met Nora"

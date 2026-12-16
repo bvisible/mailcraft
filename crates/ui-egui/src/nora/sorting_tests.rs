@@ -320,6 +320,30 @@ fn the_flow_reads_what_nora_read_offers_the_servers_ways_and_a_plan_by_activity_
     assert!(flow.error.as_deref().is_some_and(|e| e.contains("too long")), "{:?}", flow.error);
 }
 
+// //// Neoffice — nothing said Nora was filing (neoffice-maintenance#4120).
+#[test]
+fn the_status_bar_says_what_nora_does_with_the_mail() {
+    use super::super::sorting_view::status_said;
+    let (mut app, calls) = with_state(true, "validated", true);
+    assert_eq!(status_said(&app).unwrap().1, format!("Nora files {BOX} · next run at 16:00"));
+    let today = app.session.today();
+    let mut said = state(true, "validated", true);
+    said["last_run"] = json!({
+        "run": "R1", "kind": "reading", "status": "completed", "filed": 1, "seconds": 0.4,
+        "started_at": format!("{:04}-{:02}-{:02} 08:35:00", today.year, today.month, today.day),
+    });
+    app.nora.sorting.boxes.get_mut(BOX).unwrap().asked_at = 0.0;
+    take(&mut app);
+    app.session.driver.round.last_auto = 1.0;
+    reply(&calls, STATE, 200, ok(said));
+    take(&mut app);
+    take(&mut app);
+    assert_eq!(status_said(&app), Some((BOX.to_string(), format!("{BOX}: Nora filed 1 message at 08:35 · next run at 16:00"))));
+    assert_eq!(app.session.driver.round.last_auto, 0.0, "she filed: the mail is read now, not at the next interval");
+    let (app, _calls) = with_state(false, "validated", true);
+    assert_eq!(status_said(&app), None, "a box she doesn't file says nothing");
+}
+
 #[test]
 fn file_now_validates_and_follows_the_tidying_until_it_is_done_then_reads_the_journal() {
     let (mut app, calls) = with_state(false, "proposed", true);

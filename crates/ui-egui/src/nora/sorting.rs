@@ -801,6 +801,9 @@ pub(crate) struct Known {
     state_down_since: Option<f64>,
     /// The run the banner's summary was read for.
     latest_of: String,
+    /// //// Neoffice — what she had filed at the last look (her last run, its count, the tidying's): when it grows the mail is
+    /// //// Neoffice — read at once instead of at the next interval, so the list follows her (neoffice-maintenance#4120).
+    filed_seen: Option<(String, u64, u64)>,
     /// What she read of it, for the proposal over the list (`super::ask_bar`), and when it was asked (milliseconds).
     pub(crate) survey: Option<Survey>,
     survey_at: f64,
@@ -1322,6 +1325,15 @@ fn look_at(app: &mut MailApp, account: &str, now: f64) -> Option<f64> {
         known.asked_at = now;
         call(app, STATE, json!({"account": account}), Asking::State(account.to_string()));
         return Some(now + every);
+    }
+    // //// Neoffice — (see `filed_seen`, #4120)
+    if let Some(state) = known.state.as_ref() {
+        let (run, filed) = state.last_run.as_ref().map(|r| (r.run.clone(), r.filed)).unwrap_or_default();
+        let now_filed = (run, filed, state.tidy.as_ref().map_or(0, |t| t.filed));
+        if known.filed_seen.as_ref().is_some_and(|seen| *seen != now_filed) && (now_filed.1 > 0 || now_filed.2 > 0) {
+            app.session.driver.round.last_auto = 0.0;
+        }
+        known.filed_seen = Some(now_filed);
     }
     let latest =
         known.state.as_ref().filter(|s| s.available && s.on).and_then(|s| s.last_run.as_ref()).filter(|r| r.filed > 0).map(|r| r.run.clone());

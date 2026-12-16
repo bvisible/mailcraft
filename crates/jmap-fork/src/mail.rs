@@ -351,6 +351,8 @@ struct Newest {
     total: Option<u32>,
     /// The window holds every email the mailbox has, as far as the first request can show.
     complete: bool,
+    /// //// Neoffice — the ids the engine has of this mailbox that a window read in part did not list (#4120).
+    unlisted: Vec<String>,
 }
 
 /// The emails a request for them brought.
@@ -806,6 +808,9 @@ impl<'a, H: Http> Run<'a, H> {
                 Err(stop) => return Err(stop),
             }
         }
+        // //// Neoffice — only an id the server no longer has is said destroyed (#4120): another program moved or deleted
+        // //// Neoffice — the message, and no window of a mailbox this large ever says so.
+        let destroyed = if reached { self.gone_of(&top.unlisted, &mut reached).await? } else { Vec::new() };
         let messages: Vec<GraphMessage> = top
             .slots
             .into_iter()
@@ -817,8 +822,40 @@ impl<'a, H: Http> Run<'a, H> {
         let read = u32::try_from(messages.len()).unwrap_or(u32::MAX);
         let progress = GraphProgress { folder: mailbox.to_string(), read, total: top.total.unwrap_or(read).max(read), number, folders: of };
         let page = MessagePage { folder: mailbox.to_string(), messages, afresh: top.complete && short == 0, ..Default::default() };
-        emit(self.piece(JmapMailResult { pages: vec![page], partial: true, progress: Some(progress), ..Default::default() }));
+        emit(self.piece(JmapMailResult { pages: vec![page], destroyed, partial: true, progress: Some(progress), ..Default::default() }));
         Ok(reached)
+    }
+
+    // //// Neoffice — (see `read`, #4120)
+    /// Which of `ids` the server says it no longer has. A server that answers with an error leaves them for the next
+    /// run; one that can not be had is told through `reached`.
+    async fn gone_of(&self, ids: &[String], reached: &mut bool) -> Result<Vec<String>, Stop> {
+        let mut destroyed = Vec::new();
+        for some in ids.chunks(self.chunk.max(1)) {
+            self.check()?;
+            let args = json!({"accountId": self.client.account_id(), "ids": some, "properties": ["id"]});
+            let got = match self.client.mail_within(vec![("Email/get", args)], WINDOW_BYTES).await {
+                Ok(mut answers) => answers.take(0).map_err(Self::method_stop),
+                Err(error) => Err(self.call_stop(error)),
+            };
+            match got {
+                Ok(got) => {
+                    let asked: HashSet<&str> = some.iter().map(String::as_str).collect();
+                    let gone = got.get("notFound").and_then(Value::as_array).into_iter().flatten().take(some.len());
+                    destroyed.extend(gone.filter_map(Value::as_str).filter(|id| asked.contains(id)).map(str::to_string));
+                }
+                Err(Stop::Failed(_)) => {
+                    log::info!("jmap mail: the emails that left a window could not be asked about; a later run goes on");
+                    break;
+                }
+                Err(Stop::Down(_)) => {
+                    *reached = false;
+                    break;
+                }
+                Err(stop) => return Err(stop),
+            }
+        }
+        Ok(destroyed)
     }
 
     /// Give up on `ids` and the `rest` of the calls for emails of a mailbox: how many emails that is.
@@ -934,7 +971,15 @@ impl<'a, H: Http> Run<'a, H> {
         };
         let all_named = total.is_some_and(|total| usize::try_from(total).is_ok_and(|total| total == named.len()));
         let complete = accounted && from_the_start && listed.len() <= self.window && all_named;
-        Ok(Newest { slots, total: total.map(|total| u32::try_from(total).unwrap_or(u32::MAX)), complete })
+        // //// Neoffice — what the engine has here and a window read in part did not list: gone elsewhere, or merely
+        // //// Neoffice — older. (A list that named nothing, or did not begin at the newest, says nothing of either.)
+        let mut unlisted: Vec<String> = match have.filter(|_| !complete && from_the_start && !named.is_empty()) {
+            Some(have) => have.iter().filter(|id| !named.contains(*id) && valid_id(id)).map(|id| id.to_string()).collect(),
+            None => Vec::new(),
+        };
+        unlisted.sort_unstable();
+        unlisted.truncate(self.window);
+        Ok(Newest { slots, total: total.map(|total| u32::try_from(total).unwrap_or(u32::MAX)), complete, unlisted })
     }
 
     // //// Neoffice — upstream's #795 (`crates/jmap/src/mail.rs` there), over this client's calls.

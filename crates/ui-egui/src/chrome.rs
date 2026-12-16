@@ -604,6 +604,20 @@ pub fn status_bar(app: &mut MailApp, ui: &mut Ui) {
                             st(ui, &tln!(app.session.mailbox.notes.items.len(), "{n} note", "{n} notes"), t.text_dim);
                         }
                     }
+                    // //// Neoffice — what Nora does with the mail (neoffice-maintenance#4120); a click opens her journal.
+                    if hosted.is_none()
+                        && let Some((account, said)) = crate::nora::sorting_view::status_said(app)
+                    {
+                        ui.spacing_mut().item_spacing.x = 5.0;
+                        let (mark, _) = ui.allocate_exact_size(vec2(12.0, 12.0), Sense::hover());
+                        crate::nora::look::orb(ui.painter(), mark, crate::nora::look::tone(&t).orb);
+                        ui.spacing_mut().item_spacing.x = 14.0;
+                        let shown = st_most(ui, &said, t.text_dim, full_w * STATUS_MSG_SHARE);
+                        app.hit.add("noraStatus", 0, shown.rect);
+                        if shown.interact(Sense::click()).on_hover_cursor(egui::CursorIcon::PointingHand).clicked() {
+                            crate::nora::sorting::act(app, crate::nora::sorting::Intent::Open { account, journal: true });
+                        }
+                    }
                     if let Some((msg, at)) = &app.status_msg
                         && crate::now_ms() - at < 6000.0
                     {

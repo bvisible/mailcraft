@@ -5029,10 +5029,10 @@ msgstr[0] "{n} autre message"
 msgstr[1] "{n} autres messages"
 
 msgid "{what} filed."
-msgstr "Rangés : {what}."
+msgstr "Nora a rangé {what}."
 
 msgid "{when}: {what} filed."
-msgstr "{when} : {what} rangés."
+msgstr "{when} : Nora a rangé {what}."
 
 msgid "‹ Back to the conversation"
 msgstr "‹ Retour à la conversation"
@@ -6305,3 +6305,28 @@ msgid "{n} message marked as done"
 msgid_plural "{n} messages marked as done"
 msgstr[0] "{n} message marqué comme traité"
 msgstr[1] "{n} messages marqués comme traités"
+
+msgid "Nora is reading {box}: {read} of {total} messages"
+msgstr "Nora lit {box} : {read} messages sur {total}"
+
+msgid "Nora is filing {box}: {n} message so far"
+msgid_plural "Nora is filing {box}: {n} messages so far"
+msgstr[0] "Nora range {box} : {n} message jusqu'ici"
+msgstr[1] "Nora range {box} : {n} messages jusqu'ici"
+
+msgid "Nora is filing {box}…"
+msgstr "Nora range {box}…"
+
+msgid "{box}: Nora filed {n} message at {time}"
+msgid_plural "{box}: Nora filed {n} messages at {time}"
+msgstr[0] "{box} : Nora a rangé {n} message à {time}"
+msgstr[1] "{box} : Nora a rangé {n} messages à {time}"
+
+msgid "Nora files {box}"
+msgstr "Nora range {box}"
+
+msgid "next run at {time}"
+msgstr "prochain passage à {time}"
+
+msgid "Sort {box} with Nora"
+msgstr "Trier {box} avec Nora"

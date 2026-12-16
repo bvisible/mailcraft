@@ -426,7 +426,7 @@ pub(crate) fn kinds_said(kinds: &BTreeMap<String, u64>) -> String {
     }
 }
 
-/// The banner's words for the last run: « Aujourd'hui à 10:30 : 18 notifications, 6 newsletters et 5 messages de clients rangés. »
+/// The banner's words for the last run: « Aujourd'hui à 10:30 : Nora a rangé 18 notifications, 6 newsletters et 5 messages de clients. »
 pub(crate) fn run_summary(run: &Run, today: Date) -> String {
     let what = kinds_said(&run.kinds);
     let what = if what.is_empty() { tln!(run.filed, "{n} message", "{n} messages") } else { what };
@@ -467,6 +467,48 @@ pub(crate) fn home_of(app: &MailApp) -> Option<Home> {
     let account = sorting::box_in_view(app, false)?;
     let state = app.nora.sorting.available(&account)?;
     Some(Home { account: account.clone(), on: state.on, may_set: state.may_set, rhythm: rhythm(state) })
+}
+
+// ---- the window's status bar ----
+
+// //// Neoffice — nothing on screen said Nora was filing, so a box she filed looked broken (neoffice-maintenance#4120).
+/// What the status bar says of Nora's filing, and the mailbox it speaks of: the box in view where she files it, else one
+/// she is known to file (« Toutes les boîtes », another box). `None` where she files none.
+pub(crate) fn status_said(app: &MailApp) -> Option<(String, String)> {
+    if app.session.view.module != mailcraft_engine::Module::Mail || !sorting::offered(app) {
+        return None;
+    }
+    let filing = |account: &str| app.nora.sorting.available(account).filter(|s| s.on || s.tidying());
+    let account = sorting::box_in_view(app, false)
+        .filter(|a| filing(a).is_some())
+        .or_else(|| app.nora.sorting.boxes.keys().find(|a| filing(a).is_some()).cloned())?;
+    let state = filing(&account)?;
+    let address = if state.address.is_empty() { account.as_str() } else { state.address.as_str() };
+    let named = |words: &str| fmt(words, &[("box", address)]);
+    let mut said = if let Some(tidy) = state.tidy.as_ref().filter(|t| t.running()) {
+        match tidy.reading.as_ref().filter(|_| tidy.as_she_reads()).and_then(|r| r.progress()) {
+            Some((read, total)) => fmt(
+                tl!("Nora is reading {box}: {read} of {total} messages"),
+                &[("box", address), ("read", &read.to_string()), ("total", &total.to_string())],
+            ),
+            None => named(&tln!(tidy.filed, "Nora is filing {box}: {n} message so far", "Nora is filing {box}: {n} messages so far")),
+        }
+    } else if state.last_run.as_ref().is_some_and(|r| r.status == "running") {
+        named(tl!("Nora is filing {box}…"))
+    } else {
+        let today = app.session.today();
+        match state.last_run.as_ref().map(|r| (when_short(&r.started_at, today), r.filed)).filter(|(time, filed)| !time.is_empty() && *filed > 0) {
+            Some((time, filed)) => fmt(
+                &tln!(filed, "{box}: Nora filed {n} message at {time}", "{box}: Nora filed {n} messages at {time}"),
+                &[("box", address), ("time", &time)],
+            ),
+            None => named(tl!("Nora files {box}")),
+        }
+    };
+    if state.on && !state.next_said.is_empty() {
+        said = format!("{said} · {}", fmt(tl!("next run at {time}"), &[("time", &state.next_said)]));
+    }
+    Some((account, said))
 }
 
 /// « Trier ma boîte », first of what her pane offers, above the recipes.

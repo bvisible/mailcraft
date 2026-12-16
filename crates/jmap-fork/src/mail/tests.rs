@@ -347,6 +347,40 @@ fn a_bigger_mailbox_than_the_window_is_read_in_part_the_biggest_window_at_500() 
     assert_eq!(gets, [Some(500), Some(200), Some(200), Some(100)]);
 }
 
+// //// Neoffice — a window read in part removes nothing, so a message another program had moved (a filing, a phone) stayed
+// //// Neoffice — listed for good in an Inbox holding more than the window (neoffice-maintenance#4120): the ids the engine has
+// //// Neoffice — and the window did not list are asked about, and the ones the server no longer has are said destroyed.
+#[test]
+fn an_email_moved_elsewhere_out_of_a_mailbox_bigger_than_the_window_is_said_gone() {
+    let (stand_in, ids) = world();
+    stand_in.with(|d| d.profile = Profile::by_place());
+    let sent: Vec<String> = (0..6).map(|n| deliver(&stand_in, &ids.inbox, &format!("m{n}"), &[], n)).collect();
+    // The engine has the three newest and an old one; the window holds three.
+    let had = [sent[5].as_str(), sent[4].as_str(), sent[3].as_str(), sent[0].as_str()];
+    stand_in.with(|d| d.move_to(&sent[4], &ids.projects));
+    stand_in.with(|d| d.seen.clear());
+    let mut request = light(3, &[]);
+    has(&mut request, &ids.inbox, &had);
+    let pieces = run(&stand_in, &request);
+    assert!(!page_of(&pieces, &ids.inbox).afresh, "five are more than the window");
+    let destroyed: Vec<&str> = pieces.iter().flat_map(|p| p.destroyed.iter().map(String::as_str)).collect();
+    assert_eq!(destroyed, [sent[4].as_str()], "the old one is still there: older than the window is not gone");
+    assert!(last(&pieces).whole);
+}
+
+#[test]
+fn an_inbox_where_nothing_left_is_not_asked_a_second_time() {
+    let (stand_in, ids) = world();
+    stand_in.with(|d| d.profile = Profile::by_place());
+    let sent: Vec<String> = (0..6).map(|n| deliver(&stand_in, &ids.inbox, &format!("m{n}"), &[], n)).collect();
+    stand_in.with(|d| d.seen.clear());
+    let mut request = light(3, &[]);
+    has(&mut request, &ids.inbox, &[sent[5].as_str(), sent[4].as_str(), sent[3].as_str()]);
+    let pieces = run(&stand_in, &request);
+    assert!(pieces.iter().all(|p| p.destroyed.is_empty()));
+    assert_eq!(stand_in.asked().iter().filter(|a| a.method == "Email/get").count(), 1, "the window's own call, no other");
+}
+
 #[test]
 fn what_the_server_takes_in_a_get_holds_the_window_and_the_chunks() {
     let (stand_in, ids) = world();

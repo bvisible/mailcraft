@@ -5338,3 +5338,28 @@ msgid "{n} message marked as done"
 msgid_plural "{n} messages marked as done"
 msgstr[0] "{n} mensaje marcado como tratado"
 msgstr[1] "{n} mensajes marcados como tratados"
+
+msgid "Nora is reading {box}: {read} of {total} messages"
+msgstr "Nora está leyendo {box}: {read} de {total} mensajes"
+
+msgid "Nora is filing {box}: {n} message so far"
+msgid_plural "Nora is filing {box}: {n} messages so far"
+msgstr[0] "Nora está archivando {box}: {n} mensaje hasta ahora"
+msgstr[1] "Nora está archivando {box}: {n} mensajes hasta ahora"
+
+msgid "Nora is filing {box}…"
+msgstr "Nora está archivando {box}…"
+
+msgid "{box}: Nora filed {n} message at {time}"
+msgid_plural "{box}: Nora filed {n} messages at {time}"
+msgstr[0] "{box}: Nora archivó {n} mensaje a las {time}"
+msgstr[1] "{box}: Nora archivó {n} mensajes a las {time}"
+
+msgid "Nora files {box}"
+msgstr "Nora archiva {box}"
+
+msgid "next run at {time}"
+msgstr "próxima ejecución a las {time}"
+
+msgid "Sort {box} with Nora"
+msgstr "Ordenar {box} con Nora"
