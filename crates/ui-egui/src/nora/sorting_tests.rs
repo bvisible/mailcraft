@@ -444,6 +444,33 @@ fn file_now_validates_and_follows_the_tidying_until_it_is_done_then_reads_the_jo
     assert_eq!(flow.journal.as_ref().unwrap().runs[0].run, "NFR-7");
 }
 
+// //// Neoffice (maintenance#4120): the delay and the invoices are asked before filing, and a sender's folder keeps its
+// senders.
+#[test]
+fn the_delay_and_the_invoices_are_asked_then_filed_with_the_senders() {
+    let (mut app, calls) = with_state(false, "proposed", true);
+    act(&mut app, Intent::Open { account: BOX.into(), journal: false });
+    reply(&calls, STATE, 200, ok(state(false, "proposed", true)));
+    take(&mut app);
+    let mut by_sender = plan("Proposed");
+    by_sender["keep_days"] = json!(7);
+    by_sender["folders"] = json!([
+        {"folder": "Hebergeur", "holds": "What Hebergeur writes.", "count": 62, "takes": "", "senders": ["@hebergeur.example"]},
+        {"folder": "Factures reçues", "holds": "Invoices", "count": 18, "takes": "supplier_invoices", "senders": []}
+    ]);
+    reply(&calls, PLAN, 200, ok(by_sender));
+    reply(&calls, SURVEY, 200, ok(survey()));
+    take(&mut app);
+    act(&mut app, Intent::KeepDays(30));
+    act(&mut app, Intent::PerSupplier(false));
+    act(&mut app, Intent::FileNow);
+    let folders = json!([
+        {"folder": "Hebergeur", "holds": "What Hebergeur writes.", "takes": "", "senders": ["@hebergeur.example"]},
+        {"folder": "Factures reçues", "holds": "Invoices", "takes": "invoices"}
+    ]);
+    assert_eq!(made(&calls, VALIDATE), vec![json!({"account": BOX, "folders": folders, "file_mails": 0, "tidy_days": 0, "keep_days": 30})]);
+}
+
 /// A flow that follows the tidying of the inbox, its state read every two seconds, at the moment it is running.
 fn tidying_flow() -> (MailApp, Calls) {
     let (mut app, calls) = with_state(false, "validated", true);

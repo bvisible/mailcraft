@@ -958,7 +958,40 @@ fn plan_bubble(ui: &mut Ui, ds: &Ds, flow: &mut Flow, plan: &Plan, act: bool) ->
         if plan.counting || flow.reading(crate::now_ms()) {
             note(ui, ds, tl!("Provisional counts: I'm still reading your mailbox."));
         }
-        let kept = if plan.keep_unread_hours > 0 {
+        // The invoices: one folder for all, or one per supplier; the delay: what stays in the inbox. Asked here, then filed.
+        let invoices = plan.folders.iter().find(|f| [sorting::INVOICES, sorting::INVOICES_BY_SUPPLIER].contains(&f.takes.as_str()));
+        if let Some(folder) = invoices.filter(|_| act && plan.keep_days.is_some()) {
+            let per_supplier = flow.per_supplier.unwrap_or(folder.takes == sorting::INVOICES_BY_SUPPLIER);
+            note(ui, ds, tl!("Invoices:"));
+            ui.horizontal_wrapped(|ui| {
+                ui.spacing_mut().item_spacing = vec2(6.0, 6.0);
+                if chip(ui, ds, tl!("One folder"), !per_supplier, true).clicked() {
+                    intent = Some(Intent::PerSupplier(false));
+                }
+                if chip(ui, ds, tl!("A folder per supplier"), per_supplier, true).clicked() {
+                    intent = Some(Intent::PerSupplier(true));
+                }
+            });
+        }
+        let days = plan.keep_days.map(|d| flow.keep_days.unwrap_or(d));
+        if let Some(days) = days.filter(|_| act) {
+            note(ui, ds, tl!("Keep in the inbox the mail of the last:"));
+            ui.horizontal_wrapped(|ui| {
+                ui.spacing_mut().item_spacing = vec2(6.0, 6.0);
+                for (value, label) in [(1, tl!("1 day")), (7, tl!("1 week")), (30, tl!("1 month")), (0, tl!("File all at once"))] {
+                    if chip(ui, ds, label, days == value, true).clicked() {
+                        intent = Some(Intent::KeepDays(value));
+                    }
+                }
+            });
+        }
+        let kept = if let Some(days) = days.filter(|d| *d > 0) {
+            tln!(
+                days,
+                "I delete nothing. Mail younger than {n} day stays in the inbox and is filed later.",
+                "I delete nothing. Mail younger than {n} days stays in the inbox and is filed later."
+            )
+        } else if plan.keep_unread_hours > 0 && plan.keep_days.is_none() {
             fmt(tl!("I delete nothing. Unread messages younger than {hours} h stay in the inbox."), &[("hours", &plan.keep_unread_hours.to_string())])
         } else {
             tl!("I delete nothing.").to_string()

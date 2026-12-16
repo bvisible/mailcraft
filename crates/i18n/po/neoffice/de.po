@@ -5344,3 +5344,23 @@ msgstr "{box} mit Nora sortieren"
 
 msgid "Put back everything Nora filed in this mailbox?"
 msgstr "Alles, was Nora in diesem Postfach eingeordnet hat, an den ursprünglichen Ort zurücksetzen?"
+
+msgid "A folder per supplier"
+msgstr "Ein Ordner pro Lieferant"
+
+msgid "File all at once"
+msgstr "Alles auf einmal ablegen"
+
+msgid "I delete nothing. Mail younger than {n} day stays in the inbox and is filed later."
+msgid_plural "I delete nothing. Mail younger than {n} days stays in the inbox and is filed later."
+msgstr[0] "Ich lösche nichts. E-Mail, das weniger als {n} Tag alt ist, bleibt im Posteingang und wird später abgelegt."
+msgstr[1] "Ich lösche nichts. E-Mails, die weniger als {n} Tage alt sind, bleiben im Posteingang und werden später abgelegt."
+
+msgid "Invoices:"
+msgstr "Rechnungen:"
+
+msgid "Keep in the inbox the mail of the last:"
+msgstr "Im Posteingang behalten, was jünger ist als:"
+
+msgid "One folder"
+msgstr "Ein Ordner"

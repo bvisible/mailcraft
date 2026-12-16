@@ -6333,3 +6333,23 @@ msgstr "Trier {box} avec Nora"
 
 msgid "Put back everything Nora filed in this mailbox?"
 msgstr "Remettre tout ce que Nora a rangé dans cette boîte ?"
+
+msgid "A folder per supplier"
+msgstr "Un dossier par fournisseur"
+
+msgid "File all at once"
+msgstr "Tout classer d'un coup"
+
+msgid "I delete nothing. Mail younger than {n} day stays in the inbox and is filed later."
+msgid_plural "I delete nothing. Mail younger than {n} days stays in the inbox and is filed later."
+msgstr[0] "Je ne supprime rien. Un courriel reçu depuis moins de {n} jour reste dans la boîte de réception et sera classé plus tard."
+msgstr[1] "Je ne supprime rien. Un courriel reçu depuis moins de {n} jours reste dans la boîte de réception et sera classé plus tard."
+
+msgid "Invoices:"
+msgstr "Factures :"
+
+msgid "Keep in the inbox the mail of the last:"
+msgstr "Laisser dans la boîte de réception ce qui a moins de :"
+
+msgid "One folder"
+msgstr "Un seul dossier"

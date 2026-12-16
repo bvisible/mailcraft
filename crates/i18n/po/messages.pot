@@ -358,7 +358,7 @@ msgid "1 character too many"
 msgstr ""
 
 #. interface
-#: crates/ui-egui/src/reminders.rs
+#: crates/ui-egui/src/nora/sorting_view.rs crates/ui-egui/src/reminders.rs
 msgid "1 day"
 msgstr ""
 
@@ -378,7 +378,7 @@ msgid "1 mailbox was not read: a run reads {max} at most."
 msgstr ""
 
 #. android, interface, name
-#: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/Accounts.kt apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/SettingsModel.kt crates/model/src/offline.rs crates/ui-egui/src/keep_offline.rs
+#: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/Accounts.kt apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/SettingsModel.kt crates/model/src/offline.rs crates/ui-egui/src/keep_offline.rs crates/ui-egui/src/nora/sorting_view.rs
 msgid "1 month"
 msgstr ""
 
@@ -393,7 +393,7 @@ msgid "1 note couldn't be read: {why}"
 msgstr ""
 
 #. android, interface, name
-#: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/Accounts.kt apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/SettingsModel.kt crates/model/src/offline.rs crates/ui-egui/src/keep_offline.rs
+#: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/Accounts.kt apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/SettingsModel.kt crates/model/src/offline.rs crates/ui-egui/src/keep_offline.rs crates/ui-egui/src/nora/sorting_view.rs
 msgid "1 week"
 msgstr ""
 
@@ -700,6 +700,11 @@ msgstr ""
 #. interface
 #: crates/ui-egui/src/files.rs
 msgid "A file dialog is already open."
+msgstr ""
+
+#. interface
+#: crates/ui-egui/src/nora/sorting_view.rs
+msgid "A folder per supplier"
 msgstr ""
 
 #. interface
@@ -6451,6 +6456,11 @@ msgid "File"
 msgstr ""
 
 #. interface
+#: crates/ui-egui/src/nora/sorting_view.rs
+msgid "File all at once"
+msgstr ""
+
+#. interface
 #: crates/ui-egui/src/files.rs crates/ui-egui/src/report_problem.rs
 msgid "File dialogs aren't available here"
 msgstr ""
@@ -7807,6 +7817,13 @@ msgstr ""
 
 #. interface
 #: crates/ui-egui/src/nora/sorting_view.rs
+msgid "I delete nothing. Mail younger than {n} day stays in the inbox and is filed later."
+msgid_plural "I delete nothing. Mail younger than {n} days stays in the inbox and is filed later."
+msgstr[0] ""
+msgstr[1] ""
+
+#. interface
+#: crates/ui-egui/src/nora/sorting_view.rs
 msgid "I delete nothing. Unread messages younger than {hours} h stay in the inbox."
 msgstr ""
 
@@ -8457,6 +8474,11 @@ msgstr ""
 msgid "Invite attendees"
 msgstr ""
 
+#. interface
+#: crates/ui-egui/src/nora/sorting_view.rs
+msgid "Invoices:"
+msgstr ""
+
 #. name
 #: crates/ui-egui/src/forms.rs
 msgid "Is a meeting invitation or update"
@@ -8922,6 +8944,11 @@ msgstr ""
 #. command label, interface
 #: crates/ui-egui/src/lib.rs crates/ui-egui/src/server_sync.rs
 msgid "Keep in Step with Outlook"
+msgstr ""
+
+#. interface
+#: crates/ui-egui/src/nora/sorting_view.rs
+msgid "Keep in the inbox the mail of the last:"
 msgstr ""
 
 #. android
@@ -13173,6 +13200,11 @@ msgstr ""
 #. interface
 #: crates/ui-egui/src/i18n/run_words/rows.rs
 msgid "One day of {name} was deleted here and {why}, but it still has it. That day is back in the calendar."
+msgstr ""
+
+#. interface
+#: crates/ui-egui/src/nora/sorting_view.rs
+msgid "One folder"
 msgstr ""
 
 #. what a command says

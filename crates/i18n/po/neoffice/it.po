@@ -5364,3 +5364,23 @@ msgstr "Ordina {box} con Nora"
 
 msgid "Put back everything Nora filed in this mailbox?"
 msgstr "Rimettere al loro posto tutte le email smistate da Nora in questa casella?"
+
+msgid "A folder per supplier"
+msgstr "Una cartella per fornitore"
+
+msgid "File all at once"
+msgstr "Archivia tutto in una volta"
+
+msgid "I delete nothing. Mail younger than {n} day stays in the inbox and is filed later."
+msgid_plural "I delete nothing. Mail younger than {n} days stays in the inbox and is filed later."
+msgstr[0] "Non elimino nulla. La posta di meno di {n} giorno resta nella posta in arrivo e viene archiviata più tardi."
+msgstr[1] "Non elimino nulla. La posta di meno di {n} giorni resta nella posta in arrivo e viene archiviata più tardi."
+
+msgid "Invoices:"
+msgstr "Fatture:"
+
+msgid "Keep in the inbox the mail of the last:"
+msgstr "Nella posta in arrivo restano le email degli ultimi:"
+
+msgid "One folder"
+msgstr "Una sola cartella"

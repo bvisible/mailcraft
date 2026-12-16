@@ -309,6 +309,8 @@ pub(crate) struct PlanFolder {
     pub(crate) takes: String,
     /// A kind of party's folder: how many parties it would receive (« Fournisseurs › 8 entités »).
     pub(crate) entities: u64,
+    /// The addresses and @domains a sender's folder takes; sent back as they are, so a folder renamed keeps them.
+    pub(crate) senders: Vec<String>,
 }
 
 /// The clients whose mail a plan by client would file, each in a folder of its own (`plan.clients`).
@@ -326,6 +328,8 @@ pub(crate) struct Plan {
     pub(crate) status: String,
     pub(crate) mode: String,
     pub(crate) keep_unread_hours: u64,
+    /// Only mail older than this many days is filed (0: at once); none from a server that cannot keep it back.
+    pub(crate) keep_days: Option<u64>,
     pub(crate) may_set: bool,
     /// When it was validated, as the server says it (« 05.11.2026 »).
     pub(crate) since_said: String,
@@ -632,6 +636,7 @@ pub(crate) fn read_plan(m: &Value) -> Plan {
             count: count(f, "count"),
             takes: status(f, "takes"),
             entities: count(f, "entities"),
+            senders: items(f, "senders").filter_map(Value::as_str).map(str::to_string).collect(),
         })
         .filter(|f| !f.folder.is_empty())
         .collect();
@@ -649,6 +654,7 @@ pub(crate) fn read_plan(m: &Value) -> Plan {
         status: status(m, "status"),
         mode: status(m, "mode"),
         keep_unread_hours: count(m, "keep_unread_hours"),
+        keep_days: m.get("keep_days").and_then(Value::as_u64),
         may_set: flag(m, "may_set"),
         since_said: text(m, "since_said"),
         folders,
@@ -930,7 +936,18 @@ pub(crate) struct EditRow {
     pub(crate) takes: String,
     pub(crate) count: u64,
     pub(crate) kept: bool,
+    pub(crate) senders: Vec<String>,
 }
+
+impl From<&PlanFolder> for EditRow {
+    fn from(f: &PlanFolder) -> Self {
+        EditRow { folder: f.folder.clone(), holds: f.holds.clone(), takes: f.takes.clone(), count: f.count, kept: true, senders: f.senders.clone() }
+    }
+}
+
+/// The codes of an invoices folder: one for all, or a folder per supplier in it.
+pub(crate) const INVOICES: &str = "invoices";
+pub(crate) const INVOICES_BY_SUPPLIER: &str = "supplier_invoices";
 
 /// The flow of « Trier avec Nora » in her pane, for one mailbox.
 pub(crate) struct Flow {
@@ -952,6 +969,10 @@ pub(crate) struct Flow {
     pub(crate) wishes: String,
     /// The plan as they are changing it.
     pub(crate) editing: Option<Vec<EditRow>>,
+    /// How many days they chose to keep mail in the inbox, and whether the invoices get a folder per supplier; none: as
+    /// the plan says.
+    pub(crate) keep_days: Option<u64>,
+    pub(crate) per_supplier: Option<bool>,
     /// Why the last thing asked failed, in the server's words.
     pub(crate) error: Option<String>,
     /// What Nora says of what was just done.
@@ -999,6 +1020,8 @@ impl Flow {
             editing: None,
             error: None,
             said: None,
+            keep_days: None,
+            per_supplier: None,
             on_intent: false,
             journal_first,
             tidy_run: String::new(),
@@ -1185,6 +1208,10 @@ pub(crate) enum Intent {
     NewPlan,
     /// « Ranger maintenant ».
     FileNow,
+    /// Keep the mail of the last *n* days in the inbox (0: file at once).
+    KeepDays(u64),
+    /// One folder for the invoices, or one per supplier.
+    PerSupplier(bool),
     StopTidy,
     Undo(String),
     // //// Neoffice — « Undo all »: asked, then (`sure`) done; and the question put aside (#4120).
@@ -2265,6 +2292,16 @@ pub(crate) fn act(app: &mut MailApp, intent: Intent) {
             }
             propose(app, &account, json!({"account": account, "mode": mode.code, "keep_unread": 1}), now);
         }
+        Intent::KeepDays(days) => {
+            if let Some(flow) = app.nora.sorting.flow.as_mut() {
+                flow.keep_days = Some(days);
+            }
+        }
+        Intent::PerSupplier(per_supplier) => {
+            if let Some(flow) = app.nora.sorting.flow.as_mut() {
+                flow.per_supplier = Some(per_supplier);
+            }
+        }
         Intent::PartyType(code) => {
             if let Some(flow) = app.nora.sorting.flow.as_mut().filter(|f| f.stage == Stage::Parties) {
                 if let Some(at) = flow.party_types.iter().position(|c| *c == code) {
@@ -2308,12 +2345,7 @@ pub(crate) fn act(app: &mut MailApp, intent: Intent) {
             if let Some(flow) = app.nora.sorting.flow.as_mut()
                 && let Some(plan) = &flow.plan
             {
-                flow.editing = Some(
-                    plan.folders
-                        .iter()
-                        .map(|f| EditRow { folder: f.folder.clone(), holds: f.holds.clone(), takes: f.takes.clone(), count: f.count, kept: true })
-                        .collect(),
-                );
+                flow.editing = Some(plan.folders.iter().map(EditRow::from).collect());
             }
         }
         Intent::KeepPlan => {
@@ -2462,24 +2494,45 @@ fn file_now(app: &mut MailApp) {
     flow.said = None;
     flow.filing = true;
     let validated = flow.plan.as_ref().is_some_and(|p| p.status == "validated");
-    let edited = flow.editing.as_ref().map(|rows| {
+    // The delay as they chose it, sent only to a server that keeps mail back; the invoices as they chose them.
+    let kept = flow.plan.as_ref().and_then(|p| p.keep_days);
+    let keep_days = kept.and(flow.keep_days).filter(|days| Some(*days) != kept);
+    let takes = flow.per_supplier.map(|yes| if yes { INVOICES_BY_SUPPLIER } else { INVOICES });
+    let mut rows = flow.editing.clone();
+    if let (Some(takes), Some(plan)) = (takes, flow.plan.as_ref())
+        && (rows.is_some() || plan.folders.iter().any(|f| [INVOICES, INVOICES_BY_SUPPLIER].contains(&f.takes.as_str()) && f.takes != takes))
+    {
+        let mut all = rows.unwrap_or_else(|| plan.folders.iter().map(EditRow::from).collect());
+        for row in all.iter_mut().filter(|r| [INVOICES, INVOICES_BY_SUPPLIER].contains(&r.takes.as_str())) {
+            row.takes = takes.to_string();
+        }
+        rows = Some(all);
+    }
+    let edited = rows.map(|rows| {
         rows.iter()
             .filter(|r| r.kept && !r.folder.trim().is_empty())
-            .map(|r| json!({"folder": r.folder.trim(), "holds": r.holds, "takes": r.takes}))
+            .map(|r| {
+                let mut row = json!({"folder": r.folder.trim(), "holds": r.holds, "takes": r.takes});
+                if !r.senders.is_empty()
+                    && let Some(map) = row.as_object_mut()
+                {
+                    map.insert("senders".into(), r.senders.clone().into());
+                }
+                row
+            })
             .collect::<Vec<_>>()
     });
-    if validated && edited.is_none() {
+    if validated && edited.is_none() && keep_days.is_none() {
         call(app, TIDY, json!({"account": account, "days": FILE_DAYS}), Asking::Tidy(account.clone()));
         return;
     }
     let file_mails = u8::from(flow.on_intent);
     let folders = edited.map_or(Value::Null, Value::Array);
-    call(
-        app,
-        VALIDATE,
-        json!({"account": account, "folders": folders, "file_mails": file_mails, "tidy_days": FILE_DAYS}),
-        Asking::Validate(account.clone(), true),
-    );
+    let mut args = json!({"account": account, "folders": folders, "file_mails": file_mails, "tidy_days": FILE_DAYS});
+    if let (Some(days), Some(map)) = (kept.map(|plan| flow.keep_days.unwrap_or(plan)), args.as_object_mut()) {
+        map.insert("keep_days".into(), days.into());
+    }
+    call(app, VALIDATE, args, Asking::Validate(account.clone(), true));
 }
 
 /// The person closed her pane: the flow goes with it.

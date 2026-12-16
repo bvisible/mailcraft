@@ -993,3 +993,23 @@ msgstr "{box} sorteren met Nora"
 
 msgid "Put back everything Nora filed in this mailbox?"
 msgstr "Alles terugzetten wat Nora in deze postbus heeft geordend?"
+
+msgid "A folder per supplier"
+msgstr "Een map per leverancier"
+
+msgid "File all at once"
+msgstr "Alles in één keer archiveren"
+
+msgid "I delete nothing. Mail younger than {n} day stays in the inbox and is filed later."
+msgid_plural "I delete nothing. Mail younger than {n} days stays in the inbox and is filed later."
+msgstr[0] "Ik verwijder niets. E-mail die jonger is dan {n} dag blijft in de inbox en wordt later gearchiveerd."
+msgstr[1] "Ik verwijder niets. E-mails die jonger zijn dan {n} dagen blijven in de inbox en worden later gearchiveerd."
+
+msgid "Invoices:"
+msgstr "Facturen:"
+
+msgid "Keep in the inbox the mail of the last:"
+msgstr "In de inbox bewaren: de e-mails van de laatste:"
+
+msgid "One folder"
+msgstr "Eén map"
