@@ -1349,7 +1349,7 @@ fn journal(ui: &mut Ui, ds: &Ds, flow: &Flow, cx: &FlowCx, enabled: bool) -> Opt
             // //// Neoffice — all the runs the server sends, not eight: this is where what she did is looked for (#4120).
             let runs: Vec<&Run> = journal.runs.iter().filter(|r| r.filed > 0 || r.status == "running").collect();
             // //// Neoffice — and all of it put back at once, after a yes.
-            if enabled && journal.runs.iter().any(|r| r.can_undo) {
+            if enabled && journal.undo_all {
                 if flow.confirm_undo_all {
                     ui.add_space(6.0);
                     let words = tl!("Put back everything Nora filed in this mailbox?");

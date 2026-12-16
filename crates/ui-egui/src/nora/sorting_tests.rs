@@ -369,6 +369,13 @@ fn the_journal_in_her_pane_takes_the_run_she_made_since() {
     assert_eq!(whole(&calls), 2, "she filed since: her journal is read again");
 }
 
+// //// Neoffice — the link is drawn only when the server says it can: an older one has no « undo all » (#4120).
+#[test]
+fn undo_all_is_offered_only_by_a_server_that_says_it_can() {
+    assert!(read_journal(&json!({"runs": [], "may_set": true, "undo_all": true})).undo_all);
+    assert!(!read_journal(&json!({"runs": [], "may_set": true})).undo_all);
+}
+
 // //// Neoffice — « Undo all » puts back everything she filed, whatever the run, after a yes (neoffice-maintenance#4120).
 #[test]
 fn undo_all_is_asked_first_then_goes_on_until_nothing_is_left() {

@@ -403,6 +403,8 @@ pub(crate) struct Journal {
     pub(crate) runs: Vec<Run>,
     pub(crate) learned: Vec<Learned>,
     pub(crate) may_set: bool,
+    /// //// Neoffice — the server can put back everything at once, and something is still filed (#4120).
+    pub(crate) undo_all: bool,
 }
 
 /// One of Nora's questions to the person (`nora.api.asks.mine`).
@@ -684,7 +686,8 @@ pub(crate) fn read_journal(m: &Value) -> Journal {
         .collect();
     let learned =
         items(m, "learned").map(|l| Learned { leaf: text(l, "leaf"), from: text(l, "from") }).filter(|l| !l.leaf.is_empty()).take(10).collect();
-    Journal { runs, learned, may_set: flag(m, "may_set") }
+    // //// Neoffice — `undo_all`: said by a server that has it (#4120).
+    Journal { runs, learned, may_set: flag(m, "may_set"), undo_all: flag(m, "undo_all") }
 }
 
 /// `nora.api.asks.mine` (and the box's own `asks`): the questions, and how many answers Nora keeps.
