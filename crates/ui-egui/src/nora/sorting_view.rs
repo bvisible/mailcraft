@@ -569,6 +569,7 @@ pub(crate) fn home_switch(ui: &mut Ui, home: &Home) -> Option<Intent> {
 pub(crate) fn flow(ui: &mut Ui, flow: &mut Flow, state: Option<&BoxState>, asked: &mut Questions, cx: &FlowCx) -> Option<Intent> {
     let ds = Ds::of(ui.visuals().dark_mode);
     let mut intent = None;
+    let flow_top = ui.cursor().min.y;
     let may_set = state.is_some_and(|s| s.may_set);
     let enabled = may_set && !cx.changing;
     ui.spacing_mut().item_spacing.y = 10.0;
@@ -583,6 +584,11 @@ pub(crate) fn flow(ui: &mut Ui, flow: &mut Flow, state: Option<&BoxState>, asked
         };
         notice(ui, &ds, why, false);
         return intent;
+    }
+    // //// Neoffice — the journal opened from the status bar or « Voir le journal » led nowhere: the plan is one press away
+    // (neoffice-maintenance#4120).
+    if flow.journal_first && state.is_some() && pane_link(ui, &ds, tl!("See the plan"), TextStyle::Button, 13.0).clicked() {
+        intent = Some(Intent::Open { account: flow.account.clone(), journal: false });
     }
     if !flow.journal_first {
         mine(ui, &ds, tl!("Sort my mailbox"));
@@ -743,11 +749,14 @@ pub(crate) fn flow(ui: &mut Ui, flow: &mut Flow, state: Option<&BoxState>, asked
             intent = Some(asked);
         }
     }
-    // //// Neoffice — the pane keeps to its end, so a mailbox with a long journal opened on the journal alone, its plan and its
-    // questions out of sight above: put it on the plan, once, when both are there (neoffice-maintenance#4120).
-    if !flow.plan_shown && !flow.journal_first && matches!(flow.stage, Stage::Plan | Stage::Done) && flow.plan.is_some() && flow.journal.is_some() {
-        flow.plan_shown = true;
-        let top = egui::Rect::from_min_size(pos2(ui.max_rect().left(), plan_top), vec2(1.0, 1.0));
+    // //// Neoffice — the pane keeps to its end, so a mailbox with a long journal opened on the end of it, the plan and its
+    // questions out of sight above: put it once on what it was opened for, the plan (« Trier ma boîte ») or the newest runs of
+    // the journal, when they are there (neoffice-maintenance#4120).
+    let there = flow.journal.is_some() && (flow.journal_first || (matches!(flow.stage, Stage::Plan | Stage::Done) && flow.plan.is_some()));
+    if !flow.placed && there {
+        flow.placed = true;
+        let y = if flow.journal_first { flow_top } else { plan_top };
+        let top = egui::Rect::from_min_size(pos2(ui.max_rect().left(), y), vec2(1.0, 1.0));
         ui.scroll_to_rect_animation(top, Some(Align::TOP), egui::style::ScrollAnimation::none());
     }
     intent

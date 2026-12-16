@@ -249,6 +249,9 @@ msgstr "Sorteren met Nora"
 msgid "Stop filing"
 msgstr "Stop met ordenen"
 
+msgid "See the plan"
+msgstr "Het plan bekijken"
+
 msgid "Tell me how you file your mail: by activity, by kind of document, what goes where."
 msgstr "Vertel mij hoe u uw post ordent: op activiteit, op soort document, wat waar terechtkomt."
 

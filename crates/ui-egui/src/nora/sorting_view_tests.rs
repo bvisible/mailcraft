@@ -136,6 +136,26 @@ fn a_filed_mailbox_opens_on_its_plan_and_not_on_the_end_of_its_journal() {
     assert!(link.min.y > 130.0 && link.max.y < 700.0, "« Make a new plan » is in sight: {link:?}");
 }
 
+// //// Neoffice — the journal alone led nowhere: from the status bar or « Voir le journal » there was no way to the plan
+// (neoffice-maintenance#4120).
+#[test]
+fn the_journal_opens_on_its_newest_runs_and_leads_to_the_plan() {
+    let mut app = in_flow(Stage::Done, true);
+    let mut journal = read_journal(&answers::journal("NFR-3"));
+    let run = journal.runs[0].clone();
+    journal.runs = (0..12).map(|_| run.clone()).collect();
+    let flow = app.nora.sorting.flow.as_mut().unwrap();
+    flow.journal_first = true;
+    flow.journal = Some(journal);
+    let mut h = window(app, (1440.0, 800.0));
+    h.run_steps(12);
+    let link = h.get_by_label("See the plan").rect();
+    assert!(link.min.y > 130.0 && link.max.y < 700.0, "« See the plan » is in sight: {link:?}");
+    h.get_by_label("See the plan").click();
+    h.run_steps(4);
+    assert!(!h.state().nora.sorting.flow.as_ref().unwrap().journal_first);
+}
+
 /// Her pane open on the flow at `stage`, with what the server said.
 fn in_flow(stage: Stage, may_set: bool) -> MailApp {
     let mut app = hosted(answers::state(false, if stage == Stage::Done { "validated" } else { "proposed" }, may_set), false);
