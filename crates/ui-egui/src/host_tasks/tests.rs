@@ -46,6 +46,23 @@ fn only_a_message_of_a_mailbox_the_page_handed_over_is_given() {
 }
 
 #[test]
+fn of_several_messages_none_is_given() {
+    let (mut app, ada, handed) = desk(false);
+    app.execute("folder.select", json!({"kind": "inbox", "account": ada})).unwrap();
+    select(&mut app, "A2");
+    assert!(app.enabled(COMMAND));
+    // The task would name the one the selection ends on, and the person means them all.
+    app.execute("mail.selectAll", json!({})).unwrap();
+    assert_eq!(app.session.sel.messages.len(), 2);
+    assert!(!app.enabled(COMMAND));
+    assert_eq!(app.run(COMMAND, json!({})).unwrap_err(), "Select a message first");
+    assert!(handed.borrow().is_empty(), "nothing went to the page");
+    // One of them again: it is offered again.
+    select(&mut app, "A1");
+    assert!(app.enabled(COMMAND));
+}
+
+#[test]
 fn the_button_is_beside_the_answers_only_where_a_page_takes_tasks() {
     // A page that takes messages to share, and no tasks: Neodesk's window, or a site without them.
     let (app, _, _, _) = page(true);

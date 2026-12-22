@@ -38,9 +38,13 @@ pub fn message(account: &str, email: &str) -> Value {
 }
 
 /// The message in the reading pane as the page is told it, or why it can't be handed to the page, in the interface's
-/// language.
+/// language. One message at a time: of several selected, only the one the selection ends on would become a task, while
+/// the person means them all.
 pub(crate) fn target(app: &MailApp) -> Result<(String, String), String> {
     let tasks = app.services.tasks.as_ref().ok_or_else(|| tl!("Nothing here takes a message as a task.").to_string())?;
+    if app.session.sel.messages.len() != 1 || app.session.reading().is_none() {
+        return Err(tl!("Select a message first").to_string());
+    }
     crate::host_share::named(app, &tasks.mailboxes, tl!("Only a message of a mailbox the page handed over can be given as a task."))
 }
 
