@@ -35,6 +35,7 @@
 //!                                // links there (else, on Neoffice's facade, its Webmail Accounts: hosted.rs)
 //!   chrome: "menu",              // optional: the page draws MailCraft's navigation in its own menu (below)
 //!   share: true,                 // optional: the page takes a message to share in its team chat (below)
+//!   tasks: true,                 // optional: the page takes a message as a task between colleagues (below)
 //!   attachments: ["drive", "scan", "edit"],  // optional: what the page does with an attachment (below)
 //!   modules: [{ id: "synk", title: "Synk", icon: "chatSynk" }] };  // optional: modules the page draws (below)
 //! ```
@@ -58,6 +59,17 @@
 //! ```js
 //! { type: "mailcraft:chat", account: "ada@example.org", email: "<its id on the server>", who: "sender" }  // or "all"
 //! ```
+//!
+//! **A page that takes a message as a task between colleagues** (`tasks: true`, Neoffice's desk, whose tasks open in a
+//! drawer beside the message): Give as a Task, in the Respond group of Mail's Home tab and in a message's context menu,
+//! posts the same way, for the same messages (mailcraft_ui_egui::host_tasks):
+//!
+//! ```js
+//! { type: "mailcraft:task", account: "ada@example.org", email: "<its id on the server>" }
+//! ```
+//!
+//! Only on the person's click, and nothing of the message but its id: the page opens its tasks on it, and its server
+//! reads the message itself. Absent or anything but `true`, nothing is offered.
 //!
 //! **A page that does things with an attachment** (`attachments`, a list among `"drive"`, `"scan"` and `"edit"`;
 //! Neoffice's desk, which lists what the person may do there): an attachment's menu in the reading pane offers, after
@@ -465,6 +477,11 @@ pub fn menu() -> bool {
 /// Whether the page takes a message to share in its team chat (`share: true`): anything else, or nothing, is no.
 pub fn share() -> bool {
     handed().and_then(|host| get(&host, "share")).and_then(|share| share.as_bool()) == Some(true)
+}
+
+/// Whether the page takes a message as a task between colleagues (`tasks: true`): anything else, or nothing, is no.
+pub fn tasks() -> bool {
+    handed().and_then(|host| get(&host, "tasks")).and_then(|tasks| tasks.as_bool()) == Some(true)
 }
 
 // //// Neoffice — a page that does things with an attachment (`attachments`): what it offers, read as the window knows it (host_attachments.rs of the window).

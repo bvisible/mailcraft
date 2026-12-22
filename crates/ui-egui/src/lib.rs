@@ -245,6 +245,8 @@ mod group_heading_tests;
 mod host_said_tests;
 // //// Neoffice — sharing a message in that team chat (see above).
 pub mod host_share;
+// //// Neoffice — a hosting page that takes a message as a task between colleagues (the drawer of the tasks, in Neoffice's desk).
+pub mod host_tasks;
 pub mod i18n;
 pub mod icons;
 mod idle_watch;
@@ -644,6 +646,11 @@ pub struct Services {
     /// over, and how a message is handed to it, by its mailbox and its id on the server alone ([`host_share`]). Absent
     /// everywhere else: nothing is offered.
     pub share: Option<host_share::Share>,
+    // //// Neoffice — a hosting page that takes a message as a task between colleagues: Give as a Task hands it the message's mailbox and server id (host_tasks.rs).
+    /// Web, in a hosting page that takes a message as a task (`tasks: true`): the mailboxes it handed over, and how a
+    /// message is handed to it, by its mailbox and its id on the server alone ([`host_tasks`]). Absent everywhere else:
+    /// nothing is offered.
+    pub tasks: Option<host_tasks::Tasks>,
     // //// Neoffice — a hosting page that files a message's attachment: Save to Drive…, Send to Scanned Documents and Open in its editor name it to the page by its message's mailbox and server id and what identifies the file (host_attachments.rs).
     /// Web, in a hosting page that does things with a message's attachment (`attachments: ["drive", "scan", "edit"]`):
     /// the mailboxes it handed over, what it offers, and how an attachment is named to it, by its message's mailbox and
@@ -1806,6 +1813,13 @@ pub const UI_COMMANDS: &[(&str, &str, &str, &str)] = &[
         "Chat with Everyone in Synk",
         "Home › Respond",
         r#"{} — as ui.chatWithSender, with everyone of the message: its sender and its recipients. Answers {"chat": "all"}"#,
+    ),
+    // //// Neoffice — Give as a Task, where the hosting page takes a message as a task between colleagues (host_tasks.rs): the owner's click only.
+    (
+        "ui.giveTask",
+        "Give as a Task",
+        "Home › Respond",
+        r#"{} — hands the hosting page the message in the reading pane, by its mailbox's address and its id on the server alone, for the page to open its tasks beside it, where the owner gives it to a colleague; as ui.shareMessage for which messages. Answers {"handed": true}"#,
     ),
     // //// Neoffice — an attachment named to the hosting page, for its Drive, its scanned documents or an editor (host_attachments.rs): the owner's click only.
     (
@@ -3258,6 +3272,8 @@ impl MailApp {
             }
             // //// Neoffice — Nora's commands, when a host reaches her and what each needs is there (nora/flow.rs).
             None if id.starts_with("ui.nora") => nora::enabled(self, id),
+            // //// Neoffice — Give as a Task: a page takes messages as tasks between colleagues, and the message in the reading pane is one (host_tasks.rs).
+            None if id == host_tasks::COMMAND => host_tasks::enabled(self),
             // //// Neoffice — Share in Synk: a page takes messages to share, and the message in the reading pane is one (host_share.rs).
             None if id == host_share::COMMAND => host_share::enabled(self),
             // //// Neoffice — Chat in Synk, on the same messages (host_share.rs).
@@ -4178,6 +4194,8 @@ impl MailApp {
                 }
                 None => Err("`value` is a percentage from 80 to 200".into()),
             },
+            // //// Neoffice — Give as a Task: the message in the reading pane handed to the hosting page, which opens its tasks beside it (host_tasks.rs).
+            host_tasks::COMMAND => host_tasks::run(self),
             // //// Neoffice — Share in Synk: the message in the reading pane handed to the hosting page (host_share.rs).
             host_share::COMMAND => host_share::run(self),
             // //// Neoffice — Chat in Synk: the conversation the hosting page opens, with the sender or everyone (host_share.rs).

@@ -636,6 +636,13 @@ fn hosted_app(accounts: &[crate::host::HostAccount], kept: Option<Mailbox>, inbo
             post: Box::new(crate::host_menu::tell),
         });
     }
+    // //// Neoffice — a page that takes a message as a task between colleagues (host.rs `tasks`): Give as a Task hands it the message of one of these mailboxes, by its mailbox and its id on the server (host_tasks.rs of the window).
+    if crate::host::tasks() {
+        services.tasks = Some(mailcraft_ui_egui::host_tasks::Tasks {
+            mailboxes: accounts.iter().map(|a| a.email.clone()).collect(),
+            post: Box::new(crate::host_menu::tell),
+        });
+    }
     // //// Neoffice — a page that does things with an attachment (host.rs `attachments`): Save to Drive…, Send to Scanned Documents and Open in its editor name an attachment of one of these mailboxes to it, by its message's mailbox and server id and what identifies the file (host_attachments.rs of the window).
     let offered = crate::host::attachments();
     if !offered.is_empty() {

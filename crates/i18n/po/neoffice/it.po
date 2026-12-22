@@ -386,8 +386,17 @@ msgstr "Francese"
 msgid "German"
 msgstr "Tedesco"
 
+msgid "Give as a Task"
+msgstr "Assegnare"
+
+msgid "Give as\na Task"
+msgstr "Assegnare"
+
 msgid "Give it a title first"
 msgstr "Dagli prima un titolo"
+
+msgid "Give this message to a colleague as a task"
+msgstr "Assegnare questo messaggio a un collega come attività"
 
 msgid "Gold"
 msgstr "Oro"
@@ -698,6 +707,9 @@ msgstr "Le note non sono conservate qui: il server di questa pagina non ne offre
 msgid "Nothing came back from Microsoft's sign-in page"
 msgstr "Nessuna risposta dalla pagina di accesso di Microsoft"
 
+msgid "Nothing here takes a message as a task."
+msgstr "Nulla qui accetta un messaggio come attività."
+
 msgid "Nothing here takes a message to share."
 msgstr "Nulla qui accetta un messaggio da condividere."
 
@@ -712,6 +724,9 @@ msgstr "Un giorno di {name} è stato eliminato qui e {why}, ma il server ce l'ha
 
 msgid "Online Meeting"
 msgstr "Riunione online"
+
+msgid "Only a message of a mailbox the page handed over can be given as a task."
+msgstr "È possibile assegnare come attività solo un messaggio di una cassetta postale trasmessa dalla pagina."
 
 msgid "Only a message of a mailbox the page handed over can be shared."
 msgstr "È possibile condividere solo un messaggio di una cassetta postale trasmessa dalla pagina."

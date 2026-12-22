@@ -582,6 +582,8 @@ pub(crate) fn describe_tab(app: &MailApp, name: &str) -> Tab {
     };
     // //// Neoffice — Nora's place in the tab, when a host reaches her (nora/ribbon.rs).
     crate::nora::ribbon::add(app, &mut tab);
+    // //// Neoffice — Give as a Task beside the answers, where the hosting page takes a message as a task between colleagues (host_tasks.rs).
+    crate::host_tasks::ribbon(app, &mut tab);
     // //// Neoffice — Share in Synk, where the hosting page takes a message to share in its team chat (host_share.rs).
     crate::host_share::ribbon(app, &mut tab);
     // //// Neoffice — « Plus tard » in the Tags group, where the mailbox's server keeps it (snooze_hosted.rs).

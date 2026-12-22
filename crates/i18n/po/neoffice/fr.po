@@ -395,8 +395,17 @@ msgstr "Français"
 msgid "German"
 msgstr "Allemand"
 
+msgid "Give as a Task"
+msgstr "Confier"
+
+msgid "Give as\na Task"
+msgstr "Confier"
+
 msgid "Give it a title first"
 msgstr "Donnez-lui d’abord un titre"
+
+msgid "Give this message to a colleague as a task"
+msgstr "Confier ce message à un collègue sous forme de tâche"
 
 msgid "Gold"
 msgstr "Or"
@@ -716,6 +725,9 @@ msgstr "Les notes ne sont pas conservées ici : le serveur de cette page n’en 
 msgid "Nothing came back from Microsoft's sign-in page"
 msgstr "Aucune réponse de la page de connexion de Microsoft"
 
+msgid "Nothing here takes a message as a task."
+msgstr "Rien ici ne reçoit de message comme tâche."
+
 msgid "Nothing here takes a message to share."
 msgstr "Rien ici ne reçoit de message à partager."
 
@@ -736,6 +748,9 @@ msgstr "Réunion en ligne"
 
 msgid "Only a .docx, .xlsx, .pptx or .pdf file opens in an editor."
 msgstr "Seuls les fichiers .docx, .xlsx, .pptx ou .pdf s’ouvrent dans un éditeur."
+
+msgid "Only a message of a mailbox the page handed over can be given as a task."
+msgstr "Seul un message d’une boîte aux lettres transmise par la page peut être confié comme tâche."
 
 msgid "Only a message of a mailbox the page handed over can be shared."
 msgstr "Seul un message d’une boîte aux lettres transmise par la page peut être partagé."

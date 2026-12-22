@@ -7211,6 +7211,11 @@ msgstr ""
 msgid "GitHub's page is open: check it, then submit. MailCraft sent nothing."
 msgstr ""
 
+#. command label, interface
+#: crates/ui-egui/src/lib.rs crates/ui-egui/src/mail_view.rs
+msgid "Give as a Task"
+msgstr ""
+
 #. interface
 #: crates/ui-egui/src/forms.rs
 msgid "Give it a title first"
@@ -12783,6 +12788,11 @@ msgid "Nothing has been sent or received yet."
 msgstr ""
 
 #. interface
+#: crates/ui-egui/src/host_tasks.rs
+msgid "Nothing here takes a message as a task."
+msgstr ""
+
+#. interface
 #: crates/ui-egui/src/host_share.rs
 msgid "Nothing here takes a message to share."
 msgstr ""
@@ -13275,6 +13285,11 @@ msgstr ""
 #. interface
 #: crates/ui-egui/src/windows.rs
 msgid "Only a meeting you organize has Find a Time"
+msgstr ""
+
+#. interface
+#: crates/ui-egui/src/host_tasks.rs
+msgid "Only a message of a mailbox the page handed over can be given as a task."
 msgstr ""
 
 #. interface
@@ -16390,7 +16405,7 @@ msgid "See the journal"
 msgstr ""
 
 #. interface
-#: crates/ui-egui/src/nora/ask_bar.rs
+#: crates/ui-egui/src/nora/ask_bar.rs crates/ui-egui/src/nora/sorting_view.rs
 msgid "See the plan"
 msgstr ""
 

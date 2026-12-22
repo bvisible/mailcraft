@@ -55,14 +55,21 @@ pub fn chat_message(account: &str, email: &str, who: &str) -> Value {
 /// id on the server), or why it can't be handed to the page, in the interface's language.
 pub(crate) fn target(app: &MailApp) -> Result<(String, String), String> {
     let share = app.services.share.as_ref().ok_or_else(|| tl!("Nothing here takes a message to share.").to_string())?;
+    named(app, &share.mailboxes, tl!("Only a message of a mailbox the page handed over can be shared."))
+}
+
+/// The message in the reading pane as a page that handed over `mailboxes` (their addresses) is told it, for Share in
+/// Synk and for a task (host_tasks.rs): its mailbox's address, as the page wrote it, and its id on the server; `foreign`
+/// is why not for a message of another mailbox.
+pub(crate) fn named(app: &MailApp, mailboxes: &[String], foreign: &str) -> Result<(String, String), String> {
     let mb = &app.session.mailbox;
     let m = app.session.sel.focus().and_then(|id| mb.message(id)).ok_or_else(|| tl!("Select a message first").to_string())?;
     let handed = mb
         .account(m.account)
         .filter(|a| a.kind == AccountKind::Jmap && !a.is_shared())
-        .and_then(|a| share.mailboxes.iter().find(|address| address.trim().eq_ignore_ascii_case(a.email.trim())));
+        .and_then(|a| mailboxes.iter().find(|address| address.trim().eq_ignore_ascii_case(a.email.trim())));
     let Some(address) = handed else {
-        return Err(tl!("Only a message of a mailbox the page handed over can be shared.").to_string());
+        return Err(foreign.to_string());
     };
     let id = m
         .server
@@ -148,4 +155,4 @@ pub(crate) fn menu(ui: &mut egui::Ui, app: &mut MailApp) {
 }
 
 #[cfg(test)]
-mod tests;
+pub(crate) mod tests;

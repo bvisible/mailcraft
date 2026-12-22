@@ -789,6 +789,16 @@ A file this fork adds says so in its first lines. `.github/workflows/neoffice-ma
   page finds or makes the conversation and opens it in Synk (`host_share.rs`, `chat` and `menu`; the menu's
   `Menu::HostChat` in `ribbon.rs`, its drawing `chatSynk` in `icons.rs`, the commands kept from agents in
   `crates/engine/src/agent.rs`, `NEVER`).
+- A hosting page that takes a message as a task between colleagues (Neoffice's desk at `/app/neomail`, which hands
+  `tasks: true` where its tasks are open to the person): Give as a Task, a button of the Respond group of Mail's Home
+  tab right after Forward and an entry of a message's context menu after Forward as Attachment, posts
+  `{type: "mailcraft:task", account, email}` to `window.parent` on the page's own origin, by the path of Share in Synk
+  and for the same messages (`host_share.rs`, `named`); the page opens its tasks beside the message
+  (`crates/ui-egui/src/host_tasks.rs`, the window command `ui.giveTask`, tested in `host_tasks/tests.rs`;
+  `Services::tasks` and the command's hunks in `lib.rs`, the button's in `ribbon.rs`, the entry's in `mail_view.rs`,
+  its drawing `giveTask` in `icons.rs`, the command kept from agents in `crates/engine/src/agent.rs`, `NEVER`). The
+  browser's part is `apps/mailcraft-web/src/host.rs` (`tasks`) and `web.rs`; its words are in the four catalogues of
+  `crates/i18n/po/neoffice/`. Without `tasks: true` nothing is offered.
 - A hosting page that files a message's attachment (Neoffice's desk at `/app/neomail`, which hands `attachments`, a
   list among `"drive"`, `"scan"` and `"edit"`, of what the person may do there): an attachment's menu in the reading
   pane gains, after Save As, Save to Drive…, Send to Scanned Documents (a PDF or a picture only) and Open in NeoDoc,

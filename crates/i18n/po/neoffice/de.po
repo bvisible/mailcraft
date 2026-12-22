@@ -382,8 +382,17 @@ msgstr "Französisch"
 msgid "German"
 msgstr "Deutsch"
 
+msgid "Give as a Task"
+msgstr "Delegieren"
+
+msgid "Give as\na Task"
+msgstr "Delegieren"
+
 msgid "Give it a title first"
 msgstr "Geben Sie ihr zuerst einen Titel"
+
+msgid "Give this message to a colleague as a task"
+msgstr "Diese Nachricht einem Kollegen als Aufgabe delegieren"
 
 msgid "Gray"
 msgstr "Grau"
@@ -691,6 +700,9 @@ msgstr "Notizen werden hier nicht aufbewahrt: Der Server dieser Seite bietet kei
 msgid "Nothing came back from Microsoft's sign-in page"
 msgstr "Von der Anmeldeseite von Microsoft kam nichts zurück"
 
+msgid "Nothing here takes a message as a task."
+msgstr "Hier wird keine Nachricht als Aufgabe entgegengenommen."
+
 msgid "Nothing here takes a message to share."
 msgstr "Hier wird keine Nachricht zum Teilen entgegengenommen."
 
@@ -705,6 +717,9 @@ msgstr "Ein Tag von {name} wurde hier gelöscht und {why}, der Server hat ihn ab
 
 msgid "Online Meeting"
 msgstr "Onlinebesprechung"
+
+msgid "Only a message of a mailbox the page handed over can be given as a task."
+msgstr "Nur eine Nachricht aus einem Postfach, das die Seite übergeben hat, kann als Aufgabe delegiert werden."
 
 msgid "Only a message of a mailbox the page handed over can be shared."
 msgstr "Nur eine Nachricht aus einem Postfach, das die Seite übergeben hat, kann geteilt werden."

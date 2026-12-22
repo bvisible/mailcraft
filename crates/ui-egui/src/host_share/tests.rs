@@ -47,11 +47,11 @@ fn mailbox(app: &mut MailApp, email: &str, ids: &[&str]) -> Id {
 }
 
 /// What the page was handed, message by message.
-type Handed = Rc<RefCell<Vec<Value>>>;
+pub(crate) type Handed = Rc<RefCell<Vec<Value>>>;
 
 /// A hosting page's window: Ada's mailbox, handed over (in the page's own case), and Bob's, which the person added by
 /// hand. With `share`, the page takes messages to share, and what it is handed is kept.
-fn page(share: bool) -> (MailApp, Id, Id, Handed) {
+pub(crate) fn page(share: bool) -> (MailApp, Id, Id, Handed) {
     let mut app = MailApp::new(Session::at(Mailbox::with_local_account("", ""), NOW, 0), Services::default());
     app.autosave = false;
     app.session.driver.set_auto_sync(false);
@@ -74,13 +74,13 @@ fn message(app: &MailApp, server: &str) -> Id {
     app.session.mailbox.messages.values().find(|m| m.server.as_ref().is_some_and(|s| s.id == server)).map(|m| m.id).unwrap()
 }
 
-fn select(app: &mut MailApp, server: &str) {
+pub(crate) fn select(app: &mut MailApp, server: &str) {
     let id = message(app, server);
     app.execute("mail.select", json!({"id": id})).unwrap();
 }
 
 /// The keys of the items of the Respond group of the tab in view.
-fn respond(app: &MailApp) -> Vec<&'static str> {
+pub(crate) fn respond(app: &MailApp) -> Vec<&'static str> {
     let tab = crate::ribbon::describe(app);
     tab.groups.iter().find(|g| g.title == "Respond").map(|g| g.items.iter().map(|i| i.key).collect()).unwrap_or_default()
 }

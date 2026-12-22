@@ -2162,6 +2162,10 @@ fn clicks(app: &mut MailApp, ui: &Ui, resp: &egui::Response, row: &Row, m: &Mess
         mi(ui, app, "Reply and Delete", "mail.replyAndDelete", json!({}));
         mi(ui, app, "Forward", "mail.forward", json!({}));
         mi(ui, app, "Forward as Attachment", "mail.forwardAsAttachment", json!({}));
+        // //// Neoffice — Give as a Task, where the hosting page takes a message as a task between colleagues (host_tasks.rs).
+        if app.services.tasks.is_some() {
+            mi(ui, app, "Give as a Task", crate::host_tasks::COMMAND, json!({}));
+        }
         // //// Neoffice — Share in Synk, where the hosting page takes a message to share in its team chat (host_share.rs).
         if app.services.share.is_some() {
             mi(ui, app, "Share in Synk", crate::host_share::COMMAND, json!({}));
