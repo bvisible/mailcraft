@@ -5379,3 +5379,9 @@ msgstr "Im Posteingang behalten, was jünger ist als:"
 
 msgid "One folder"
 msgstr "Ein Ordner"
+
+msgid "This page keeps no mailbox on this computer to encrypt: your messages stay on their server"
+msgstr "Diese Seite speichert auf diesem Computer kein Postfach, das verschlüsselt werden könnte: Ihre Nachrichten bleiben auf ihrem Server"
+
+msgid "This page lists your folders in its own menu"
+msgstr "Diese Seite führt Ihre Ordner in ihrem eigenen Menü auf"

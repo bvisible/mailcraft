@@ -5401,3 +5401,9 @@ msgstr "Mantener en la bandeja de entrada el correo de los últimos:"
 
 msgid "One folder"
 msgstr "Una sola carpeta"
+
+msgid "This page keeps no mailbox on this computer to encrypt: your messages stay on their server"
+msgstr "Esta página no conserva en este equipo ningún buzón que cifrar: sus mensajes permanecen en su servidor"
+
+msgid "This page lists your folders in its own menu"
+msgstr "Esta página enumera sus carpetas en su propio menú"

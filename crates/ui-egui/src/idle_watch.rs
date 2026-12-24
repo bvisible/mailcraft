@@ -257,7 +257,7 @@ impl MailApp {
         let a = self.session.mailbox.account(account)?;
         let mut request = SyncRequest { account: a.clone(), ..Default::default() };
         if a.kind == AccountKind::Exchange {
-            request.password = self.ews_secret(account).filter(|p| !p.is_empty())?;
+            request.password = self.ews_secret(account).filter(|p| !p.is_empty())?.into();
             return Some(request);
         }
         if a.oauth.is_some() {

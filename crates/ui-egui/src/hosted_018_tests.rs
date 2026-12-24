@@ -1,12 +1,13 @@
 // SPDX-FileCopyrightText: MailCraft contributors
 // SPDX-License-Identifier: MIT OR Apache-2.0
-// //// Neoffice — added file (no upstream equivalent): what of upstream's v0.17.0 to v0.18.0 a hosting page's tab offers, and
+// //// Neoffice — added file (no upstream equivalent): what of upstream's v0.17.0 to v0.19.0 a hosting page's tab offers, and
 // //// Neoffice — what it doesn't.
 
-//! A hosting page's tab keeps nothing between visits and its mailboxes are its server's: of what upstream's v0.17.0 to v0.18.0
+//! A hosting page's tab keeps nothing between visits and its mailboxes are its server's: of what upstream's v0.17.0 to v0.19.0
 //! bring, it offers no Sign nor Encrypt (#30), no delivery receipt, no saved search, no list in columns (#344) nor groups that
 //! collapse (#929), no To-Do List, no sign-in applications, no default account to choose (#775), no start view (#1400) and no
-//! bar over an Encrypted message it could never open. Search Commands doesn't find them and the commands refuse whoever asks;
+//! bar over an Encrypted message it could never open; nor, of v0.19.0, a mailbox file kept encrypted, the Folders view (#2727),
+//! unread messages marked by a bar (#2817), and what is a desktop's alone. Search Commands doesn't find them and the commands refuse whoever asks;
 //! the program that keeps its mail offers them all.
 
 #![allow(clippy::unwrap_used)]
@@ -14,7 +15,7 @@
 use egui_kittest::Harness;
 use mailcraft_engine::Session;
 use mailcraft_engine::cmd::jmap_mail::apply_jmap_mail;
-use mailcraft_engine::cmd::kept_here::V018_REFUSED;
+use mailcraft_engine::cmd::kept_here::{V018_REFUSED, V019_REFUSED};
 use mailcraft_model::sync::{FolderListing, GraphFolder, GraphMessage, JmapMailResult, MessagePage, ServerMessage};
 use mailcraft_model::{Address, Attachment, FolderKind, Id, Mailbox};
 use serde_json::json;
@@ -88,6 +89,7 @@ fn search_commands_finds_none_of_them_in_a_hosting_pages_tab() {
         let (a, _) = app(hosted);
         let listed: Vec<String> = crate::dialogs::all_commands(&a).into_iter().map(|c| c.0).collect();
         let ids = V018_REFUSED.iter().map(|(id, _)| *id).chain(crate::host_later::V018_HOST_SIDE).chain(["compose.removeRecipients"]);
+        let ids = ids.chain(V019_REFUSED.iter().map(|(id, _)| *id)).chain(crate::host_later::V019_NOT_HERE);
         for id in ids {
             assert!(crate::host_later::hidden(&a, id) == hosted, "{id} hidden (hosted: {hosted})");
             if hosted {
@@ -100,7 +102,7 @@ fn search_commands_finds_none_of_them_in_a_hosting_pages_tab() {
 #[test]
 fn the_engine_refuses_them_whoever_asks_in_a_hosting_pages_tab() {
     let (mut a, _) = app(true);
-    for (id, why) in V018_REFUSED {
+    for (id, why) in V018_REFUSED.iter().chain(V019_REFUSED) {
         let refused = a.session.run(id, &json!({})).unwrap_err().to_string();
         assert!(refused.contains(why), "{id}: {refused}");
     }
@@ -219,4 +221,31 @@ fn the_new_windows_name_no_computer_device_nor_outlook() {
 fn names_a_computer(text: &str) -> bool {
     let text = text.replace("Gmail, Outlook.com, Bluewin", "");
     ["computer", "Computer", "device", "Outlook"].iter().any(|word| text.contains(word))
+}
+
+/// v0.19.0's Highlight Unread and Folders view: the list keeps the design system's look whatever was chosen, and neither the ribbon
+/// nor File names what the tab doesn't do.
+#[test]
+fn the_view_tab_and_file_offer_none_of_v0_19_0s_own_looks_in_a_hosting_pages_tab() {
+    for hosted in [true, false] {
+        let (a, _) = app(hosted);
+        for id in ["view.highlightUnread", "view.folders"] {
+            assert!(!hosted || !ribbon_commands(&a, "View").contains(&id), "{id}");
+        }
+        assert_eq!(ribbon_commands(&a, "View").contains(&"view.highlightUnread"), !hosted, "Highlight Unread (hosted: {hosted})");
+    }
+    let (mut a, _) = app(true);
+    a.session.prefs.highlight_unread = true;
+    let mut h = window(a);
+    assert!(h.state().hit.rect("module", 5).is_none(), "no Folders button");
+    let mut found: Vec<String> = Vec::new();
+    for page in ["info", "open", "options", "about"] {
+        if h.state_mut().execute("ui.backstage", json!({"value": true, "page": page})).is_ok() {
+            h.run_steps(4);
+            let wrong =
+                |text: &&String| ["Dock", "recovery key", "Encrypt This Mailbox"].iter().any(|word| text.contains(word)) || *text == "Encryption";
+            found.extend(drawn(&h).iter().filter(wrong).map(|text| format!("File, {page}: {text}")));
+        }
+    }
+    assert!(found.is_empty(), "{found:#?}");
 }

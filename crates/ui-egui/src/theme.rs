@@ -11,7 +11,8 @@ mod accent;
 mod blue;
 mod classic;
 pub use accent::{
-    Accent, AccentInk, DEFAULT_CUSTOM_COLOR, black_or_white_on, color_option, hex_string, lenient_bool, parse_color_value, parse_hex_color,
+    Accent, AccentInk, DEFAULT_CUSTOM_COLOR, black_or_white_on, color_option, hex_string, lenient_bool, lenient_bool_on, parse_color_value,
+    parse_hex_color,
 };
 // //// Neoffice — the Neoffice design system's look of the window in a hosting page's tab (theme/neoffice.rs).
 mod neoffice;
@@ -190,7 +191,8 @@ pub struct Tokens {
     pub status_bar: Color32,
     /// A selected row or item.
     pub selection: Color32,
-    /// Search hits.
+    /// Behind the words of the search in view, where the list and the reading pane show them
+    /// (#2086).
     pub find_highlight: Color32,
     /// A flagged message's row in the message list: a faint tint, unlike a selected row or one
     /// under the pointer.
@@ -525,10 +527,11 @@ impl Tokens {
         palette.tokens(dark)
     }
 
-    // //// Neoffice — added: the light half of the palette in force, for a message shown on a light page in the dark
-    // //// Neoffice — theme (the Neoffice look's paper in a hosting page's tab, not MailCraft's own light tokens).
+    /// The light half of the palette in force, whichever theme the window is on: the light page a
+    /// message is written on in the dark theme (#2172), in the owner's accent and with High
+    /// Contrast when it is on.
     pub fn light_of(ctx: &egui::Context) -> Tokens {
-        ctx.data(|d| d.get_temp::<Palette>(Palette::slot())).unwrap_or_else(Palette::builtin).light
+        ctx.data(|d| d.get_temp::<Palette>(Palette::slot())).unwrap_or_else(Palette::builtin).tokens(false)
     }
 
     /// The tokens for what is drawn on a band filled with `fill` (the status bar, with
@@ -1442,10 +1445,28 @@ pub fn paint_clipped(painter: &egui::Painter, pos: egui::Pos2, width: f32, text:
 
 /// [`paint_clipped`], with `pos` the text's right edge when `from_right` (right-to-left text).
 pub fn paint_clipped_from(painter: &egui::Painter, pos: egui::Pos2, width: f32, text: &str, font: FontId, color: Color32, from_right: bool) -> f32 {
+    paint_clipped_marked(painter, pos, width, text, font, color, from_right, &[], Color32::TRANSPARENT)
+}
+
+/// [`paint_clipped_from`], with `fill` behind the bytes `marks` names: the words of a search, in a
+/// row of the message list (#2086).
+#[allow(clippy::too_many_arguments)]
+pub(crate) fn paint_clipped_marked(
+    painter: &egui::Painter,
+    pos: egui::Pos2,
+    width: f32,
+    text: &str,
+    font: FontId,
+    color: Color32,
+    from_right: bool,
+    marks: &[std::ops::Range<usize>],
+    fill: Color32,
+) -> f32 {
     if width <= 4.0 || text.is_empty() {
         return 0.0;
     }
     let mut job = egui::text::LayoutJob::single_section(text.to_string(), egui::text::TextFormat { font_id: font, color, ..Default::default() });
+    crate::search_marks::tint(&mut job, marks, fill);
     job.wrap = egui::text::TextWrapping { max_width: width, max_rows: 1, break_anywhere: true, overflow_character: Some('…') };
     let galley = painter.layout_job(job);
     let size = galley.size();

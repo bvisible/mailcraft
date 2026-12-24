@@ -93,7 +93,7 @@ pub struct JmapPimJob {
     pub request: JmapPimRequest,
     /// The secret that opens the server: the account's password, or a bearer token when `request.bearer` is set.
     /// `None` when the host holds the credential itself ([`crate::Services::jmap_host_credentials`]).
-    pub secret: Option<String>,
+    pub secret: Option<mailcraft_model::secret::Secret>,
     /// Set when the window gives the job up (it took too long): the host stops at the next request and answers with
     /// what it has, which nobody reads.
     pub cancel: Arc<AtomicBool>,

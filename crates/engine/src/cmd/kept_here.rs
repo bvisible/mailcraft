@@ -284,14 +284,25 @@ pub const V018_REFUSED: &[(&str, &str)] = &[
     ("account.setDefault", NO_DEFAULT_HERE),
 ];
 
+/// Why the mailbox isn't kept encrypted here: there is no mailbox file, the messages stay on their server.
+pub const NO_ENCRYPTION_HERE: &str = "This page keeps no mailbox on this computer to encrypt: your messages stay on their server";
+
+/// Why upstream's Folders view (#2727) isn't offered: the folders are in the page's own menu.
+pub const NO_FOLDERS_VIEW_HERE: &str = "This page lists your folders in its own menu";
+
+// //// Neoffice — upstream's commands of v0.19.0 a hosting page's tab doesn't offer, each with why: the mailbox kept encrypted
+// //// Neoffice — (there is no mailbox file), the Folders view, and unread messages marked by a bar (the list is the design system's).
+pub const V019_REFUSED: &[(&str, &str)] =
+    &[("file.encryption", NO_ENCRYPTION_HERE), ("view.folders", NO_FOLDERS_VIEW_HERE), ("view.highlightUnread", OWN_LIST)];
+
 /// Why the command `id` is refused whoever asks (a script, an agent, a call that names its messages), when it is one of [`LATER`],
 /// [`SUBSCRIBED`], [`ORDERED`], [`OWN_CALENDARS`] or [`OUTLOOK_FAVORITES`], [`SHADED`], or removes an account; or, since upstream's
-/// v0.16.0, one of [`CONTACT_FOLDERS`], [`ALL_ACCOUNTS`] or [`SPELLING`]; since v0.18.0, one of [`V018_REFUSED`].
+/// v0.16.0, one of [`CONTACT_FOLDERS`], [`ALL_ACCOUNTS`] or [`SPELLING`]; since v0.18.0, one of [`V018_REFUSED`]; since v0.19.0, one of [`V019_REFUSED`].
 pub fn later_refusal_of(s: &Session, id: &str) -> Option<&'static str> {
     if s.keeps_local {
         return None;
     }
-    if let Some((_, why)) = V018_REFUSED.iter().find(|(command, _)| *command == id) {
+    if let Some((_, why)) = V018_REFUSED.iter().chain(V019_REFUSED).find(|(command, _)| *command == id) {
         return Some(why);
     }
     if CONTACT_FOLDERS.contains(&id) {
@@ -496,7 +507,8 @@ mod tests {
     #[test]
     fn upstreams_commands_of_v018_the_page_cant_hold_are_refused_whoever_asks() {
         let mut s = sample(false);
-        for (id, why) in V018_REFUSED {
+        // //// Neoffice — (and v0.19.0's, `V019_REFUSED`.)
+        for (id, why) in V018_REFUSED.iter().chain(V019_REFUSED) {
             assert!(s.registry.get(id).is_some(), "{id} is a command");
             let refused = s.run(id, &json!({"id": 1, "account": 1, "value": true, "name": "x", "query": "y"})).unwrap_err().to_string();
             assert!(refused.contains(why), "{id}: {refused}");
@@ -509,7 +521,7 @@ mod tests {
         assert!(!s.groups_collapse() && s.rows().iter().all(|r| r.folded.is_none()));
         // A session that keeps its own offers them all.
         s.keeps_local = true;
-        assert!(V018_REFUSED.iter().all(|(id, _)| later_refusal_of(&s, id).is_none()));
+        assert!(V018_REFUSED.iter().chain(V019_REFUSED).all(|(id, _)| later_refusal_of(&s, id).is_none()));
     }
 
     /// A rule in a hosting page's tab: what its server keeps and what runs when the person runs it, and nothing else. A desktop

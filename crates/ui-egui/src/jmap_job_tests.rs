@@ -36,7 +36,7 @@ const PASSWORD_KEY: &str = "password:ada@example.org|jmap=https://mail.example.o
 /// One run the host was asked for, and the way to answer it.
 struct Run {
     request: JmapMailRequest,
-    secret: Option<String>,
+    secret: Option<mailcraft_model::secret::Secret>,
     cancel: Arc<AtomicBool>,
     /// What the job prints.
     shown: String,

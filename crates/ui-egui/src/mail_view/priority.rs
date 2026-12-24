@@ -203,6 +203,7 @@ pub(super) fn show(
                 others: Vec::new(),
                 unread: usize::from(!m.read),
                 group: None,
+                group_key: None,
                 category: false,
                 copy: 0,
                 under: None,

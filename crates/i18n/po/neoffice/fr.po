@@ -6368,3 +6368,9 @@ msgstr "Laisser dans la boîte de réception ce qui a moins de :"
 
 msgid "One folder"
 msgstr "Un seul dossier"
+
+msgid "This page keeps no mailbox on this computer to encrypt: your messages stay on their server"
+msgstr "Cette page ne conserve sur cet ordinateur aucune boîte aux lettres à chiffrer : vos messages restent sur leur serveur"
+
+msgid "This page lists your folders in its own menu"
+msgstr "Cette page liste vos dossiers dans son propre menu"

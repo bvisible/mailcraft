@@ -81,7 +81,7 @@ fn job(secret: Option<&str>) -> JmapJob {
         scope: JmapScope::Light { also: Vec::new() },
         ..Default::default()
     };
-    JmapJob { request, secret: secret.map(str::to_string), cancel: Arc::new(AtomicBool::new(false)) }
+    JmapJob { request, secret: secret.map(Into::into), cancel: Arc::new(AtomicBool::new(false)) }
 }
 
 /// Every piece of a run, and the waits it asked for, in milliseconds.
@@ -358,7 +358,7 @@ fn a_password_goes_with_the_account_s_address() {
 fn fetch_job(server: &StandIn, secret: Option<&str>) -> JmapFetchJob {
     let ids = server.with(|d| d.emails.iter().map(|email| email.id.clone()).collect());
     let request = JmapFetchRequest { account: 7, email: ME.into(), session: SESSION.into(), bearer: true, ids, background: false };
-    JmapFetchJob { request, secret: secret.map(str::to_string), cancel: Arc::new(AtomicBool::new(false)) }
+    JmapFetchJob { request, secret: secret.map(Into::into), cancel: Arc::new(AtomicBool::new(false)) }
 }
 
 #[test]
@@ -484,7 +484,7 @@ fn pim_job(secret: Option<&str>) -> JmapPimJob {
         asks: vec![CalendarAsk { calendar: String::new(), series: Vec::new() }],
         ..Default::default()
     };
-    JmapPimJob { request, secret: secret.map(str::to_string), cancel: Arc::new(AtomicBool::new(false)) }
+    JmapPimJob { request, secret: secret.map(Into::into), cancel: Arc::new(AtomicBool::new(false)) }
 }
 
 fn pim_of(http: impl Http + Clone, job: &JmapPimJob, host: Option<&Host>) -> JmapPimResult {

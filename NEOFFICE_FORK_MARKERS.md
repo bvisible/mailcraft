@@ -9,6 +9,26 @@ A file this fork adds says so in its first lines. `.github/workflows/neoffice-ma
 
 ## Base of the divergence
 
+- `04be4d3` (upstream's tag v0.19.0, 2026-12-24, 998 commits after v0.18.0: a Digital signature is said only of what the reading
+  pane shows (GHSA-fq73-px8r-vrp4, GHSA-pmw2-38rr-fqq9, GHSA-hjjv-cgj7-696q: `signed_as_shown_tests.rs`, `signed_whole_tests.rs`);
+  a renewed or remembered Microsoft sign-in never reaches an own identity provider (GHSA-pcvw-p8q8-7gc3, GHSA-m8gv-9w82-whgj:
+  `job_sign_in.rs`, `own_provider_revoke_tests.rs`); an Exchange server's folder list is refused as soon as it is too long
+  (GHSA-fghx-m92g-m73c); the mailbox file kept encrypted (#3159), secrets overwritten in memory (`model::secret::Secret`), the
+  Folders view (#2727), Highlight Unread (#2817), a table's cells typed in (#2984), several postal addresses of a contact (#3036),
+  to-dos in the calendar (#2839), large mailboxes (#2594)), merged into `version-15` on 2026-12-24 with conflicts in 57 files, the
+  catalogues among them. None of the six fixes met a change of the fork's in the code that holds it. Where upstream's change meets the
+  fork's: the fork's JMAP run stays the one built (upstream's `jmap_mail.rs`, web `jmap` and `push`, desktop `jmap_runner` and its new
+  `jmap_push` are left out), and its jobs carry their password or token as a `Secret` too (`jmap_job.rs`, `jmap_pictures.rs`,
+  `jmap_pim.rs`). The Folders button of the module bar has number 5, the fork's Notes having 4 (`nav::switch_id`). A picture that is a
+  link and a plain text's link are upstream's now, the fork's copies of them gone (`mime-model` and `model`, `rich.rs`). Unread
+  messages marked by a bar stay out of the fork's list (variant D, `mail_view.rs`). In a hosting page's tab (`Session::keeps_local`
+  false): no encryption of the mailbox, no Folders view, no Highlight Unread (`kept_here::V019_REFUSED`, refused whoever asks), nor the
+  Dock's count and Sign Out Everywhere (`host_later::V019_NOT_HERE`). The seal of a Digital signature there: a tab trusts no
+  certification authority and imports no key, so it says Verified only of an OpenPGP key that came with a message and whose
+  fingerprint the person compared in that visit; `engine/src/hosted_signature_tests.rs` holds what v0.19.0 fixed there, through the
+  fork's own JMAP fetch. Tests: `ui-egui/src/hosted_018_tests.rs` (v0.19.0's with v0.18.0's). The catalogues were taken as
+  upstream's, then `cargo xtask i18n`; the fork's two new sentences are in its own French, German, Italian, Spanish and Dutch
+  (`po/neoffice/`, Haiku). What came before it:
 - `b7136c8` (upstream's tag v0.18.0, 2026-12-14, 2090 commits after v0.16.0, v0.17.0 and v0.17.1 among them: S/MIME and
   OpenPGP Sign, Encrypt and Digital Signatures (#30, `signing.rs`, `encrypting.rs`, `decrypt.rs`); delivery receipts; saved
   searches in Favorites; the list in columns (#344) and groups that collapse (#929); To-Do List; Message Details; SVG pictures;

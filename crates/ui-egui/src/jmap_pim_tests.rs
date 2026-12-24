@@ -32,7 +32,7 @@ const MINUTE: f64 = 60.0 * SECOND;
 /// One job the host was handed, and the way to answer it.
 struct Job {
     request: JmapPimRequest,
-    secret: Option<String>,
+    secret: Option<mailcraft_model::secret::Secret>,
     cancel: Arc<AtomicBool>,
     to: Sender<JmapPimResult>,
 }

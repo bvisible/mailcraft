@@ -1016,3 +1016,9 @@ msgstr "In de inbox bewaren: de e-mails van de laatste:"
 
 msgid "One folder"
 msgstr "Eén map"
+
+msgid "This page keeps no mailbox on this computer to encrypt: your messages stay on their server"
+msgstr "Deze pagina bewaart op deze computer geen postvak om te versleutelen: uw berichten blijven op hun server"
+
+msgid "This page lists your folders in its own menu"
+msgstr "Deze pagina toont uw mappen in haar eigen menu"

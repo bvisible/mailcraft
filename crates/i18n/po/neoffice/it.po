@@ -5399,3 +5399,9 @@ msgstr "Nella posta in arrivo restano le email degli ultimi:"
 
 msgid "One folder"
 msgstr "Una sola cartella"
+
+msgid "This page keeps no mailbox on this computer to encrypt: your messages stay on their server"
+msgstr "Questa pagina non conserva su questo computer alcuna casella da cifrare: i vostri messaggi restano sul loro server"
+
+msgid "This page lists your folders in its own menu"
+msgstr "Questa pagina elenca le vostre cartelle nel proprio menu"

@@ -30,7 +30,7 @@
 
 use crate::MailApp;
 use crate::ribbon::{Menu, Tab};
-use mailcraft_engine::cmd::kept_here::{LATER, ORDERED, OUTLOOK_FAVORITES, OWN_CALENDARS, SHADED, SUBSCRIBED, V018_REFUSED};
+use mailcraft_engine::cmd::kept_here::{LATER, ORDERED, OUTLOOK_FAVORITES, OWN_CALENDARS, SHADED, SUBSCRIBED, V018_REFUSED, V019_REFUSED};
 
 /// The windows of Send Later, Delay Delivery, Change Send Time, the reminders and a subscription (`ui.dialog`'s names).
 const DIALOGS: [&str; 6] = ["sendLater", "delay", "sendTime", "addReminder", "followUpDate", "subscribe"];
@@ -78,9 +78,15 @@ pub(crate) const V018_HOST_SIDE: [&str; 7] = [
     "sync.zimbraFetchRequest",
 ];
 
-/// Whether `id` is one of upstream's commands of v0.17.0 to v0.18.0 that a hosting page's tab refuses (`kept_here::V018_REFUSED`).
+/// Upstream's commands of v0.19.0 that a hosting page's tab has nothing for: the mailbox file kept encrypted and its recovery key,
+/// the unread count on macOS's Dock, and signing out of Microsoft everywhere (no page hands over a Microsoft account).
+pub(crate) const V019_NOT_HERE: [&str; 6] =
+    ["ui.encryptMailbox", "ui.decryptMailbox", "ui.showRecoveryKey", "ui.encryptionLeftovers", "ui.dockBadge", "ui.endMicrosoftSessions"];
+
+/// Whether `id` is one of upstream's commands of v0.17.0 to v0.19.0 that a hosting page's tab refuses (`kept_here::V018_REFUSED`,
+/// `kept_here::V019_REFUSED`).
 fn refused_since_018(id: &str) -> bool {
-    V018_REFUSED.iter().any(|(command, _)| *command == id)
+    V018_REFUSED.iter().chain(V019_REFUSED).any(|(command, _)| *command == id)
 }
 
 /// Upstream's commands that do something for a Microsoft (or Exchange) account alone, which no page hands over: not refused (each
@@ -126,6 +132,7 @@ pub(crate) fn hidden(app: &MailApp, id: &str) -> bool {
         &MICROSOFT_ONLY[..],
         &V016_NOT_HERE[..],
         &V018_HOST_SIDE[..],
+        &V019_NOT_HERE[..],
     ];
     // //// Neoffice — (and `V018_REFUSED`, upstream's v0.18.0.)
     let kept_here = lists.iter().any(|list| list.contains(&id)) || id == SHADED || id == "account.remove" || refused_since_018(id);

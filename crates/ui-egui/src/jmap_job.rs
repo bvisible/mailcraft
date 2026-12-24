@@ -50,6 +50,7 @@ use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::mpsc::TryRecvError;
 
 use mailcraft_engine::cmd::jmap_mail::{apply_jmap_mail, jmap_mail_request};
+use mailcraft_model::secret::Secret;
 use mailcraft_model::sync::{JmapFetchRequest, JmapMailRequest, JmapMailResult};
 use mailcraft_model::{AccountKind, FolderKind, Id};
 use serde_json::{Value, json};
@@ -77,7 +78,7 @@ pub struct JmapJob {
     /// The secret that opens the server: the account's password, or a bearer token when
     /// `request.bearer` is set. `None` when the host holds the credential itself
     /// ([`crate::Services::jmap_host_credentials`]).
-    pub secret: Option<String>,
+    pub secret: Option<Secret>,
     /// Set when the owner stops the run (Cancel): the host's run stops at the next safe place and
     /// says so in its last piece (`stopped`). It is [`crate::Services::sync_cancel`], which the
     /// window clears when it starts a run.
@@ -103,7 +104,7 @@ pub struct JmapFetchJob {
     /// The secret that opens the server: the account's password, or a bearer token when
     /// `request.bearer` is set. `None` when the host holds the credential itself
     /// ([`crate::Services::jmap_host_credentials`]).
-    pub secret: Option<String>,
+    pub secret: Option<Secret>,
     /// Set when the owner stops the downloads (Stop): the host's task stops before the next message
     /// and answers with what it has. It is the one the window keeps for the background's batch
     /// (`graph_fetch`); a message the owner opened is not stopped by it.
@@ -132,7 +133,7 @@ impl MailApp {
     /// with the one of this session otherwise, and `None` when there is none at hand (nobody has signed in
     /// since the program started: a fetch asks for no password and doesn't read the system's store) or the
     /// server turned it down since the last run. A lookup in memory, nothing more.
-    pub(crate) fn jmap_fetch_secret(&self, account: Id) -> Option<Option<String>> {
+    pub(crate) fn jmap_fetch_secret(&self, account: Id) -> Option<Option<Secret>> {
         if self.jmap_refused.contains(&account) {
             return None;
         }
@@ -217,12 +218,12 @@ impl MailApp {
     /// The secret a JMAP account's run is opened with, when one is at hand: the one typed this
     /// session, else, for a password, the one the system remembers. A bearer token is only ever in
     /// memory.
-    pub(crate) fn jmap_secret(&mut self, account: Id, bearer: bool) -> Option<String> {
+    pub(crate) fn jmap_secret(&mut self, account: Id, bearer: bool) -> Option<Secret> {
         if !bearer
             && !self.passwords.contains_key(&account)
             && let Some(password) = self.jmap_remembered(account)
         {
-            self.passwords.insert(account, password);
+            self.passwords.insert(account, password.into());
         }
         self.passwords.get(&account).cloned()
     }

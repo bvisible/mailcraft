@@ -8,6 +8,7 @@
 //! didn't come ([`crate::Services::jmap_pictures`]).
 
 use mailcraft_model::Id;
+use mailcraft_model::secret::Secret;
 
 use crate::MailApp;
 
@@ -19,7 +20,7 @@ pub struct JmapPictureJob {
     pub session: String,
     pub bearer: bool,
     /// The account's secret; empty when none was typed yet, or the host holds it.
-    pub secret: String,
+    pub secret: Secret,
     /// The picture's address, as the message gave it.
     pub url: String,
     /// Whether the host may look in and keep it in its picture cache ([`crate::Services::pictures`]).
@@ -78,7 +79,7 @@ impl MailApp {
         if self.services.jmap_host_credentials {
             return Some(String::new());
         }
-        self.passwords.get(&account).cloned()
+        self.passwords.get(&account).map(|p| p.to_string())
     }
 
     /// The server of the JMAP account `account` turned its secret down: it is forgotten, and no round by

@@ -31,7 +31,7 @@ const PASSWORD: &str = "hunter2-hunter2";
 /// One fetch the host was asked for, and the way to answer it.
 struct Fetch {
     request: JmapFetchRequest,
-    secret: Option<String>,
+    secret: Option<mailcraft_model::secret::Secret>,
     cancel: Arc<AtomicBool>,
     /// What the job prints.
     shown: String,
@@ -184,7 +184,7 @@ fn the_secret_of_the_job_is_the_accounts_unless_the_host_holds_the_credential() 
     app.drive_fetch();
     app.session.sel.messages = vec![id_of(&app, "E2")];
     app.drive_fetch();
-    assert_eq!(asked.lock().unwrap().get(1).map(|fetch| fetch.secret.clone()), Some(Some(PASSWORD.to_string())));
+    assert_eq!(asked.lock().unwrap().get(1).map(|fetch| fetch.secret.clone()), Some(Some(PASSWORD.into())));
     answer(&asked, 1, fetched(account, &["E2".into()]));
     app.drive_fetch();
     // Nobody has signed in this session: nothing is asked for, no password is asked of the owner, and the pane says so.
