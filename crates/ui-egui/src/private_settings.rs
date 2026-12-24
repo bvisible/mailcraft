@@ -330,6 +330,8 @@ mod cipher {
 impl MailApp {
     /// Once a frame: ask for the key when there is something to seal or to open, and take in the
     /// answer.
+    // //// Neoffice — the thread is a desktop's alone: the browser build has no credential store, and returns before it.
+    #[allow(clippy::disallowed_methods)]
     pub(crate) fn private_settings_tick(&mut self) {
         // (A removal under way reads what is sealed by the key itself, and then takes the key out.)
         if self.data_removal.is_some() {

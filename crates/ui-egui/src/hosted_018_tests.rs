@@ -113,6 +113,36 @@ fn the_engine_refuses_them_whoever_asks_in_a_hosting_pages_tab() {
     assert!(d.session.run("view.collapseAllGroups", &json!({})).is_ok());
 }
 
+/// Removing the program's data from this browser (v0.19.0) takes what upstream keeps there, not the copy of the mail this fork
+/// keeps for a hosting page's tab: that tab doesn't offer it, and refuses it with nothing touched.
+#[test]
+fn removing_the_data_of_this_browser_is_not_offered_in_a_hosting_pages_tab() {
+    struct Browser(std::sync::Arc<std::sync::atomic::AtomicBool>);
+    impl crate::data_removal::DataWipe for Browser {
+        fn erase(&self, _: Option<&std::path::Path>) -> crate::data_removal::WipeReport {
+            self.0.store(true, std::sync::atomic::Ordering::SeqCst);
+            crate::data_removal::WipeReport::default()
+        }
+        fn in_browser(&self) -> bool {
+            true
+        }
+    }
+    for hosted in [true, false] {
+        let erased = std::sync::Arc::new(std::sync::atomic::AtomicBool::new(false));
+        let (mut a, _) = app(hosted);
+        a.services.data_wipe = Some(Box::new(Browser(erased.clone())));
+        a.execute("ui.backstage", json!({"value": true, "page": "info"})).unwrap();
+        let mut h = window(a);
+        h.run_steps(3);
+        let seen = drawn(&h);
+        assert_eq!(seen.iter().any(|text| text == "Data in this browser"), !hosted, "hosted: {hosted}: {seen:?}");
+        if hosted {
+            assert!(h.state_mut().run("ui.removeAllData", json!({"confirmed": true})).is_err());
+            assert!(!erased.load(std::sync::atomic::Ordering::SeqCst), "nothing is erased");
+        }
+    }
+}
+
 /// Options, while a message is written: no Encrypt group, no delivery receipt; the read receipt stays.
 #[test]
 fn a_message_being_written_offers_no_signing_nor_delivery_receipt_in_a_hosting_pages_tab() {

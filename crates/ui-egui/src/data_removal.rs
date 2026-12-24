@@ -258,6 +258,8 @@ thread_local! {
 }
 
 impl<T: Send + 'static> Parked<T> {
+    // //// Neoffice — a desktop's alone: `start_data_removal` runs on no browser build (lib.rs, `ui.removeAllData`).
+    #[allow(clippy::disallowed_methods)]
     fn spawn(name: &str) -> Option<Parked<T>> {
         #[cfg(test)]
         if NO_THREAD.with(|n| n.get()) {
@@ -537,7 +539,9 @@ impl MailApp {
         if self.data_removed {
             return Err(tl!("MailCraft's data has been removed already").to_string());
         }
-        if self.services.data_wipe.is_none() {
+        // //// Neoffice — nor in a hosting page's tab: the wipe takes localStorage's keys, not the copy of the mail this fork keeps in
+        // //// Neoffice — IndexedDB (`hosted/cache.rs`), so it would promise more than it does; the page clears that copy at sign-out.
+        if self.services.data_wipe.is_none() || !self.session.keeps_local {
             return Err(tl!("Removing MailCraft's data isn't available here").to_string());
         }
         // A save still running would write the mailbox back after (or while) it is removed: the
@@ -832,7 +836,8 @@ pub(crate) fn question(in_browser: bool) -> Question {
 
 /// File › Info: the section with the button.
 pub(crate) fn section(app: &mut MailApp, ui: &mut Ui, t: &Tokens) {
-    if app.services.data_wipe.is_none() && app.services.data_folder.is_none() {
+    // //// Neoffice — nothing in a hosting page's tab (`stop_writing` says why).
+    if !app.session.keeps_local || app.services.data_wipe.is_none() && app.services.data_folder.is_none() {
         return;
     }
     ui.add_space(10.0);

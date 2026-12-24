@@ -79,9 +79,17 @@ pub(crate) const V018_HOST_SIDE: [&str; 7] = [
 ];
 
 /// Upstream's commands of v0.19.0 that a hosting page's tab has nothing for: the mailbox file kept encrypted and its recovery key,
-/// the unread count on macOS's Dock, and signing out of Microsoft everywhere (no page hands over a Microsoft account).
-pub(crate) const V019_NOT_HERE: [&str; 6] =
-    ["ui.encryptMailbox", "ui.decryptMailbox", "ui.showRecoveryKey", "ui.encryptionLeftovers", "ui.dockBadge", "ui.endMicrosoftSessions"];
+/// the unread count on macOS's Dock, signing out of Microsoft everywhere (no page hands over a Microsoft account), and removing the
+/// program's data from this browser (it would leave the copy of the mail this fork keeps there: `data_removal.rs`).
+pub(crate) const V019_NOT_HERE: [&str; 7] = [
+    "ui.encryptMailbox",
+    "ui.decryptMailbox",
+    "ui.showRecoveryKey",
+    "ui.encryptionLeftovers",
+    "ui.dockBadge",
+    "ui.endMicrosoftSessions",
+    "ui.removeAllData",
+];
 
 /// Whether `id` is one of upstream's commands of v0.17.0 to v0.19.0 that a hosting page's tab refuses (`kept_here::V018_REFUSED`,
 /// `kept_here::V019_REFUSED`).
