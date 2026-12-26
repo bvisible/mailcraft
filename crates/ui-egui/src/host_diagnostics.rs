@@ -10,8 +10,8 @@
 //! drawn there ([`offered`]). Nor are Feedback, which opens Report a Problem, and Get Support, which opens the repository's list of
 //! issues: what sends diagnostics or opens the tracker of MailCraft's makers is off in such a tab, in the Help tab, in Search Commands
 //! and in the commands themselves (`help.feedback`, `help.support` and `ui.reportProblem` refuse, [`crate::report_problem`] and
-//! `mailcraft_engine::cmd::kept_here::support_refusal`, and no window of Report a Problem opens). Help, Show Training and What's New
-//! open pages of the repository to read and send nothing: they stay. Copy Diagnostics only copies text for the person to paste: its
+//! `mailcraft_engine::cmd::kept_here::support_refusal`, and no window of Report a Problem opens). Help and Show Training
+//! open pages of the repository to read and send nothing, and What's New Neoffice's own novelties: they stay. Copy Diagnostics only copies text for the person to paste: its
 //! command stays, as upstream has it.
 
 use crate::MailApp;

@@ -1538,7 +1538,10 @@ fn time_zones(app: &mut MailApp, ui: &mut Ui, prefs: &mailcraft_engine::Prefs) {
         }
         keep(ui, "opt_zone_query", query);
         let mut own = follows;
-        if ui.checkbox(&mut own, tl!("This computer's, wherever it goes")).changed() {
+        // //// Neoffice — a hosting page's tab names no computer: the person opens it from the one they are at (the browser's zone).
+        let here =
+            if app.session.keeps_local { tl!("This computer's, wherever it goes") } else { tl!("The one where you are, even when you travel") };
+        if ui.checkbox(&mut own, here).changed() {
             // (Unticked, the calendar stays in the zone it is in now, wherever the computer goes.)
             let zone = if own { serde_json::Value::Null } else { json!(app.session.zone().id()) };
             let _ = app.run("view.timeZone", json!({"zone": zone}));

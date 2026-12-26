@@ -3,13 +3,15 @@
 // //// Neoffice — added file (no upstream equivalent): what a hosting page's window keeps on its server between two
 // visits (maintenance#1956).
 
-//! What a hosting page's window keeps on its server between two visits: the rules, the categories, and each mailbox's
-//! Safe Senders and Blocked Senders, and what was marked done in it (« Marqués comme traités »).
+//! What a hosting page's window keeps on its server between two visits: the rules, the categories, the signatures the person
+//! made (kept_signatures.rs) and, for each mailbox, its Safe Senders and Blocked Senders, what was marked done in it
+//! (« Marqués comme traités ») and which signatures it starts with.
 //!
 //! A hosting page's tab keeps nothing of its own (hosted.rs): its mail comes back from the server at every visit, but
 //! what MailCraft keeps in the mailbox itself was gone at the next one. The Neoffice server keeps them instead, under a
 //! capability of its own, [`SETTINGS`] (`NeomailSettings/get` and `NeomailSettings/set`, one object, `singleton`, in each
-//! mailbox): the rules and the categories are the person's (the same in every mailbox), the two lists each mailbox's.
+//! mailbox): the rules, the categories and the signatures are the person's (the same in every mailbox), the two lists each
+//! mailbox's.
 //!
 //! **Four parts and a base.** The rules, the categories, each mailbox's lists and each mailbox's done are parts of their own, each with
 //! what the server holds as far as the window knows (its base). A part is written only once it was read (a mailbox
@@ -40,10 +42,14 @@
 //! One whose message is back in a folder goes, here and on the server, once a run begun well after the mark has gone through
 //! ([`Runs`]). A server that doesn't keep them (its answer has no `done`) is never sent them.
 //!
-//! **Writing.** Every couple of seconds a changed part is written, the rules and categories to the first mailbox that
-//! answered, each mailbox's lists to it. One the server refuses is not tried again (said once in the console); one that
-//! didn't go through is tried again half a minute later. While a change the person made waits (a rule, a category, a list of
-//! senders: not what was marked done), the page is told that leaving would lose work (host_dirty.rs).
+//! **Signatures.** Told from the page's, put and merged by [`Keeper`](crate::kept_signatures::Keeper); they are written apart
+//! from the other parts, so that signatures too large for the server don't take a rule down with them. While one is being
+//! edited with changes not saved, what the server says of them waits.
+//!
+//! **Writing.** Every couple of seconds a changed part is written, the rules, categories and signatures to the first mailbox
+//! that answered, each mailbox's lists to it. One the server refuses is not tried again (said once in the console); one that
+//! didn't go through is tried again half a minute later. While a change the person made waits (a rule, a category, a signature, a
+//! list of senders: not what was marked done), the page is told that leaving would lose work (host_dirty.rs).
 // Outside the browser only the tests use it.
 #![cfg_attr(not(target_arch = "wasm32"), allow(dead_code))]
 
@@ -53,6 +59,8 @@ use mailcraft_engine::cmd::sync_progress::{AccountRun, RunState};
 use mailcraft_model::{Action, Category, Folder, FolderKind, Id, JunkLists, MAX_JUNK_ENTRIES, MAX_RULES, Mailbox, Rule, junk_entry};
 use mailcraft_ui_egui::mail_view::done::Item as DoneItem;
 use serde_json::{Map, Value, json};
+
+use crate::kept_signatures::{Changes, Heard, heard};
 
 /// The capability: a data type of the Neoffice server (frappe_webmail's mailcraft_settings), named by it.
 pub const SETTINGS: &str = "https://neoffice.me/jmap/neomail-settings";
@@ -87,6 +95,8 @@ pub struct Saved {
     pub categories: Option<Vec<Category>>,
     pub senders: BTreeMap<String, JunkLists>,
     pub done: BTreeMap<String, Vec<DoneEntry>>,
+    /// What it says of the signatures; `None` from a server that doesn't keep them.
+    pub signatures: Option<Heard>,
 }
 
 /// A message marked done, as its mailbox's server keeps it: its Message-ID, the folder it was in (its id on the server), when it
@@ -112,7 +122,7 @@ fn folder_key(f: &Folder) -> Option<String> {
 }
 
 /// The accounts of the address `email` that keep their own lists (not a shared mailbox opened through another).
-fn accounts_of(mb: &Mailbox, email: &str) -> Vec<Id> {
+pub(crate) fn accounts_of(mb: &Mailbox, email: &str) -> Vec<Id> {
     mb.accounts.iter().filter(|a| a.shared_of.is_none() && !a.email.trim().is_empty() && key(&a.email) == email).map(|a| a.id).collect()
 }
 
@@ -171,9 +181,14 @@ fn folder_out(mb: &Mailbox, id: Id) -> Value {
     json!({"mailbox": mailbox, "folder": folder_key(f).unwrap_or_default(), "name": f.name})
 }
 
+/// The one object of a `NeomailSettings/get` answer.
+pub(crate) fn object(answer: &Value) -> Option<&Value> {
+    answer.get("list")?.as_array()?.iter().find(|o| o.get("id").and_then(Value::as_str) == Some(SINGLETON))
+}
+
 /// What a `NeomailSettings/get` answer says of its one object, for the mailbox `email`.
 pub fn read_answer(answer: &Value, email: &str) -> Option<Saved> {
-    let object = answer.get("list")?.as_array()?.iter().find(|o| o.get("id").and_then(Value::as_str) == Some(SINGLETON))?;
+    let object = object(answer)?;
     let rules = object.get("rules").and_then(Value::as_array).map(|r| r.iter().take(MAX_RULES).cloned().collect());
     let categories = object.get("categories").and_then(Value::as_array).map(|list| {
         list.iter()
@@ -184,7 +199,8 @@ pub fn read_answer(answer: &Value, email: &str) -> Option<Saved> {
     });
     let lists = JunkLists { safe: entries(object.get("safeSenders")), blocked: entries(object.get("blockedSenders")) };
     let done = object.get("done").and_then(Value::as_array).map(|list| list.iter().take(MAX_DONE * 2).filter_map(done_in).collect());
-    Some(Saved { rules, categories, senders: BTreeMap::from([(key(email), lists)]), done: done.into_iter().map(|done| (key(email), done)).collect() })
+    let done = done.into_iter().map(|done| (key(email), done)).collect();
+    Some(Saved { rules, categories, senders: BTreeMap::from([(key(email), lists)]), done, signatures: heard(answer, email) })
 }
 
 /// A Message-ID as it names a message: without its brackets and spaces.
@@ -649,19 +665,20 @@ pub struct Parts {
     pub categories: Option<(Vec<Category>, Vec<Category>)>,
     pub senders: BTreeMap<String, (JunkLists, JunkLists)>,
     pub done: BTreeMap<String, (Vec<DoneEntry>, Vec<DoneEntry>)>,
+    pub signatures: Changes,
 }
 
 impl Parts {
     fn is_empty(&self) -> bool {
-        self.rules.is_none() && self.categories.is_none() && self.senders.is_empty() && self.done.is_empty()
+        self.rules.is_none() && self.categories.is_none() && self.senders.is_empty() && self.done.is_empty() && self.signatures.is_empty()
     }
 
     /// Whether leaving the page while these changes wait to be written (or are being written) would lose something the person
-    /// made, which the page asks about first (`pending`): a rule, a category, a list of senders. Not what was marked done: the
+    /// made, which the page asks about first (`pending`): a rule, a category, a signature, a list of senders. Not what was marked done: the
     /// message is in its Archive whatever happens to the mark, and asking for it made a reload right after a message was marked
     /// done raise the browser's « Leave site? » (19.11).
     pub fn asks_before_leaving(&self) -> bool {
-        self.rules.is_some() || self.categories.is_some() || !self.senders.is_empty()
+        self.rules.is_some() || self.categories.is_some() || !self.senders.is_empty() || !self.signatures.is_empty()
     }
 }
 
@@ -677,7 +694,7 @@ mod run {
     use std::time::Duration;
 
     use mailcraft_jmap::{CORE, Client, Error};
-    use mailcraft_model::{Category, JunkLists, MAX_RULES};
+    use mailcraft_model::{Category, JunkLists, MAX_RULES, Mailbox};
     use mailcraft_ui_egui::MailApp;
     use serde_json::{Value, json};
 
@@ -688,6 +705,7 @@ mod run {
     };
     use crate::credentials::{Credentials, Renewal};
     use crate::host::{HostAccount, HostCredentials};
+    use crate::kept_signatures::{Changes, Heard, Keeper, LIST, heard, list};
 
     /// How often the window is compared with its base, and how long a write that didn't go through waits.
     const EVERY_MS: f64 = 2_000.0;
@@ -733,6 +751,9 @@ mod run {
         done_waiting: BTreeMap<String, Vec<DoneEntry>>,
         runs: Runs,
         done_looked: ((u64, super::RunsOver), f64),
+        /// The person's signatures, told from the page's; and what the server said of them while one was being edited.
+        signatures: Keeper,
+        signatures_waiting: Option<Heard>,
         writing: bool,
         ended: Option<Ended>,
         changed: bool,
@@ -753,8 +774,8 @@ mod run {
         STATE.with(|s| s.try_borrow().is_ok_and(|s| s.asks && (s.changed || s.writing)))
     }
 
-    /// Read what the server keeps for the mailboxes the page handed over.
-    pub fn start(accounts: &[HostAccount], credentials: Rc<HostCredentials>, ctx: egui::Context) {
+    /// Read what the server keeps for the mailboxes the page handed over, set up in `mb` with their page's signatures.
+    pub fn start(mb: &Mailbox, accounts: &[HostAccount], credentials: Rc<HostCredentials>, ctx: egui::Context) {
         let handed: Vec<(String, String)> = accounts.iter().map(|a| (key(&a.email), a.session.trim().to_string())).collect();
         if handed.is_empty() {
             return;
@@ -765,18 +786,29 @@ mod run {
             s.credentials = Some(credentials.clone());
             s.ctx = Some(ctx);
             s.reading = true;
+            let emails: Vec<String> = handed.iter().map(|(email, _)| email.clone()).collect();
+            s.signatures = Keeper::start(mb, &emails);
         });
-        wasm_bindgen_futures::spawn_local(read(credentials, handed, READS));
+        wasm_bindgen_futures::spawn_local(read(credentials, handed, READS, None));
     }
 
-    /// Read the mailboxes `handed`, each tried `tries` times, and leave what came for the next frame.
-    async fn read(credentials: Rc<HostCredentials>, handed: Vec<(String, String)>, tries: u32) {
+    /// Read the mailboxes `handed`, each tried `tries` times, and leave what came for the next frame. The signatures, the same
+    /// in every mailbox, come from the first that answers, unless they are at the state `known`, the one this window knows.
+    async fn read(credentials: Rc<HostCredentials>, handed: Vec<(String, String)>, tries: u32, known: Option<String>) {
         let mut saved = Saved::default();
         let mut answered = Vec::new();
         for (email, session) in &handed {
             for attempt in 0..tries {
                 let got = match connect(&credentials, email, session).await {
-                    Ok(Some(client)) => get(&client, email).await.map(Some),
+                    Ok(Some(client)) => match get(&client, email).await {
+                        Ok((mut got, state)) => {
+                            if let Some(said) = got.signatures.as_mut().filter(|_| answered.is_empty()) {
+                                signatures_of(&client, said, known.as_deref()).await;
+                            }
+                            Ok(Some((got, state)))
+                        }
+                        Err(e) => Err(e),
+                    },
                     Ok(None) => Ok(None),
                     Err(e) => Err(e),
                 };
@@ -785,6 +817,9 @@ mod run {
                         if answered.is_empty() {
                             saved.rules = got.rules;
                             saved.categories = got.categories;
+                            saved.signatures = got.signatures;
+                        } else if let (Some(all), Some(said)) = (&mut saved.signatures, got.signatures) {
+                            all.choices.extend(said.choices);
                         }
                         saved.senders.extend(got.senders);
                         saved.done.extend(got.done);
@@ -828,6 +863,12 @@ mod run {
                     }
                 }
             }
+            // (Not under the hands of who is changing one: what they save then is merged with it.)
+            if !app.session.signature_edit.as_ref().is_some_and(|e| e.dirty)
+                && let Some(said) = s.signatures_waiting.take()
+            {
+                put |= put_signatures(s, app, &said);
+            }
             if let Some((rules, since)) = s.rules_waiting.take() {
                 match put_rules(&mut app.session.mailbox, &rules) {
                     Some(aside) => {
@@ -868,6 +909,7 @@ mod run {
                 s.asked_at = now;
                 s.asks |= changes(s, app).asks_before_leaving();
             }
+            app.hosted_signatures = s.signatures.standing(&app.session.mailbox);
             if s.writing || s.reading || s.answered.is_empty() {
                 return;
             }
@@ -898,7 +940,8 @@ mod run {
                         s.reading = true;
                         s.read_at = now;
                         let answered: Vec<(String, String)> = s.handed.iter().filter(|(e, _)| s.answered.contains(e)).cloned().collect();
-                        wasm_bindgen_futures::spawn_local(read(credentials, answered, 1));
+                        let known = s.signatures.known().map(str::to_string);
+                        wasm_bindgen_futures::spawn_local(read(credentials, answered, 1, known));
                     }
                 }
             }
@@ -907,6 +950,20 @@ mod run {
                 ctx.request_repaint_after(Duration::from_millis(EVERY_MS as u64));
             }
         });
+    }
+
+    /// Put what the server said of the signatures into the window; the one open in File › Signatures, which has no changes, is
+    /// opened again when it is no longer the same. Whether anything changed.
+    fn put_signatures(s: &mut State, app: &mut MailApp, said: &Heard) -> bool {
+        let open = app.session.signature_edit.as_ref().map(|e| e.signature.clone());
+        let put = s.signatures.hear(&mut app.session.mailbox, said);
+        if let Some(open) = open.filter(|open| put && app.session.mailbox.signature(&open.name) != Some(open)) {
+            let _ = app.execute("signature.close", json!({"discard": true}));
+            if app.session.mailbox.signature(&open.name).is_some() {
+                let _ = app.execute("signature.open", json!({"name": open.name}));
+            }
+        }
+        put
     }
 
     /// What the window holds as done of the mailbox `email`, in the server's shape.
@@ -992,6 +1049,10 @@ mod run {
                 _ => {}
             }
         }
+        if saved.signatures.is_some() {
+            // (Put at this frame, or once the signature being changed is saved.)
+            s.signatures_waiting = saved.signatures;
+        }
         for (email, server) in saved.senders {
             let local = here.senders.get(&email).cloned().unwrap_or_default();
             let fresh = match s.senders.get(&email) {
@@ -1058,7 +1119,7 @@ mod run {
                 (here != *base).then(|| (email.clone(), (base.clone(), here)))
             })
             .collect();
-        Parts { rules, categories, senders, done }
+        Parts { rules, categories, senders, done, signatures: s.signatures.changes(&app.session.mailbox) }
     }
 
     /// Take in how a write ended: what was written is the parts' base; what another window wrote since, and the window
@@ -1101,6 +1162,7 @@ mod run {
             }
             s.done.insert(email, merged);
         }
+        s.signatures.wrote(ended.written.signatures);
         let refused = ended.refused;
         if !refused.is_empty() {
             log::warn!("kept settings: the server refused some of them for good; they are not tried again");
@@ -1117,24 +1179,25 @@ mod run {
         for (email, (_, sent)) in refused.done {
             s.done.insert(email, sent);
         }
+        s.signatures.was_refused(refused.signatures);
         if ended.failed {
             s.next = now + AGAIN_MS;
         }
         put
     }
 
-    /// Write the rules and categories to the mailbox `first` and each mailbox's lists to it. Each is read again first:
+    /// Write the rules, categories and signatures to the mailbox `first` and each mailbox's lists to it. Each is read again first:
     /// what another window wrote since the base is merged with this window's ([`merge3`]), and written only if the
     /// server still holds what was read (`ifInState`), else read and merged again.
     async fn write(credentials: &HostCredentials, handed: &[(String, String)], first: &str, parts: Parts, now: i64) -> Ended {
         let mut ended = Ended::default();
         let mut emails: Vec<String> = parts.senders.keys().cloned().collect();
-        for email in parts.done.keys() {
+        for email in parts.done.keys().chain(parts.signatures.choices.keys()) {
             if !emails.contains(email) {
                 emails.push(email.clone());
             }
         }
-        let person = parts.rules.is_some() || parts.categories.is_some();
+        let person = parts.rules.is_some() || parts.categories.is_some() || parts.signatures.signatures.is_some();
         if person && !emails.iter().any(|e| e == first) {
             emails.insert(0, first.to_string());
         }
@@ -1145,6 +1208,7 @@ mod run {
             let categories = if mine { parts.categories.clone() } else { None };
             let lists = parts.senders.get(&email).cloned();
             let done = parts.done.get(&email).cloned();
+            let signatures = parts.signatures.of(&email, mine);
             let refuse = |ended: &mut Ended| {
                 if let Some(rules) = &rules {
                     ended.refused.rules = Some(rules.clone());
@@ -1164,6 +1228,7 @@ mod run {
                 // The server no longer keeps them
                 Ok(None) => {
                     refuse(&mut ended);
+                    ended.refused.signatures.extend(signatures);
                     continue;
                 }
                 Err(e) => {
@@ -1172,6 +1237,21 @@ mod run {
                     continue;
                 }
             };
+            // The signatures on their own: too large for the server, they don't take the other parts down with them.
+            if !signatures.is_empty() {
+                match write_signatures(&client, &email, &signatures).await {
+                    Ok(Written::Yes) => ended.written.signatures.extend(signatures),
+                    Ok(Written::Refused) => ended.refused.signatures.extend(signatures),
+                    Err(Error::Refused { kind, .. }) if for_good(&kind) => ended.refused.signatures.extend(signatures),
+                    Ok(Written::Unknown) | Err(_) => {
+                        log::warn!("kept settings: the signatures couldn't be written");
+                        ended.failed = true;
+                    }
+                }
+            }
+            if rules.is_none() && categories.is_none() && lists.is_none() && done.is_none() {
+                continue;
+            }
             let mut tries = 0;
             let outcome = loop {
                 tries += 1;
@@ -1250,10 +1330,62 @@ mod run {
         Ok((written(&answer), merged))
     }
 
+    /// Write the signatures and what the mailbox `email` starts with, as [`write`] does the other parts: what the server holds is
+    /// read first, merged, and written if it still holds it, else read and merged again. A server that no longer keeps them
+    /// refuses them.
+    async fn write_signatures(client: &Client<crate::fetch::Fetch>, email: &str, sent: &Changes) -> Result<Written, Error> {
+        let mut tries = 0;
+        loop {
+            tries += 1;
+            let mut answers = client.call(&[CORE, SETTINGS], vec![(GET, light(client)), (GET, whole(client))]).await?;
+            let answer = answers.take(0)?;
+            if heard(&answer, email).is_none() {
+                return Ok(Written::Refused);
+            }
+            let server = list(&answers.take(1)?);
+            let mut args = json!({"accountId": client.account_id(), "update": sent.update(email, server.as_deref())});
+            if let (Some(state), Some(o)) = (answer.get("state").and_then(Value::as_str), args.as_object_mut()) {
+                o.insert("ifInState".into(), json!(state));
+            }
+            let answer = match client.call(&[CORE, SETTINGS], vec![(SET, args)]).await {
+                Ok(mut answers) => answers.take(0),
+                Err(e) => Err(e),
+            };
+            match answer {
+                Err(Error::Refused { kind, .. }) if kind == "stateMismatch" && tries < WRITES => {}
+                other => return other.map(|answer| written(&answer)),
+            }
+        }
+    }
+
+    /// Read the signatures themselves into `said`, when they are not at the state `known`. One that doesn't come is asked for
+    /// again at the next reading.
+    async fn signatures_of(client: &Client<crate::fetch::Fetch>, said: &mut Heard, known: Option<&str>) {
+        if said.state.is_none() || said.state.as_deref() == known {
+            return;
+        }
+        let answer = match client.call(&[CORE, SETTINGS], vec![(GET, whole(client))]).await {
+            Ok(mut answers) => answers.take(0),
+            Err(e) => Err(e),
+        };
+        match answer {
+            Ok(answer) => said.list = list(&answer),
+            Err(e) => log::warn!("kept settings: the signatures couldn't be read ({})", kind(&e)),
+        }
+    }
+
+    /// What a `NeomailSettings/get` asks: everything but the signatures, and the signatures.
+    fn light(client: &Client<crate::fetch::Fetch>) -> Value {
+        json!({"accountId": client.account_id(), "ids": [SINGLETON]})
+    }
+
+    fn whole(client: &Client<crate::fetch::Fetch>) -> Value {
+        json!({"accountId": client.account_id(), "ids": [SINGLETON], "properties": [LIST]})
+    }
+
     /// What the mailbox's server keeps, and the state it is at.
     async fn get(client: &Client<crate::fetch::Fetch>, email: &str) -> Result<(Saved, Option<String>), Error> {
-        let args = json!({"accountId": client.account_id(), "ids": [SINGLETON]});
-        let mut answers = client.call(&[CORE, SETTINGS], vec![(GET, args)]).await?;
+        let mut answers = client.call(&[CORE, SETTINGS], vec![(GET, light(client))]).await?;
         let answer = answers.take(0)?;
         let state = answer.get("state").and_then(Value::as_str).map(str::to_string);
         let saved = read_answer(&answer, email).ok_or_else(|| Error::Protocol("no settings in the answer".into()))?;

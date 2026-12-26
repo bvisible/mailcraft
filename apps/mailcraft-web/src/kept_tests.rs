@@ -620,6 +620,8 @@ fn the_page_asks_before_it_is_left_for_the_persons_rules_categories_and_lists_no
     assert!(categories.asks_before_leaving(), "a category");
     let senders = Parts { senders: BTreeMap::from([(ADA.to_string(), (JunkLists::default(), JunkLists::default()))]), ..Default::default() };
     assert!(senders.asks_before_leaving(), "a list of senders");
+    let made = crate::kept_signatures::Changes { signatures: Some((Vec::new(), Vec::new())), ..Default::default() };
+    assert!(Parts { signatures: made, ..Default::default() }.asks_before_leaving(), "a signature");
     // A done mark with a rule: the rule asks.
     let both = Parts { rules: rules.rules.clone(), ..done };
     assert!(both.asks_before_leaving());

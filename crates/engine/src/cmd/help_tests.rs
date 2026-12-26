@@ -28,6 +28,18 @@ fn help_pages_are_the_projects_own_and_name_nobody() {
     }
 }
 
+/// //// Neoffice — a hosting page's tab is Neoffice's, not a release of the project's: What's New is the novelties of Neoffice's own
+/// //// Neoffice — public manual. Red on 26.12.2026: it opened the upstream release page.
+#[test]
+fn whats_new_in_a_hosting_pages_tab_is_neoffices_novelties() {
+    let mut s = Session::empty();
+    s.keeps_local = false;
+    let told = s.run("help.whatsNew", &json!({})).unwrap();
+    assert_eq!(told, json!({"url": "https://wiki.neoffice.ch/wiki/nouveautes", "version": VERSION}));
+    s.keeps_local = true;
+    assert!(url(&mut s, "help.whatsNew").starts_with(REPOSITORY), "a window of its own has the project's");
+}
+
 #[test]
 fn the_account_page_says_the_version_and_the_accounts() {
     let mut s = Session::empty();

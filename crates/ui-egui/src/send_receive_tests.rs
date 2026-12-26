@@ -118,6 +118,32 @@ fn help_answers_the_projects_pages_and_feedback_opens_report_a_problem() {
     assert!(matches!(a.dialog, Some(crate::dialogs::Dialog::ReportProblem(_))), "Report a Problem says what goes before anything does");
 }
 
+/// The addresses the window asked the system to open since it was last read.
+fn opened(ctx: &egui::Context) -> Vec<(String, bool)> {
+    let commands = ctx.output_mut(|o| std::mem::take(&mut o.commands));
+    commands.into_iter().filter_map(|c| if let egui::OutputCommand::OpenUrl(open) = c { Some((open.url, open.new_tab)) } else { None }).collect()
+}
+
+/// //// Neoffice — What's New in a hosting page's tab opens Neoffice's novelties, in a new tab. (Red on 26.12.2026: the project's
+/// //// Neoffice — release page; and the window opened no other address than the project's.)
+#[test]
+fn whats_new_opens_neoffices_novelties_in_a_hosting_pages_tab_and_the_projects_release_elsewhere() {
+    let (mut a, _, _) = window();
+    let ctx = egui::Context::default();
+    a.ctx = Some(ctx.clone());
+    a.session.keeps_local = false;
+    a.run("help.whatsNew", json!({})).unwrap();
+    assert_eq!(opened(&ctx), [("https://wiki.neoffice.ch/wiki/nouveautes".to_string(), true)]);
+    a.session.keeps_local = true;
+    a.run("help.whatsNew", json!({})).unwrap();
+    assert!(matches!(opened(&ctx).as_slice(), [(url, true)] if url.starts_with(mailcraft_engine::cmd::help::REPOSITORY)));
+    // Nothing else is opened, were an answer to name it.
+    for url in ["https://example.org/", "https://wiki.neoffice.ch/wiki/nouveautes.example.org/"] {
+        super::after_owner(&mut a, "help.whatsNew", &Ok(json!({"url": url})));
+        assert_eq!(opened(&ctx), [], "{url}");
+    }
+}
+
 #[test]
 fn file_account_shows_the_about_page() {
     let (mut a, account, _) = window();

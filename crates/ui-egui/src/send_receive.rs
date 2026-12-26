@@ -62,7 +62,9 @@ pub(crate) fn after_owner(app: &mut MailApp, id: &str, r: &Result<Value, String>
         }
         "help.help" | "help.training" | "help.support" | "help.whatsNew" => {
             // Only the project's own pages, which the engine names.
-            let Some(url) = v.get("url").and_then(Value::as_str).filter(|u| u.starts_with(mailcraft_engine::cmd::help::REPOSITORY)) else {
+            // //// Neoffice — and Neoffice's novelties, What's New of a hosting page's tab.
+            use mailcraft_engine::cmd::help::{NOVELTIES, REPOSITORY};
+            let Some(url) = v.get("url").and_then(Value::as_str).filter(|u| u.starts_with(REPOSITORY) || *u == NOVELTIES) else {
                 return;
             };
             if let Some(ctx) = app.ctx.clone() {

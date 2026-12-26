@@ -402,7 +402,7 @@ pub fn options(app: &mut MailApp, ui: &mut Ui, t: &Tokens) {
             let _ = app.run("ui.senderImages", json!({"value": on}));
         }
         let said = tl!(
-            "Your Neoffice server asks the website of the sender's domain for its icon and keeps it a week, for everyone of your company. That site learns that your company's server asked for its icon, not who you are nor which message. Never for free mail services (Gmail, Outlook.com, Bluewin…), whose senders keep their initials, never for Junk E-mail, and only for the people you know or whose pictures you chose to download."
+            "Your Neoffice server asks the website of the sender's domain for its icon and keeps it a week, for everyone of your company. That site learns that your company's server asked for its icon, not who you are nor which message. Never for free mail services (Gmail, Bluewin…), whose senders keep their initials, never for Junk E-mail, and only for the people you know or whose pictures you chose to download."
         );
         ui.label(egui::RichText::new(said).color(t.text_dim));
         return;

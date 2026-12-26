@@ -529,6 +529,17 @@ A file this fork adds says so in its first lines. `.github/workflows/neoffice-ma
   (below) the round is in the lead column, in the unread dot's place under the pointer, and a day's title has its round
   there too; a message « Afficher les traités » lists as done wears it full, and a click puts it back in its account's
   Inbox (`done::listed_done_round`). In the Neoffice look the unread dot is the signal.
+- The signatures a person makes in a hosting page's tab (File › Signatures) are kept on its server between visits
+  (neoffice-maintenance#3596), the fifth part of `NeomailSettings`: `signatures`, the person's (the window has one list for all its
+  mailboxes), answered only when asked for by name and written apart from the other parts, `signaturesState`, the state they are at,
+  and `signatureChoice`, what each mailbox starts its messages with. `apps/mailcraft-web/src/kept_signatures.rs` tells them from the
+  page's (the company's, named after the mailbox's address, made again at every visit and never written; one the person changed is
+  theirs) and merges two windows' by name; kept.rs reads, puts and writes them, and says whether they are kept
+  (`MailApp::hosted_signatures`), which `crates/ui-egui/src/hosted_signatures.rs` tells the person. Upstream keeps them on the
+  computer, as this fork does in a window that keeps its mailbox. A signature with changes not saved is unsent work (`unsent.rs`).
+- What's New (`help.whatsNew`) in a hosting page's tab opens Neoffice's novelties in its public manual (`help::NOVELTIES`, a second
+  address `send_receive::after_owner` lets the window open), not the project's release page; and File › Options there names no
+  computer for the clock's zone (`backstage.rs`), nor Outlook.com among the free mail services (`sender_images.rs`).
 - « Classer dans » (neoffice-maintenance#3142), a person's choice of tab for a message of the Inbox in a hosting page's tab,
   kept by the mailbox's server for its sender (frappe_webmail's `mailcraft_stream`, `NeomailStream/set` under
   `https://neoffice.me/jmap/neomail-stream`, offered where the account's capability says `correct: true`); upstream has no

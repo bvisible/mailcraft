@@ -11,7 +11,8 @@
 //!   with something typed into it: an appointment's, a contact's.
 //! - In a tab that keeps nothing of its own between visits ([`mailcraft_engine::Session::keeps_local`] false): what the person
 //!   wrote here that waits to go to a server and would not be there at the next visit: a change of an event or of a contact,
-//!   mail that waits in an Outbox, a draft saved here that the next run files on the server.
+//!   mail that waits in an Outbox, a draft saved here that the next run files on the server; and a signature being changed,
+//!   whose changes are not saved (saved, the web build writes it to the server, and says itself when it hasn't yet).
 //! - What the notes' own question before leaving counts ([`MailApp::notes_unsent`]): a change of a note that waits to
 //!   go, a note here alone, words typed into a note and not in it yet.
 //!
@@ -35,12 +36,13 @@ impl MailApp {
     }
 
     /// Whether something the person wrote here waits to go to a server: a change of an event or of a contact not yet told to it,
-    /// mail in an Outbox, a draft to file.
+    /// mail in an Outbox, a draft to file, a signature not saved yet.
     fn written_waits_to_go(&self) -> bool {
         let mb = &self.session.mailbox;
         let outbox = mb.folders.iter().filter(|f| f.kind == FolderKind::Outbox).any(|f| mb.count(f.id) > 0);
         let drafts = mb.accounts.iter().any(|a| jmap_send::pending_drafts(mb, a.id) > 0);
-        !mb.event_changes.is_empty() || !mb.book_changes.is_empty() || outbox || drafts
+        let signature = self.session.signature_edit.as_ref().is_some_and(|e| e.dirty);
+        signature || !mb.event_changes.is_empty() || !mb.book_changes.is_empty() || outbox || drafts
     }
 }
 
@@ -74,6 +76,20 @@ mod tests {
         assert!(app.unsent_work(), "typed into");
         app.execute("compose.discard", json!({})).unwrap();
         assert!(!app.unsent_work(), "thrown away: nothing left");
+    }
+
+    #[test]
+    fn a_signature_changed_and_not_saved_yet_is_unsent_work_in_a_tab_that_keeps_nothing() {
+        for keeps_local in [false, true] {
+            let mut app = window(keeps_local);
+            app.execute("signature.set", json!({"name": "Short", "text": "Ada"})).unwrap();
+            app.execute("signature.open", json!({"name": "Short"})).unwrap();
+            assert!(!app.unsent_work(), "opened, as it is");
+            app.execute("compose.type", json!({"text": "Dr "})).unwrap();
+            assert_eq!(app.unsent_work(), !keeps_local, "keeps_local {keeps_local}: typed into");
+            app.execute("signature.save", json!({})).unwrap();
+            assert!(!app.unsent_work(), "saved: the page's server is told by itself (the web build's kept.rs)");
+        }
     }
 
     #[test]

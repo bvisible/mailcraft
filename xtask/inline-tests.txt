@@ -145,5 +145,4 @@ crates/model/src/book.rs
 crates/model/src/sync/jmap_pim.rs
 crates/ui-egui/src/calendar_ticks.rs
 crates/ui-egui/src/host_diagnostics.rs
-crates/ui-egui/src/hosted_signatures.rs
 crates/ui-egui/src/unsent.rs

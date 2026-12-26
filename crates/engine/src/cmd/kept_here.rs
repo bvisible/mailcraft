@@ -410,7 +410,7 @@ mod tests {
             assert!(refused.contains(NO_SUPPORT_HERE), "{id}: {refused}");
             assert_eq!(s.registry.get(id).and_then(|spec| (spec.enabled)(&s)), Some(NO_SUPPORT_HERE), "{id}");
         }
-        // The pages that only say what MailCraft is stay, and a session that keeps its own offers all.
+        // The pages that only say what MailCraft is stay (What's New is Neoffice's there), and a session that keeps its own offers all.
         for id in ["help.help", "help.training", "help.whatsNew"] {
             assert!(s.run(id, &json!({})).is_ok(), "{id}");
         }

@@ -431,8 +431,9 @@ mod shared_calendars;
 #[cfg(test)]
 mod shared_calendars_tests;
 mod shared_mailboxes;
-// //// Neoffice — File › Signatures in a tab of a hosting page: its site's signatures, and where they are written.
-mod hosted_signatures;
+// //// Neoffice — File › Signatures in a tab of a hosting page: its site's signatures, and where they are written; whether its server
+// keeps the person's own (public: the browser build says it).
+pub mod hosted_signatures;
 // //// Neoffice — File › Info in a tab of a hosting page: its mailboxes are set up on its site, and their Settings open it.
 mod hosted_accounts;
 // //// Neoffice — a rule in words, in the interface's language: upstream's since v0.16.0 (#1821, `forms::rules::describe`), held by the fork's tests.
@@ -2650,6 +2651,9 @@ pub struct MailApp {
     pub(crate) signature_file_history: signature_files::History,
     /// File › Signatures › Rename: the name being typed for a signature, until it is kept.
     signature_rename: Option<signatures::Rename>,
+    /// //// Neoffice — whether the server of a hosting page's mailboxes keeps the signatures made in its tab: the browser build says
+    /// //// Neoffice — it, at each frame (kept.rs), and File › Signatures tells the person (`hosted_signatures.rs`).
+    pub hosted_signatures: hosted_signatures::Standing,
     /// The last input the window was given, by kind only (never what was typed), for
     /// `ui.inspect`: what a script looks at when typing or the keyboard goes astray.
     pub(crate) input_trail: std::collections::VecDeque<String>,
@@ -3221,6 +3225,7 @@ impl MailApp {
             signature_file_preview: None,
             signature_file_history: Default::default(),
             signature_rename: None,
+            hosted_signatures: Default::default(), // //// Neoffice — see the field.
             input_trail: std::collections::VecDeque::new(),
             reveal_selection: false,
             reveal_centered: false,

@@ -16,15 +16,15 @@ use mailcraft_model::remote::{CalendarsDownload, ContactsDownload, EventsDownloa
 use mailcraft_model::{Labeled, Mailbox, Rights};
 use serde_json::{Value, json};
 
+use crate::hosted_signatures::Standing;
 use crate::{MailApp, Services};
 
 /// Wednesday 2026-10-14 16:00 UTC.
 const NOW: i64 = 1_791_993_600;
 const ME: &str = "noor@lumen.example";
-/// What is never drawn there; but for the zone of the clock, which is the computer's, and the microphone, which is in it.
+/// What is never drawn there; but for the microphone, which is in a computer.
 const NEVER: [&str; 4] = ["computer", "Computer", "device", "Outlook"];
-/// (Outlook.com is one of the free mail services whose senders keep their initials.)
-const BUT: [&str; 3] = ["This computer's, wherever it goes", "No microphone found on this computer.", "Gmail, Outlook.com, Bluewin"];
+const BUT: [&str; 1] = ["No microphone found on this computer."];
 
 /// A hosting page's tab with Noor's mailbox: her calendar and a colleague's, an appointment, a meeting she organizes, a contact
 /// of her own and a rule.
@@ -147,6 +147,13 @@ fn nothing_drawn_in_a_hosting_pages_tab_names_a_computer_or_outlook() {
     for page in ["info", "open", "options", "signatures", "about"] {
         run(&mut h, "ui.backstage", json!({"value": true, "page": page}));
         found.extend(wrong(&h, page));
+    }
+    // File › Signatures once the page's server keeps them, and when it wouldn't take them.
+    run(&mut h, "ui.backstage", json!({"value": true, "page": "signatures"}));
+    for standing in [Standing::Kept, Standing::Refused] {
+        h.state_mut().hosted_signatures = standing;
+        h.run_steps(2);
+        found.extend(wrong(&h, "signatures kept"));
     }
     run(&mut h, "ui.backstage", json!({"value": false}));
     // People since upstream's v0.16.0: a contact's card (where it is kept, #1917), the list of contacts folders, and the form.

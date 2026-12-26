@@ -12,6 +12,8 @@ use crate::{CmdResult, CommandSpec, Session};
 
 /// The project's repository, as the build names it (`https://github.com/…/mailcraft`).
 pub const REPOSITORY: &str = env!("CARGO_PKG_REPOSITORY");
+/// //// Neoffice — the novelties of Neoffice, in its public manual: What's New of a hosting page's tab.
+pub const NOVELTIES: &str = "https://wiki.neoffice.ch/wiki/nouveautes";
 /// This copy's version.
 pub const VERSION: &str = env!("CARGO_PKG_VERSION");
 
@@ -31,8 +33,9 @@ pub fn specs() -> Vec<CommandSpec> {
         CommandSpec::new("help.feedback", "Feedback", "Help › Help", feedback).pure().when(super::kept_here::support_refusal).params(
             r#"{} — answers {"url", "dialog": "reportProblem"}: the project's page for a new issue. The window opens its Report a Problem window instead, which says what goes with a report before anything is opened or sent"#,
         ),
+        // //// Neoffice — in a hosting page's tab, Neoffice's novelties ([`NOVELTIES`]).
         CommandSpec::new("help.whatsNew", "What's New", "Help › Help", whats_new).pure().params(
-            r#"{} — answers {"url", "version"}: the release notes of this version, on the project's releases page. The window opens it in the system's browser"#,
+            r#"{} — answers {"url", "version"}: the release notes of this version, on the project's releases page (in a tab a site opened, what is new in Neoffice, in its public manual). The window opens it in the system's browser"#,
         ),
         CommandSpec::new("file.account", "Account", "File", account).pure().params(
             r#"{} — answers {"version", "accounts": [{"id", "name", "email", "kind"}], "offline": bool}: this copy of MailCraft and the accounts it has. The window shows File › About"#,
@@ -61,7 +64,12 @@ fn feedback(_: &mut Session, _: &Value) -> CmdResult {
     Ok(json!({"url": page("issues/new/choose"), "dialog": "reportProblem"}))
 }
 
-fn whats_new(_: &mut Session, _: &Value) -> CmdResult {
+fn whats_new(s: &mut Session, _: &Value) -> CmdResult {
+    // //// Neoffice — upstream answers the project's release page: a hosting page's tab is Neoffice's, updated with it, and what is
+    // new there is written for its users in its manual, in their language (maintenance#3596).
+    if !s.keeps_local {
+        return Ok(json!({"url": NOVELTIES, "version": VERSION}));
+    }
     Ok(json!({"url": page(&format!("releases/tag/v{VERSION}")), "version": VERSION}))
 }
 
