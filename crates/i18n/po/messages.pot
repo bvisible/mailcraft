@@ -3726,6 +3726,11 @@ msgid "Changed {when}"
 msgstr ""
 
 #. interface
+#: crates/ui-egui/src/hosted_signatures.rs
+msgid "Changed: saved in a moment."
+msgstr ""
+
+#. interface
 #: crates/ui-egui/src/signatures.rs
 msgid "Changed: saved when you choose another signature or leave this page."
 msgstr ""
@@ -13132,6 +13137,11 @@ msgid "Not saved yet: tried again shortly."
 msgstr ""
 
 #. interface
+#: crates/ui-egui/src/hosted_signatures.rs
+msgid "Not saved: a signature holds at most {max} characters, and this one has {n}."
+msgstr ""
+
+#. interface
 #: crates/ui-egui/src/notes_view.rs
 msgid "Not saved: {why}"
 msgstr ""
@@ -21437,6 +21447,11 @@ msgstr ""
 
 #. interface
 #: crates/ui-egui/src/hosted_signatures.rs
+msgid "The server could not keep this change: see the top of the page."
+msgstr ""
+
+#. interface
+#: crates/ui-egui/src/hosted_signatures.rs
 msgid "The server could not keep your signatures, which may be too large together: what you changed here is lost when this tab closes. Make their pictures smaller, or delete one."
 msgstr ""
 
@@ -26142,6 +26157,11 @@ msgstr ""
 msgid "a picture in a message is at most {mb} MB"
 msgstr ""
 
+#. interface
+#: crates/ui-egui/src/i18n/run_words/rows.rs
+msgid "a picture in a signature is at most {n} KB"
+msgstr ""
+
 #. what a command says
 #: crates/engine/src/cmd/save_picture.rs
 msgid "a picture is at most {mb} MB"
@@ -26272,6 +26292,16 @@ msgstr ""
 msgid "a sign-in with {provider} comes back through a loopback port only"
 msgstr ""
 
+#. interface
+#: crates/ui-egui/src/i18n/run_words/rows.rs
+msgid "a signature holds at most {n} characters"
+msgstr ""
+
+#. interface
+#: crates/ui-egui/src/i18n/run_words/rows.rs
+msgid "a signature holds at most {n} pictures"
+msgstr ""
+
 #. why a command can't run
 #: crates/engine/src/cmd/quote_edit.rs
 msgid "a signature is open"
@@ -26290,6 +26320,11 @@ msgstr ""
 #. what a command says
 #: crates/model/src/signature.rs
 msgid "a signature's pictures are PNG, JPEG or GIF (many mail programs can't show other kinds)"
+msgstr ""
+
+#. interface
+#: crates/ui-egui/src/i18n/run_words/rows.rs
+msgid "a signature's pictures are at most {n} KB together"
 msgstr ""
 
 #. what a command says
@@ -26330,6 +26365,11 @@ msgstr ""
 #. what a command says
 #: crates/engine/src/cmd/account.rs
 msgid "an Exchange server account's server, address and user name can't be changed once its mail is here: remove it and add the other one"
+msgstr ""
+
+#. interface
+#: crates/ui-egui/src/i18n/run_words/rows.rs
+msgid "an HTML signature is at most {n} KB"
 msgstr ""
 
 #. what a command says

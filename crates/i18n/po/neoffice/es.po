@@ -5416,3 +5416,27 @@ msgstr "Sus firmas se guardan en el servidor: las encontrará donde abra su corr
 
 msgid "The server could not keep your signatures, which may be too large together: what you changed here is lost when this tab closes. Make their pictures smaller, or delete one."
 msgstr "El servidor no ha podido guardar sus firmas: juntas, quizá pesan demasiado. Lo que ha cambiado aquí se perderá al cerrar esta pestaña. Reduzca el tamaño de las imágenes, o elimine una de ellas."
+
+msgid "Not saved: a signature holds at most {max} characters, and this one has {n}."
+msgstr "No guardada: una firma admite como máximo {max} caracteres, y esta tiene {n}."
+
+msgid "Changed: saved in a moment."
+msgstr "Cambiada: se guardará en un momento."
+
+msgid "The server could not keep this change: see the top of the page."
+msgstr "El servidor no ha podido guardar este cambio: consulte la parte superior de la página."
+
+msgid "a signature holds at most {n} characters"
+msgstr "Una firma admite como máximo {n} caracteres"
+
+msgid "a signature holds at most {n} pictures"
+msgstr "Una firma admite como máximo {n} imágenes"
+
+msgid "an HTML signature is at most {n} KB"
+msgstr "Una firma HTML pesa como máximo {n} KB"
+
+msgid "a picture in a signature is at most {n} KB"
+msgstr "Una imagen de una firma pesa como máximo {n} KB"
+
+msgid "a signature's pictures are at most {n} KB together"
+msgstr "Las imágenes de una firma pesan como máximo {n} KB en total"

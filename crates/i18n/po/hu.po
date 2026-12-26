@@ -4390,6 +4390,11 @@ msgid "Changed {when}"
 msgstr ""
 
 #. interface
+#: crates/ui-egui/src/hosted_signatures.rs
+msgid "Changed: saved in a moment."
+msgstr ""
+
+#. interface
 #: crates/ui-egui/src/signatures.rs
 #, fuzzy
 msgid "Changed: saved when you choose another signature or leave this page."
@@ -15464,6 +15469,11 @@ msgid "Not saved yet: tried again shortly."
 msgstr ""
 
 #. interface
+#: crates/ui-egui/src/hosted_signatures.rs
+msgid "Not saved: a signature holds at most {max} characters, and this one has {n}."
+msgstr ""
+
+#. interface
 #: crates/ui-egui/src/notes_view.rs
 msgid "Not saved: {why}"
 msgstr ""
@@ -25299,6 +25309,11 @@ msgstr "A kiszolgáló nem tudja megtartani ezt a módosítást: {why}. Törölj
 
 #. interface
 #: crates/ui-egui/src/hosted_signatures.rs
+msgid "The server could not keep this change: see the top of the page."
+msgstr ""
+
+#. interface
+#: crates/ui-egui/src/hosted_signatures.rs
 msgid "The server could not keep your signatures, which may be too large together: what you changed here is lost when this tab closes. Make their pictures smaller, or delete one."
 msgstr ""
 
@@ -30791,6 +30806,11 @@ msgstr "egy üzenetben található kép egy PNG, JPEG, GIF vagy WebP fájl"
 msgid "a picture in a message is at most {mb} MB"
 msgstr "egy kép egy üzenetben legfeljebb {mb} MB"
 
+#. interface
+#: crates/ui-egui/src/i18n/run_words/rows.rs
+msgid "a picture in a signature is at most {n} KB"
+msgstr ""
+
 #. what a command says
 #: crates/engine/src/cmd/save_picture.rs
 #, fuzzy
@@ -30947,6 +30967,16 @@ msgstr "a saját identitásszolgáltatóval történő bejelentkezés csak level
 msgid "a sign-in with {provider} comes back through a loopback port only"
 msgstr "a(z) {provider} bejelentkezés csak visszacsatolási porton keresztül tér vissza"
 
+#. interface
+#: crates/ui-egui/src/i18n/run_words/rows.rs
+msgid "a signature holds at most {n} characters"
+msgstr ""
+
+#. interface
+#: crates/ui-egui/src/i18n/run_words/rows.rs
+msgid "a signature holds at most {n} pictures"
+msgstr ""
+
 #. why a command can't run
 #: crates/engine/src/cmd/quote_edit.rs
 #, fuzzy
@@ -30970,6 +31000,11 @@ msgstr "egy aláírás nyitva van: képei méretét a signature.picture.set para
 #, fuzzy
 msgid "a signature's pictures are PNG, JPEG or GIF (many mail programs can't show other kinds)"
 msgstr "az aláírás képei PNG, JPEG vagy GIF (sok levelezőprogram nem mutathat más típusú)"
+
+#. interface
+#: crates/ui-egui/src/i18n/run_words/rows.rs
+msgid "a signature's pictures are at most {n} KB together"
+msgstr ""
 
 #. what a command says
 #: crates/engine/src/cmd/tasks.rs
@@ -31018,6 +31053,11 @@ msgstr "egy titkosított levél van megnyitva az ablakban: a szövege nem jeleni
 #, fuzzy
 msgid "an Exchange server account's server, address and user name can't be changed once its mail is here: remove it and add the other one"
 msgstr "a Exchange szerverfiók szervere, címe és felhasználóneve nem módosítható, ha a levelezés itt van: távolítsa el és adja hozzá a másikat"
+
+#. interface
+#: crates/ui-egui/src/i18n/run_words/rows.rs
+msgid "an HTML signature is at most {n} KB"
+msgstr ""
 
 #. what a command says
 #: crates/model/src/signature.rs

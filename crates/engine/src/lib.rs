@@ -83,6 +83,10 @@ pub mod sample;
 pub mod send_warnings;
 pub mod sender_warnings;
 mod session;
+// //// Neoffice — a signature saved by itself while it is typed, in a hosting page's tab.
+mod signature_alone;
+#[cfg(test)]
+mod signature_alone_tests;
 // //// Neoffice — the seal of a Digital signature in a hosting page's tab.
 #[cfg(test)]
 mod hosted_signature_tests;

@@ -4390,6 +4390,11 @@ msgid "Changed {when}"
 msgstr ""
 
 #. interface
+#: crates/ui-egui/src/hosted_signatures.rs
+msgid "Changed: saved in a moment."
+msgstr ""
+
+#. interface
 #: crates/ui-egui/src/signatures.rs
 #, fuzzy
 msgid "Changed: saved when you choose another signature or leave this page."
@@ -15472,6 +15477,11 @@ msgid "Not saved yet: tried again shortly."
 msgstr ""
 
 #. interface
+#: crates/ui-egui/src/hosted_signatures.rs
+msgid "Not saved: a signature holds at most {max} characters, and this one has {n}."
+msgstr ""
+
+#. interface
 #: crates/ui-egui/src/notes_view.rs
 msgid "Not saved: {why}"
 msgstr ""
@@ -25305,6 +25315,11 @@ msgstr "El servidor no puede conservar este cambio: {why}. Desmarque la casilla 
 
 #. interface
 #: crates/ui-egui/src/hosted_signatures.rs
+msgid "The server could not keep this change: see the top of the page."
+msgstr ""
+
+#. interface
+#: crates/ui-egui/src/hosted_signatures.rs
 msgid "The server could not keep your signatures, which may be too large together: what you changed here is lost when this tab closes. Make their pictures smaller, or delete one."
 msgstr ""
 
@@ -30797,6 +30812,11 @@ msgstr "una imagen de un mensaje es un archivo PNG, JPEG, GIF o WebP"
 msgid "a picture in a message is at most {mb} MB"
 msgstr "una imagen de un mensaje pesa como máximo {mb} MB"
 
+#. interface
+#: crates/ui-egui/src/i18n/run_words/rows.rs
+msgid "a picture in a signature is at most {n} KB"
+msgstr ""
+
 #. what a command says
 #: crates/engine/src/cmd/save_picture.rs
 #, fuzzy
@@ -30953,6 +30973,16 @@ msgstr "un inicio de sesión con su propio proveedor de identidad es solo para e
 msgid "a sign-in with {provider} comes back through a loopback port only"
 msgstr "un inicio de sesión con {provider} solo vuelve por un puerto de bucle invertido"
 
+#. interface
+#: crates/ui-egui/src/i18n/run_words/rows.rs
+msgid "a signature holds at most {n} characters"
+msgstr ""
+
+#. interface
+#: crates/ui-egui/src/i18n/run_words/rows.rs
+msgid "a signature holds at most {n} pictures"
+msgstr ""
+
 #. why a command can't run
 #: crates/engine/src/cmd/quote_edit.rs
 #, fuzzy
@@ -30976,6 +31006,11 @@ msgstr "hay una firma abierta: cambie el tamaño de sus imágenes con signature.
 #, fuzzy
 msgid "a signature's pictures are PNG, JPEG or GIF (many mail programs can't show other kinds)"
 msgstr "las imágenes de una firma son PNG, JPEG o GIF (muchos programas de correo no pueden mostrar otros tipos)"
+
+#. interface
+#: crates/ui-egui/src/i18n/run_words/rows.rs
+msgid "a signature's pictures are at most {n} KB together"
+msgstr ""
 
 #. what a command says
 #: crates/engine/src/cmd/tasks.rs
@@ -31024,6 +31059,11 @@ msgstr "hay un mensaje cifrado abierto en la ventana: su texto no se muestra a l
 #, fuzzy
 msgid "an Exchange server account's server, address and user name can't be changed once its mail is here: remove it and add the other one"
 msgstr "el servidor, la dirección y el nombre de usuario de una cuenta de servidor Exchange no se pueden cambiar una vez que su correo está aquí: quítela y agregue la otra"
+
+#. interface
+#: crates/ui-egui/src/i18n/run_words/rows.rs
+msgid "an HTML signature is at most {n} KB"
+msgstr ""
 
 #. what a command says
 #: crates/model/src/signature.rs

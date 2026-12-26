@@ -6383,3 +6383,27 @@ msgstr "Vos signatures sont conservées sur le serveur : vous les retrouvez part
 
 msgid "The server could not keep your signatures, which may be too large together: what you changed here is lost when this tab closes. Make their pictures smaller, or delete one."
 msgstr "Le serveur n’a pas pu conserver vos signatures : à elles toutes, elles sont peut-être trop volumineuses. Toute modification faite ici est perdue à la fermeture de cet onglet. Réduisez la taille de leurs images, ou supprimez-en une."
+
+msgid "Not saved: a signature holds at most {max} characters, and this one has {n}."
+msgstr "Non enregistrée : une signature contient au plus {max} caractères, et celle-ci en a {n}."
+
+msgid "Changed: saved in a moment."
+msgstr "Modifiée : enregistrée dans un instant."
+
+msgid "The server could not keep this change: see the top of the page."
+msgstr "Le serveur n’a pas pu enregistrer cette modification : voir le haut de la page."
+
+msgid "a signature holds at most {n} characters"
+msgstr "Une signature contient au plus {n} caractères"
+
+msgid "a signature holds at most {n} pictures"
+msgstr "Une signature contient au plus {n} images"
+
+msgid "an HTML signature is at most {n} KB"
+msgstr "Une signature HTML fait au plus {n} Ko"
+
+msgid "a picture in a signature is at most {n} KB"
+msgstr "Une image dans une signature fait au plus {n} Ko"
+
+msgid "a signature's pictures are at most {n} KB together"
+msgstr "Les images d’une signature font au plus {n} Ko au total"

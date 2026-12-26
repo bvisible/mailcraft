@@ -910,6 +910,10 @@ pub(crate) fn drain_inbox(app: &mut MailApp) {
 fn delivered_one(app: &mut MailApp, d: crate::Delivered) {
     let dropped = d.asked.is_none();
     let (purpose, asking) = d.asked.unwrap_or_else(|| {
+        // //// Neoffice — a file let go over File › Signatures goes into the signature open there, as in upstream's desktop window (`MailApp::logic`): in the browser it went to Import.
+        if app.signatures_shown && app.session.signature_edit.is_some() {
+            return ("picture".to_string(), None);
+        }
         let writing = crate::windows::compose_window::target(app);
         (purpose_of(app, &d.name, writing, true).to_string(), writing)
     });
@@ -923,11 +927,23 @@ fn delivered_one(app: &mut MailApp, d: crate::Delivered) {
         Err(why) => {
             let mut batch = Batch::default();
             batch.unread(&d.name, &why);
+            // //// Neoffice — (one for a signature is said on its page: the status bar is hidden behind File, and closing File would leave it)
+            if purpose == "picture" {
+                if let Some(why) = batch.failed {
+                    crate::signatures::refuse(app, why);
+                }
+                return;
+            }
             let _ = attached_said(app, batch);
             return;
         }
     };
     let (name, data) = (d.name, encode(&bytes));
+    // //// Neoffice — Insert Picture of File › Signatures: upstream has it for a path only (`opened_path`), so the browser's file went to Import, which takes no picture, and nothing was said. File stays open. (To drop when upstream takes it here.)
+    if purpose == "picture" {
+        crate::signatures::add_picture(app, json!({"file": name, "data": data}));
+        return;
+    }
     let r = match purpose.as_str() {
         "mailbox" => app.run("file.open", json!({"name": name, "data": data})),
         "attach" => app.run("compose.attach", on_message(json!({"name": name, "data": data}), asking)),
@@ -989,6 +1005,10 @@ mod system_tests;
 
 #[cfg(test)]
 mod mail_drop_tests;
+
+// //// Neoffice — the browser's Insert Picture of File › Signatures.
+#[cfg(test)]
+mod signature_picture_tests;
 
 #[cfg(test)]
 mod tests {

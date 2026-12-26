@@ -46,6 +46,7 @@ const BOOKS: &str = "crates/engine/src/cmd/remote_contacts.rs";
 const CALENDAR: &str = "crates/engine/src/cmd/calendar.rs";
 const KEPT_HERE: &str = "crates/engine/src/cmd/kept_here.rs";
 const COMMANDS: &str = "crates/engine/src/lib.rs";
+const SIGNATURE: &str = "crates/model/src/signature.rs";
 
 /// Every row, family by family.
 pub(super) static ROWS: &[Row] = &[
@@ -275,6 +276,13 @@ pub(super) static ROWS: &[Row] = &[
         run_word!("Mail can't be copied to or from a JMAP account: its server keeps a message in one mailbox. Move it, or save it as a file"),
         &[],
     ),
+    // What a signature can't hold (`signature`'s `ModelError`s with a number in them; upstream's catalogues have the others), as
+    // File › Signatures says it.
+    row(SIGNATURE, Line, run_word!("a signature holds at most {n} characters"), &[]),
+    row(SIGNATURE, Line, run_word!("a signature holds at most {n} pictures"), &[]),
+    row(SIGNATURE, Line, run_word!("an HTML signature is at most {n} KB"), &[]),
+    row(SIGNATURE, Line, run_word!("a picture in a signature is at most {n} KB"), &[]),
+    row(SIGNATURE, Line, run_word!("a signature's pictures are at most {n} KB together"), &[]),
     // A new contact, a change or a deletion the server has no room for (`remote_contacts::written`): it waits, and the
     // owner is told once.
     row(CONTACTS, Line, run_word!("The server's mailbox is full: {name} waits here and goes as soon as there is room."), &[]),

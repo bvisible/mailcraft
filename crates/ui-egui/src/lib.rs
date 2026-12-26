@@ -2654,6 +2654,8 @@ pub struct MailApp {
     /// //// Neoffice — whether the server of a hosting page's mailboxes keeps the signatures made in its tab: the browser build says
     /// //// Neoffice — it, at each frame (kept.rs), and File › Signatures tells the person (`hosted_signatures.rs`).
     pub hosted_signatures: hosted_signatures::Standing,
+    // //// Neoffice — a signature being changed in a hosting page's tab, until it is saved by itself (hosted_signatures.rs).
+    signature_typing: hosted_signatures::Typing,
     /// The last input the window was given, by kind only (never what was typed), for
     /// `ui.inspect`: what a script looks at when typing or the keyboard goes astray.
     pub(crate) input_trail: std::collections::VecDeque<String>,
@@ -3226,6 +3228,7 @@ impl MailApp {
             signature_file_history: Default::default(),
             signature_rename: None,
             hosted_signatures: Default::default(), // //// Neoffice — see the field.
+            signature_typing: Default::default(),  // //// Neoffice — see the field.
             input_trail: std::collections::VecDeque::new(),
             reveal_selection: false,
             reveal_centered: false,
@@ -7859,6 +7862,8 @@ impl MailApp {
         files::ask_next(self);
         self.autosave_tick(ctx);
         self.draft_autosave_tick(ctx);
+        // //// Neoffice — a signature being changed in a hosting page's tab is saved by itself (hosted_signatures.rs).
+        hosted_signatures::save_typed(self, ctx);
         self.collect_screenshots();
         self.issue_screenshots(ctx);
         // //// Neoffice — the pieces of a JMAP run may come without waking the window (the host's task is not always the one that knows it): it looks again soon while one is under way.

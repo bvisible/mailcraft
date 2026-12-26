@@ -910,6 +910,10 @@ mod run {
                 s.asks |= changes(s, app).asks_before_leaving();
             }
             app.hosted_signatures = s.signatures.standing(&app.session.mailbox);
+            // A signature the person has just stopped typing goes now: they may be about to leave.
+            if app.take_signature_saved() {
+                s.next = now;
+            }
             if s.writing || s.reading || s.answered.is_empty() {
                 return;
             }

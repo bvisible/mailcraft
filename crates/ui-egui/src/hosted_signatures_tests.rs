@@ -99,10 +99,19 @@ fn a_tab_whose_server_keeps_the_signatures_says_so_and_no_longer_that_they_are_l
     // Too large for it: said, for the person to make them smaller before they close.
     harness.state_mut().hosted_signatures = Standing::Refused;
     harness.run_steps(2);
-    assert!(harness.query_by_label_contains("could not keep").is_some() && harness.query_by_label_contains(HOSTED).is_some());
+    assert!(harness.query_by_label_contains("could not keep your signatures").is_some() && harness.query_by_label_contains(HOSTED).is_some());
     // A window that keeps its mailbox has its own words, whatever this says.
     let mut own = page(true, None);
     own.state_mut().hosted_signatures = Standing::Kept;
     own.run_steps(2);
     assert!(own.query_by_label_contains(KEPT).is_some() && own.query_by_label_contains("kept on the server").is_none());
+}
+
+/// A signature being typed is saved once the keys stop, and now and then while they go on.
+#[test]
+fn a_change_waits_for_the_last_key_and_no_longer_than_a_few_seconds() {
+    use super::{MOST_MS, QUIET_MS, due};
+    assert_eq!(due(1_000.0, 1_000.0), 1_000.0 + QUIET_MS);
+    assert_eq!(due(1_000.0, 4_000.0), 4_000.0 + QUIET_MS);
+    assert_eq!(due(1_000.0, 1_000.0 + MOST_MS), 1_000.0 + MOST_MS);
 }

@@ -96,6 +96,8 @@ pub(crate) fn add_picture(app: &mut MailApp, params: serde_json::Value) {
 }
 
 pub(crate) fn refuse(app: &mut MailApp, why: String) {
+    // //// Neoffice — in the interface's language: a command's refusal comes in the engine's English, and upstream showed it as it came.
+    let why = app.refusal_said(&why);
     app.signature_note = Some(Note { text: why, error: true });
 }
 
@@ -319,10 +321,15 @@ fn editing(app: &mut MailApp, ui: &mut Ui, t: &Tokens) {
         if ui.add_enabled(dirty, egui::Button::new(tl!("Save"))).clicked() {
             let _ = app.run("signature.save", json!({}));
         }
-        if dirty {
+        // //// Neoffice — why a change isn't saved, beside the button that would save it, and in a hosting page's tab how it is saved (hosted_signatures.rs).
+        if let Some((said, error)) = crate::hosted_signatures::beside_save(app, dirty) {
+            ui.label(egui::RichText::new(said).color(if error { t.red } else { t.text_dim }));
+        } else if dirty {
             ui.label(egui::RichText::new(tl!("Changed: saved when you choose another signature or leave this page.")).color(t.text_dim));
         }
     });
+    // //// Neoffice — a hosting page's tab saves it by itself, a moment after the last key.
+    crate::hosted_signatures::typed(app, ui);
     if app.session.signature_edit.as_ref().is_some_and(|e| e.signature.html().is_none()) {
         details_form(app, ui, t);
     }
@@ -374,12 +381,15 @@ fn html_source(app: &mut MailApp, ui: &mut Ui, t: &Tokens, mut source: String) {
         .code_editor()
         .desired_rows(10)
         .desired_width(f32::INFINITY)
-        .char_limit(MAX_HTML)
+        // //// Neoffice — one more than an HTML signature may have: upstream's box cut a longer paste at the limit without a word, and kept half a signature. The command refuses it whole, and says why.
+        .char_limit(MAX_HTML + 1)
         .hint_text(tl!("Paste or write the signature's HTML"));
-    if crate::text_menu::field(ui.add(edit)).changed()
-        && let Err(why) = app.execute("signature.html", json!({"html": source}))
-    {
-        refuse(app, why);
+    if crate::text_menu::field(ui.add(edit)).changed() {
+        match app.execute("signature.html", json!({"html": source})) {
+            // //// Neoffice — what was refused before is no longer what the box holds: upstream left its words under a valid text.
+            Ok(_) => app.signature_note = None,
+            Err(why) => refuse(app, why),
+        }
     }
     if let Some(note) = &app.signature_note {
         ui.label(egui::RichText::new(note.text.as_str()).color(if note.error { t.red } else { t.text_dim }));

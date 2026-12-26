@@ -537,6 +537,14 @@ A file this fork adds says so in its first lines. `.github/workflows/neoffice-ma
   theirs) and merges two windows' by name; kept.rs reads, puts and writes them, and says whether they are kept
   (`MailApp::hosted_signatures`), which `crates/ui-egui/src/hosted_signatures.rs` tells the person. Upstream keeps them on the
   computer, as this fork does in a window that keeps its mailbox. A signature with changes not saved is unsent work (`unsent.rs`).
+  In such a tab it is saved by itself a moment after the last key (`hosted_signatures::save_typed`, and the engine's
+  `signature_alone.rs`: one step to undo, the text's own undo and pictures left as they were) and written at once: upstream saves
+  it when another is chosen or File is left, and the page around the tab can hide it or close it without either. Beside Save, in
+  any window: a text too long to be saved says so (upstream says it in the status bar, which File hides).
+- File › Signatures, in marked lines of upstream's files, each to drop when upstream has it: the browser's Insert Picture and a
+  picture dropped on the page go into the signature (`files.rs` `delivered_one`: they went to Import, and nothing was said); a
+  refusal is shown in the interface's language (`signatures::refuse`, and the rows of `signature.rs` in `i18n::run_words`) and
+  goes once the HTML is valid; HTML over the limit is refused and no longer cut without a word.
 - What's New (`help.whatsNew`) in a hosting page's tab opens Neoffice's novelties in its public manual (`help::NOVELTIES`, a second
   address `send_receive::after_owner` lets the window open), not the project's release page; and File › Options there names no
   computer for the clock's zone (`backstage.rs`), nor Outlook.com among the free mail services (`sender_images.rs`).

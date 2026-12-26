@@ -4384,6 +4384,11 @@ msgid "Changed {when}"
 msgstr ""
 
 #. interface
+#: crates/ui-egui/src/hosted_signatures.rs
+msgid "Changed: saved in a moment."
+msgstr ""
+
+#. interface
 #: crates/ui-egui/src/signatures.rs
 #, fuzzy
 msgid "Changed: saved when you choose another signature or leave this page."
@@ -15449,6 +15454,11 @@ msgid "Not saved yet: tried again shortly."
 msgstr ""
 
 #. interface
+#: crates/ui-egui/src/hosted_signatures.rs
+msgid "Not saved: a signature holds at most {max} characters, and this one has {n}."
+msgstr ""
+
+#. interface
 #: crates/ui-egui/src/notes_view.rs
 msgid "Not saved: {why}"
 msgstr ""
@@ -25273,6 +25283,11 @@ msgstr "服务器无法保留此更改：{why}。取消勾选此框可将规则�
 
 #. interface
 #: crates/ui-egui/src/hosted_signatures.rs
+msgid "The server could not keep this change: see the top of the page."
+msgstr ""
+
+#. interface
+#: crates/ui-egui/src/hosted_signatures.rs
 msgid "The server could not keep your signatures, which may be too large together: what you changed here is lost when this tab closes. Make their pictures smaller, or delete one."
 msgstr ""
 
@@ -30750,6 +30765,11 @@ msgstr "邮件中的图片必须是 PNG、JPEG、GIF 或 WebP 文件"
 msgid "a picture in a message is at most {mb} MB"
 msgstr "邮件中的图片最大为 {mb} MB"
 
+#. interface
+#: crates/ui-egui/src/i18n/run_words/rows.rs
+msgid "a picture in a signature is at most {n} KB"
+msgstr ""
+
 #. what a command says
 #: crates/engine/src/cmd/save_picture.rs
 #, fuzzy
@@ -30906,6 +30926,16 @@ msgstr "使用你自己的身份提供程序的登录仅用于邮件，不用于
 msgid "a sign-in with {provider} comes back through a loopback port only"
 msgstr "使用 {provider} 的登录只通过环回端口返回"
 
+#. interface
+#: crates/ui-egui/src/i18n/run_words/rows.rs
+msgid "a signature holds at most {n} characters"
+msgstr ""
+
+#. interface
+#: crates/ui-egui/src/i18n/run_words/rows.rs
+msgid "a signature holds at most {n} pictures"
+msgstr ""
+
 #. why a command can't run
 #: crates/engine/src/cmd/quote_edit.rs
 #, fuzzy
@@ -30929,6 +30959,11 @@ msgstr "已有签名打开：请使用 signature.picture.set 调整其图片大�
 #, fuzzy
 msgid "a signature's pictures are PNG, JPEG or GIF (many mail programs can't show other kinds)"
 msgstr "签名图片须为 PNG、JPEG 或 GIF（许多邮件程序无法显示其他格式）"
+
+#. interface
+#: crates/ui-egui/src/i18n/run_words/rows.rs
+msgid "a signature's pictures are at most {n} KB together"
+msgstr ""
 
 #. what a command says
 #: crates/engine/src/cmd/tasks.rs
@@ -30977,6 +31012,11 @@ msgstr "窗口中打开了一封加密邮件：其文本不会显示给代理，
 #, fuzzy
 msgid "an Exchange server account's server, address and user name can't be changed once its mail is here: remove it and add the other one"
 msgstr "Exchange 服务器账户的邮件下载到此处后，服务器、地址和用户名便无法更改：请移除原账户并添加新账户"
+
+#. interface
+#: crates/ui-egui/src/i18n/run_words/rows.rs
+msgid "an HTML signature is at most {n} KB"
+msgstr ""
 
 #. what a command says
 #: crates/model/src/signature.rs
