@@ -5405,3 +5405,12 @@ msgstr "Questa pagina non conserva su questo computer alcuna casella da cifrare:
 
 msgid "This page lists your folders in its own menu"
 msgstr "Questa pagina elenca le vostre cartelle nel proprio menu"
+
+msgid "The one where you are, even when you travel"
+msgstr "Quello del luogo in cui si trova, anche in viaggio"
+
+msgid "Your signatures are kept on the server: you find them again wherever you open your mail. One named after a mailbox's address comes from the site; once you change it here it is yours, and stays as you left it."
+msgstr "Le sue firme sono conservate sul server: le ritrova ovunque apra la posta. Una firma con l’indirizzo di una cassetta postale viene dal sito. Appena la modifica qui, diventa sua e resta com’era quando l’ha lasciata."
+
+msgid "The server could not keep your signatures, which may be too large together: what you changed here is lost when this tab closes. Make their pictures smaller, or delete one."
+msgstr "Il server non ha potuto conservare le sue firme: insieme, forse, sono troppo grandi. Ciò che ha modificato qui andrà perso alla chiusura di questa scheda. Riduca le dimensioni delle immagini al loro interno, oppure elimini una firma."

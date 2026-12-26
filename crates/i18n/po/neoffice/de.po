@@ -5385,3 +5385,12 @@ msgstr "Diese Seite speichert auf diesem Computer kein Postfach, das verschlüss
 
 msgid "This page lists your folders in its own menu"
 msgstr "Diese Seite führt Ihre Ordner in ihrem eigenen Menü auf"
+
+msgid "The one where you are, even when you travel"
+msgstr "Die Zeitzone des Ortes, an dem Sie sich befinden, auch auf Reisen"
+
+msgid "Your signatures are kept on the server: you find them again wherever you open your mail. One named after a mailbox's address comes from the site; once you change it here it is yours, and stays as you left it."
+msgstr "Ihre Signaturen werden auf dem Server gespeichert: Sie finden sie überall wieder, wo Sie Ihre E-Mails öffnen. Eine Signatur, deren Name die Adresse eines Postfachs ist, stammt von der Website. Sobald Sie sie hier ändern, gehört sie Ihnen und bleibt so, wie Sie sie hinterlassen haben."
+
+msgid "The server could not keep your signatures, which may be too large together: what you changed here is lost when this tab closes. Make their pictures smaller, or delete one."
+msgstr "Der Server konnte Ihre Signaturen nicht speichern: Zusammen sind sie vielleicht zu gross. Was Sie hier geändert haben, geht verloren, sobald dieser Browser-Tab geschlossen wird. Verkleinern Sie die Bilder darin oder löschen Sie eine davon."

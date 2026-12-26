@@ -6374,3 +6374,12 @@ msgstr "Cette page ne conserve sur cet ordinateur aucune boîte aux lettres à c
 
 msgid "This page lists your folders in its own menu"
 msgstr "Cette page liste vos dossiers dans son propre menu"
+
+msgid "The one where you are, even when you travel"
+msgstr "Celui de l’endroit où vous êtes, même en voyage"
+
+msgid "Your signatures are kept on the server: you find them again wherever you open your mail. One named after a mailbox's address comes from the site; once you change it here it is yours, and stays as you left it."
+msgstr "Vos signatures sont conservées sur le serveur : vous les retrouvez partout où vous ouvrez votre courrier. Une signature portant l’adresse d’une boîte aux lettres vient du site. Dès que vous la modifiez ici, elle vous appartient et reste telle que vous l’avez laissée."
+
+msgid "The server could not keep your signatures, which may be too large together: what you changed here is lost when this tab closes. Make their pictures smaller, or delete one."
+msgstr "Le serveur n’a pas pu conserver vos signatures : à elles toutes, elles sont peut-être trop volumineuses. Toute modification faite ici est perdue à la fermeture de cet onglet. Réduisez la taille de leurs images, ou supprimez-en une."
