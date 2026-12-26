@@ -1105,8 +1105,10 @@ const NOT_PROVOKED: &[(&str, &str)] = &[
 
 /// The files whose rows are a JMAP account's calendar and address book job's, or the engine's about their items, not a
 /// mail run's: the calendar and contact flows over the same in-process server make lines of them and read them in French
-/// (`jmap_pim_flow_tests`), and run_words' own tests read every row and hold it to its file.
+/// (`jmap_pim_flow_tests`), and run_words' own tests read every row and hold it to its file. What a signature can't hold is no
+/// run's either: it is said on File › Signatures (`signature_typed_tests` in the window's crate).
 const PIM: &[&str] = &[
+    "crates/model/src/signature.rs",
     "crates/jmap-fork/src/pim.rs",
     "crates/jmap-fork/src/pim/calendars.rs",
     "crates/jmap-fork/src/pim/contacts.rs",
