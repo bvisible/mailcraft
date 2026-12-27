@@ -101,6 +101,8 @@ fn the_button_is_drawn_with_the_tasks_own_mark_and_word() {
 fn shown(language: &str) -> (egui_kittest::Harness<'static, MailApp>, Id, Handed) {
     let (mut app, _, handed) = desk(true);
     select(&mut app, "A2");
+    // (The button of the ribbon, which a hosted tab has when asked: light_chrome.rs.)
+    app.ui.full_chrome = true;
     app.execute("ui.language", json!({"language": language})).unwrap();
     let read = app.session.sel.focus().unwrap();
     let mut h = egui_kittest::Harness::builder()

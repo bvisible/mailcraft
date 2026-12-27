@@ -1899,6 +1899,9 @@ pub struct Session {
     /// has done ([`Session::mark_opened`]): selecting is a reading command, so that a click or
     /// an arrow key doesn't copy the mailbox and compare it afterwards.
     pub(crate) opened: Option<Id>,
+    // //// Neoffice — said by a window whose reading pane comes over the list (`Pane::Over`) while it is shut: a message stepped to
+    // //// Neoffice — then is not on screen, and is not marked read. Upstream's panes are always there.
+    pub pane_shut: bool,
     /// The unread message the reading pane shows, waiting for File › Options' seconds to pass
     /// before it is marked read ([`Session::read_waiting`], #1757).
     pub(crate) waiting_read: Option<(Id, u64)>,
@@ -2294,6 +2297,8 @@ impl Session {
             unpushed_cache: Default::default(),
             list_builds: 0,
             opened: None,
+            // //// Neoffice — (see the field.)
+            pane_shut: false,
             waiting_read: None,
             read_waits: 0,
             read_wait_step: None,

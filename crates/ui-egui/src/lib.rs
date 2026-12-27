@@ -303,6 +303,8 @@ mod leave_message_tests;
 mod left_out;
 #[cfg(test)]
 mod left_out_tests;
+// //// Neoffice — Mail in a hosting page's tab without the rows over the list.
+mod light_chrome;
 #[cfg(test)]
 mod list_keys_tests;
 #[cfg(test)]
@@ -1511,6 +1513,10 @@ pub struct UiState {
     // //// Neoffice — whether a hosting page's tab was moved onto the reading pane over the list, once (`start_reading_over`): after
     // //// Neoffice — that the person's own choice of pane is kept, whichever it is.
     pub reading_over_started: bool,
+    // //// Neoffice — a message opens in the panel at the right of the list (`Pane::Over`), not in the list's place (reading_over.rs);
+    // //// Neoffice — and a hosting page's tab keeps upstream's rows over the list and its status bar (light_chrome.rs).
+    pub reading_in_pane: bool,
+    pub full_chrome: bool,
     /// A message's body on a light page in the light theme's colours, as its sender made it, also
     /// when the window is dark: the reading pane and a message's own window, not its header.
     pub light_messages: bool,
@@ -1732,6 +1738,9 @@ impl Default for UiState {
             start_view: start_view::StartView::default(),
             // //// Neoffice — the reading pane over the list is the start of a hosting page's tab, once (`start_reading_over`).
             reading_over_started: false,
+            // //// Neoffice — (see the fields.)
+            reading_in_pane: false,
+            full_chrome: false,
             light_messages: false,
             light_compose: false,
             check_spelling_as_you_type: true,
@@ -1857,6 +1866,19 @@ pub const UI_COMMANDS: &[(&str, &str, &str, &str)] = &[
     ("ui.tab", "Show Ribbon Tab", "Ribbon", r#"{"tab": "Home"|"Send / Receive"|"Folder"|"View"|"Help"}"#),
     ("ui.backstage", "File", "Ribbon", r#"{"value"?: bool, "page"?: "info"|"open"|"options"|"about"}"#),
     ("ui.collapseRibbon", "Collapse the Ribbon", "Ribbon", r#"{"value"?: bool}"#),
+    // //// Neoffice — the message in the list's place or in the panel, and the rows a hosted tab does without (reading_over.rs, light_chrome.rs).
+    (
+        "ui.readingInPane",
+        "Open Messages in the Side Panel",
+        "View › Layout",
+        r#"{"value"?: bool (default: toggle)} — with the reading pane over the list, whether a message opens in the panel at its right or in the list's place"#,
+    ),
+    (
+        "ui.fullChrome",
+        "Show the Tabs and the Ribbon",
+        "View › Layout",
+        r#"{"value"?: bool (default: toggle)} — in a hosting page's tab, the title row, the tabs, the ribbon and the status bar, which Mail does without there"#,
+    ),
     ("ui.ribbonMode", "Ribbon Layout", "View › Layout", r#"{"value": "simplified"|"classic"}"#),
     (
         "ui.showFormattingMarks",
@@ -2634,6 +2656,8 @@ pub struct MailApp {
     pub(crate) advanced_search_held: Option<advanced_search::Panel>,
     /// Whether the title bar had room for the search box when it was last drawn.
     pub(crate) search_box_shown: bool,
+    // //// Neoffice — whether the message over the list is open (mail_view/reading_over.rs).
+    pub(crate) over: mail_view::reading_over::Over,
     /// The message being written whose body takes the keyboard back at its next frame (after a
     /// ribbon button or a dialog changed its text), by its id (#286).
     pub(crate) body_focus_wanted: Option<u64>,
@@ -3219,6 +3243,8 @@ impl MailApp {
             advanced_search: None,
             advanced_search_held: None,
             search_box_shown: false,
+            // //// Neoffice — (see the field.)
+            over: Default::default(),
             body_focus_wanted: None,
             recipient_focus_wanted: None,
             signature_focus_wanted: false,
@@ -4088,6 +4114,8 @@ impl MailApp {
     pub fn execute(&mut self, id: &str, params: Value) -> Result<Value, String> {
         // //// Neoffice — the engine sends from a JMAP account (and makes a run of one) where this window can run one.
         self.session.jmap_runs = self.services.can_run(mailcraft_model::AccountKind::Jmap);
+        // //// Neoffice — a command that opens a message opens the pane over the list, one that only moves in the list doesn't.
+        mail_view::reading_over::before(self, id, &params);
         // A refusal belongs to the command running now. One left by an earlier command must not
         // be shown for this one, in a dialog or in the status bar.
         self.last_error = None;
@@ -4478,6 +4506,17 @@ impl MailApp {
                 self.ui.ribbon_collapsed = b("value").unwrap_or(!self.ui.ribbon_collapsed);
                 Ok(json!({"value": self.ui.ribbon_collapsed}))
             }
+            // //// Neoffice — (reading_over.rs, light_chrome.rs)
+            "ui.readingInPane" => {
+                let value = b("value").unwrap_or_else(|| mail_view::reading_over::page(self));
+                self.ui.reading_in_pane = value;
+                self.over.once = false;
+                Ok(json!({"value": value}))
+            }
+            "ui.fullChrome" => match flip(&mut self.ui.full_chrome, p) {
+                Ok(value) => Ok(value),
+                Err(e) => return Some(Err(e)),
+            },
             "ui.showFormattingMarks" => {
                 let value = match switched(p, self.ui.show_formatting_marks) {
                     Ok(value) => value,
@@ -8372,9 +8411,19 @@ impl MailApp {
         } else {
             // The module bar stands beside the tabs and the ribbon, from under the title bar down
             // to the status bar across the window's foot: both are laid out before the ribbon.
-            chrome::title_bar(self, ui);
+            // //// Neoffice — Mail in a hosting page's tab goes without the title row, the ribbon and the status bar (light_chrome.rs):
+            // //// Neoffice — the list's header has the search and a menu, and the status bar comes back when it has something to say.
+            let light = light_chrome::on(self);
+            if !light {
+                chrome::title_bar(self, ui);
+            }
             chrome::sync_bar_rest(self, ui.ctx());
-            chrome::status_bar(self, ui);
+            // //// Neoffice — (upstream: always.)
+            if !light || light_chrome::status_wanted(self, ui.ctx()) {
+                chrome::status_bar(self, ui);
+            } else {
+                light_chrome::said(self, ui.ctx());
+            }
             // The question about checking for new versions, at the first starts: above the status bar.
             updates::question(self, ui);
             settings_notice::bar(self, ui);
@@ -8392,9 +8441,12 @@ impl MailApp {
             if host_modules::shown(self) {
                 host_modules::place(self, ui);
             } else {
-                ribbon::show(self, ui);
-                // //// Neoffice — the number of Nora's questions to the person on her buttons of the ribbon (nora/sorting_view.rs).
-                nora::sorting_view::ribbon_badge(self, ui);
+                // //// Neoffice — (without the ribbon, but for what a message being written or a file being looked at has there.)
+                if !light || light_chrome::ribbon_wanted(self) {
+                    ribbon::show(self, ui);
+                    // //// Neoffice — the number of Nora's questions to the person on her buttons of the ribbon (nora/sorting_view.rs).
+                    nora::sorting_view::ribbon_badge(self, ui);
+                }
                 // //// Neoffice — Nora's pane at the right of the window, while it is open (nora/assist.rs).
                 nora::assist::side(self, ui);
                 // //// Neoffice — the Échanges pane at the right of the window, while it is open; Nora's and it never stand together (exchanges_pane.rs).

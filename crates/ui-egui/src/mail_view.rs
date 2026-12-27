@@ -266,6 +266,8 @@ pub fn show(app: &mut MailApp, ui: &mut Ui) {
     let shown_folders = (app.services.host_menu.is_none() && app.session.view.folder_pane).then_some(app.ui.folder_pane_width);
     let beside = match (pane, composing) {
         (Pane::Bottom, _) => Beside::Nothing,
+        // //// Neoffice — over the list, a message written takes the place one read has: the list keeps its width (reading_over.rs).
+        (Pane::Over, true) if !reading_over::page(app) => Beside::Nothing,
         (_, true) => Beside::Writing,
         // //// Neoffice — Nora's pane in the message's place where the window is too narrow for both (`pane_in_message_place`).
         (Pane::Right, false) if crate::nora::assist::in_message_place(app) => Beside::Pane,
@@ -292,6 +294,15 @@ pub fn show(app: &mut MailApp, ui: &mut Ui) {
     // //// Neoffice — and while Nora's pane stands in the message's place (`Beside::Pane`); where each is drawn, for the tests of
     // //// Neoffice — what stands beside what (`mailList`, `readingPane`).
     // //// Neoffice — `Pane::Over`: the list has the whole width, and the message selected opens in a panel over it (reading_over.rs).
+    // //// Neoffice — or in the list's place (`reading_over::page`), a message being written as one read.
+    if pane == Pane::Over && composing {
+        reading_over::writing(app, ui, &t);
+        return;
+    }
+    if pane == Pane::Over && reading_over::page(app) && reading_over::up(app) {
+        reading_over::full(app, ui, &t);
+        return;
+    }
     if ((pane == Pane::Off || pane == Pane::Over) && !composing) || !room.message {
         let drawn = egui::CentralPanel::default().frame(egui::Frame::NONE.fill(t.surface)).show(ui, |ui| list(app, ui));
         app.hit.add("mailList", 0, drawn.response.rect);
@@ -862,7 +873,8 @@ fn search_bar(app: &mut MailApp, ui: &mut Ui, found: usize) {
 fn list(app: &mut MailApp, ui: &mut Ui) {
     let room = ui.max_rect();
     list_rows(app, ui);
-    if spark_list(app) {
+    // //// Neoffice — (not over a message being written at the list's right.)
+    if spark_list(app) && !(composing_in_pane(app) && app.session.view.reading_pane == Pane::Over) {
         crate::nora::ask_bar::show(app, ui, room, room.max.x - lane_width(app));
     }
 }
@@ -2255,8 +2267,6 @@ fn clicks(app: &mut MailApp, ui: &Ui, resp: &egui::Response, row: &Row, m: &Mess
     let (id, copy) = (row.id, row.copy);
     let mods = ui.input(|i| i.modifiers);
     if resp.clicked() {
-        // //// Neoffice — a message shut in the panel over the list comes again with a click on its row (reading_over.rs).
-        reading_over::reopen(ui);
         let _ = app.run("mail.select", json!({"id": id, "copy": copy, "extend": mods.command, "range": mods.shift}));
     }
     // A double click opens the message in a window of its own: a draft ready to be written in
@@ -2268,12 +2278,24 @@ fn clicks(app: &mut MailApp, ui: &Ui, resp: &egui::Response, row: &Row, m: &Mess
     // its newest message's own row under it are two rows, #503), shown as a click shows it (#727).
     // When the row can't be selected (the message being written can't be saved), no menu opens:
     // its Delete would act on the selection as it was.
-    if resp.secondary_clicked() && !selected && app.run("mail.select", json!({"id": id, "copy": copy})).is_err() {
+    // //// Neoffice — (its menu opens over the list, not the message: reading_over.rs.)
+    app.over.peek = true;
+    let refused = resp.secondary_clicked() && !selected && app.run("mail.select", json!({"id": id, "copy": copy})).is_err();
+    app.over.peek = false;
+    if refused {
         return;
     }
+    // //// Neoffice — what the menu holds is on its own, for « … » of the message's bar too (`message_menu`).
+    resp.context_menu(|ui| message_menu(app, ui, id, m));
+}
+
+// //// Neoffice — the menu of the message `id`, the one selected: a right click's on its row, and « … » in the bar over it
+// //// Neoffice — (reading_over.rs). Upstream has it in `clicks`; nothing in it is ours but what is marked.
+fn message_menu(app: &mut MailApp, ui: &mut Ui, id: Id, m: &Message) {
     let (read, flagged, pinned) = (m.read, m.flag == FlagStatus::Flagged, m.pinned);
     let sent = app.session.mailbox.folder(m.folder).is_some_and(|f| f.kind == mailcraft_model::FolderKind::Sent);
-    resp.context_menu(|ui| {
+    // //// Neoffice — (a scope, so that upstream's lines stay as they are.)
+    ui.scope(|ui| {
         ui.set_min_width(200.0);
         use crate::widgets::mi;
         if m.draft {

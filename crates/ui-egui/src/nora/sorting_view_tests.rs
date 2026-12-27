@@ -57,6 +57,8 @@ mod answers {
 fn hosted(state: serde_json::Value, latest: bool) -> MailApp {
     let (mut app, _calls, _) = page(true);
     app.session.keeps_local = false;
+    // (Her button of the ribbon is what is tested: a hosted tab has it when asked, light_chrome.rs.)
+    app.ui.full_chrome = true;
     app.execute("folder.select", json!({"kind": "inbox"})).unwrap();
     let run = latest.then(|| read_journal(&answers::journal("NFR-3")).runs.remove(0));
     app.nora.sorting.boxes.insert(BOX.to_string(), Known::said(read_state(&state), run));

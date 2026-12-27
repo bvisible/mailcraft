@@ -99,6 +99,23 @@ pub(super) fn show(app: &mut MailApp, ui: &mut Ui) {
     let (r, _) = ui.allocate_exact_size(vec2(ui.available_width(), HEIGHT), Sense::hover());
     let end = r.max.x - super::lane_width(app) - 8.0;
     let compact = end - r.min.x < COMPACT_BELOW;
+    // Without the title row (light_chrome.rs) the search is here, in the header's place while it is used, and what the rows over
+    // the list held is in « … », the last on the right.
+    let light = crate::light_chrome::on(app);
+    if light && crate::light_chrome::searching(app, ui.ctx()) {
+        let x = r.min.x + if compact { 8.0 } else { done::D_LEAD - 6.0 };
+        // (A child of its own: the box puts its widgets where they go, which would bring the list's next line up.)
+        let ui = &mut ui.new_child(egui::UiBuilder::new().max_rect(r));
+        crate::chrome::search_box(app, ui, Rect::from_min_max(pos2(x, r.center().y - 17.0), pos2(end, r.center().y + 17.0)));
+        return;
+    }
+    let mut end = end;
+    if !app.session.keeps_local {
+        let more = Rect::from_center_size(pos2(end - BUTTON / 2.0, r.center().y), vec2(BUTTON, BUTTON));
+        let resp = button(app, ui, &t, more, "listMore", tl!("More"), Icon::More);
+        egui::Popup::menu(&resp).show(|ui| crate::light_chrome::menu(ui, app));
+        end = more.min.x - GAP;
+    }
 
     // On the right, right to left: a new message, the search, « Afficher les traités ». In a narrow list, in the name's menu.
     let mut left_of = end;
@@ -303,6 +320,7 @@ fn arrangement_menu(ui: &mut Ui, app: &mut MailApp) {
 enum Icon {
     Search,
     Pencil,
+    More,
 }
 
 /// A button on the right: its icon, a fill under the pointer.
@@ -318,6 +336,7 @@ fn button(app: &mut MailApp, ui: &Ui, t: &Tokens, at: Rect, hit: &'static str, w
     match icon {
         Icon::Search => crate::icons::paint(p, Rect::from_center_size(at.center(), vec2(18.0, 18.0)), "search", ink, t.accent),
         Icon::Pencil => paint_pencil(p, at.center(), ink),
+        Icon::More => crate::icons::paint(p, Rect::from_center_size(at.center(), vec2(18.0, 18.0)), "more", ink, t.accent),
     }
     if resp.has_focus() {
         p.rect_stroke(at.expand(1.0), 9.0, Stroke::new(1.5, t.focus_ring), egui::StrokeKind::Outside);

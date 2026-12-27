@@ -302,7 +302,8 @@ pub(crate) fn mark_opened(s: &mut Session, open: bool) {
     // Shown, read or not: its header lines are looked at once the command is done (#1751).
     // (A collapsed group's row stands for no message, and shows and opens none, #929.)
     let folded = s.on_collapsed_group();
-    let shown = s.sel.messages.len() == 1 && !folded && (open || s.view.reading_pane != crate::session::Pane::Off);
+    // //// Neoffice — (`pane_shows`: a pane over the list may be shut.)
+    let shown = s.sel.messages.len() == 1 && !folded && (open || pane_shows(s));
     s.shown = s.sel.focus().filter(|_| shown);
     s.opened = None;
     s.waiting_read = None;
@@ -312,6 +313,11 @@ pub(crate) fn mark_opened(s: &mut Session, open: bool) {
     } else {
         wait_to_read(s, unread);
     }
+}
+
+// //// Neoffice — upstream asks whether the pane is off; one that comes over the list may be shut too (`Session::pane_shut`).
+fn pane_shows(s: &Session) -> bool {
+    s.view.reading_pane != crate::session::Pane::Off && !s.pane_shut
 }
 
 /// [`mark_opened`], for a message the reading pane may not show yet: what a removal selects while
@@ -334,11 +340,8 @@ fn wait_to_read(s: &mut Session, unread: Id) {
 /// The one message selected, when it is unread and the reading pane shows it (or `open` says it
 /// is opened in a window of its own), and File › Options marks such a message read.
 fn shown_unread(s: &Session, open: bool) -> Option<Id> {
-    if !s.prefs.mark_read_on_open
-        || s.sel.messages.len() != 1
-        || s.on_collapsed_group()
-        || (!open && s.view.reading_pane == crate::session::Pane::Off)
-    {
+    // //// Neoffice — (`pane_shows`, as above.)
+    if !s.prefs.mark_read_on_open || s.sel.messages.len() != 1 || s.on_collapsed_group() || (!open && !pane_shows(s)) {
         return None;
     }
     s.sel.focus().filter(|id| s.mailbox.message(*id).is_some_and(|m| !m.read && !m.draft))

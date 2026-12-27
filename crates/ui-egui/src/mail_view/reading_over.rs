@@ -9,14 +9,20 @@
 //! beside the list (`Pane::Right`), and no window of its own opens (`Pane::Off`: a double click).
 //!
 //! The panel is shut by its cross, by Escape (nothing being typed), or by selecting nothing or several messages. A message shut
-//! stays selected, and shows again when its row is clicked, or another message is selected. Nothing of the mailbox changes: the
-//! message was read when it was selected, as it is beside the list.
+//! stays selected, and shows again when its row is clicked, or by Enter. The arrows then move in the list and open nothing, nor
+//! mark anything read (`Session::pane_shut`).
+//!
+//! In a hosting page's tab the message opens in the list's place instead (`page`, 2026-12-27: « comme Spark »), with the same bar;
+//! its last button puts it in the panel, which is remembered, and the space bar opens it there once. A message being written stands
+//! where one read would.
 
-use egui::{Align2, Color32, Frame, Rect, Sense, Stroke, Ui, pos2, vec2};
-use mailcraft_model::Id;
+use egui::{Color32, Frame, Rect, Sense, Stroke, Ui, pos2, vec2};
+use mailcraft_engine::{Module, Pane};
+use mailcraft_model::{Id, Message};
+use serde_json::{Value, json};
 
 use crate::MailApp;
-use crate::theme::{Tokens, regular};
+use crate::theme::Tokens;
 
 /// The corners of the panel's left side (the panel comes from the right and is flush with it, so its right corners stay square):
 /// the other panes of the window round theirs by about this much.
@@ -26,9 +32,9 @@ const RADIUS: u8 = 10;
 const SHADOW_W: f32 = 22.0;
 const SHADOW_SHARE: f32 = 0.55;
 const SHADOW_STEPS: usize = 6;
-/// The bar over the message: its height, and the cross's box.
-const BAR_H: f32 = 36.0;
-const CROSS: f32 = 28.0;
+/// The bar over the message: its height, and how wide it is at least to have the arrows to the messages before and after.
+const BAR_H: f32 = 48.0;
+const ROOMY: f32 = 520.0;
 /// The panel's width: this share of the room the list has, at least `MIN_W` and at most `MAX_W`; where that would leave the list
 /// less than `LIST_LEFT_MIN` to be seen and clicked in, it covers the whole room.
 const SHARE: f32 = 0.62;
@@ -42,9 +48,19 @@ pub(crate) const WITH_HISTORY_MIN: f32 = 520.0;
 const SLIDE_SECONDS: f32 = 0.14;
 const SLIDE_FROM: f32 = 0.3;
 
-/// The message the person closed the panel on.
-fn closed_id() -> egui::Id {
-    egui::Id::unique("reading_over_closed")
+/// The room a message in the list's place takes at most, its history apart: a line of text stays readable in a wide window.
+const PAGE_MAX: f32 = 900.0;
+
+/// Whether the message is open over the list, and how.
+#[derive(Default)]
+pub(crate) struct Over {
+    /// The person opened a message, and has not shut it. What is selected without being opened (the arrows, what a removal goes
+    /// to, a right click) stays a row of the list.
+    pub(crate) open: bool,
+    /// This one time in the panel (the space bar), whatever `UiState::reading_in_pane` says.
+    pub(crate) once: bool,
+    /// The selection being made opens nothing (a right click's).
+    pub(crate) peek: bool,
 }
 
 fn slide_id() -> egui::Id {
@@ -112,29 +128,207 @@ fn edge_shadow(p: &egui::Painter, panel: Rect, t: &Tokens) {
     p.add(egui::Shape::mesh(mesh));
 }
 
-/// The message the panel shows: the one selected alone, unless it was closed on.
-fn shown(app: &MailApp, ui: &Ui) -> Option<Id> {
-    let id = app.session.reading().filter(|_| app.session.sel.messages.len() == 1)?;
-    app.session.mailbox.message(id)?;
-    (ui.data(|d| d.get_temp::<Id>(closed_id())) != Some(id)).then_some(id)
+/// Whether a message opens in the list's place, as Spark's does, and not in the panel: in a hosting page's tab, unless the person
+/// chose the panel (`ui.readingInPane`) or asked for it this once.
+pub(crate) fn page(app: &MailApp) -> bool {
+    !app.session.keeps_local && !app.ui.reading_in_pane && !app.over.once
 }
 
-/// After a message was dealt with from the panel (marked done): the panel shuts on whatever is selected now, and the list is back.
-pub(crate) fn shut(ui: &Ui, app: &MailApp) {
-    if let Some(id) = app.session.reading() {
-        ui.data_mut(|d| d.insert_temp(closed_id(), id));
+/// Whether a message is open over the list, or in its place.
+pub(crate) fn up(app: &MailApp) -> bool {
+    app.session.view.module == Module::Mail && app.session.view.reading_pane == Pane::Over && shown(app).is_some()
+}
+
+/// The message shown: the one selected alone, once opened.
+fn shown(app: &MailApp) -> Option<Id> {
+    if !app.over.open || app.session.sel.messages.len() != 1 {
+        return None;
+    }
+    app.session.reading().filter(|id| app.session.mailbox.message(*id).is_some())
+}
+
+pub(crate) fn shut(app: &mut MailApp) {
+    app.over.open = false;
+    app.over.once = false;
+    app.session.pane_shut = app.session.view.reading_pane == Pane::Over;
+}
+
+/// Before the command `id` runs: one that opens a message (a click on its row, a notification, a link) opens the pane; adding to the
+/// selection doesn't, nor does what opens it in a window of its own; another folder shows its list.
+pub(crate) fn before(app: &mut MailApp, id: &str, params: &Value) {
+    let on = |key: &str| params.get(key).and_then(Value::as_bool) == Some(true);
+    match id {
+        "mail.select" if params.get("id").is_some() && !app.over.peek && !on("extend") && !on("range") && !on("open") => app.over.open = true,
+        "folder.select" | "view.allInboxes" => shut(app),
+        "ui.focusSearch" if page(app) => shut(app),
+        _ => {}
+    }
+    let over = if id == "view.readingPane" {
+        params.get("value").and_then(Value::as_str) == Some("over")
+    } else {
+        app.session.view.reading_pane == Pane::Over
+    };
+    app.session.pane_shut = over && !app.over.open;
+}
+
+/// « Traité » in the bar: in the list's place the next message comes, in the panel the list is back (what it goes to is then not
+/// shown, nor marked read).
+pub(crate) fn done(app: &mut MailApp, id: Id) {
+    if !page(app) {
+        shut(app);
+    }
+    if !super::done::mark(app, &[id]) {
+        app.over.open = true;
     }
 }
 
-/// A click on a row asks for its message again, shut on it or not.
-pub(super) fn reopen(ui: &Ui) {
-    ui.data_mut(|d| d.remove::<Id>(closed_id()));
+/// The keys that open the message selected in the list: Enter where messages open, the space bar in the panel this once.
+fn keys(app: &mut MailApp, ui: &Ui) {
+    if app.session.sel.messages.len() != 1 || !crate::keys::takes_commands(app) || ui.ctx().egui_wants_keyboard_input() {
+        return;
+    }
+    let Some(id) = app.session.reading() else { return };
+    let space = ui.input_mut(|i| i.consume_key(egui::Modifiers::NONE, egui::Key::Space));
+    if space || crate::keys::take_enter_alone(ui.ctx(), ui.layer_id()) {
+        if !space && app.session.mailbox.message(id).is_some_and(|m| m.draft) {
+            let _ = app.run("mail.editDraft", json!({}));
+            return;
+        }
+        app.over.once = space;
+        let _ = app.run("mail.select", json!({"id": id}));
+    }
+}
+
+/// An icon of the bar, `BUTTON` wide.
+fn icon(app: &mut MailApp, ui: &mut Ui, name: &str, words: &str, hit: &'static str) -> bool {
+    let resp = crate::widgets::icon_button(ui, name, words, 17.0, true);
+    resp.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Button, true, words));
+    app.hit.add(hit, 0, resp.rect);
+    resp.clicked()
+}
+
+/// The bar over the message, in one row as Spark's: back to the list and « Traité », then what is done with the message; at the
+/// right, where it is in the list, the ones before and after it, and the way to the panel or to the list's place. Whether it shuts.
+fn bar(app: &mut MailApp, ui: &mut Ui, t: &Tokens, m: &Message) -> bool {
+    let mut close = false;
+    let full = page(app);
+    let (r, _) = ui.allocate_exact_size(vec2(ui.available_width(), BAR_H), Sense::hover());
+    let row = |rect: Rect, layout: egui::Layout| egui::UiBuilder::new().max_rect(rect).layout(layout);
+    let mut right = r.max.x - 10.0;
+    ui.scope_builder(row(r.shrink2(vec2(10.0, 0.0)), egui::Layout::right_to_left(egui::Align::Center)), |ui| {
+        ui.spacing_mut().item_spacing.x = 4.0;
+        let (name, words) = if full { ("readingOver", tl!("Open in the side panel")) } else { ("popOut", tl!("Open in full page")) };
+        if icon(app, ui, name, words, "readingPlace") {
+            let _ = app.run("ui.readingInPane", json!({"value": full}));
+        }
+        if r.width() >= ROOMY {
+            if icon(app, ui, "next", tl!("Next"), "readingNext") {
+                let _ = app.run("mail.next", json!({}));
+            }
+            if icon(app, ui, "previous", tl!("Previous"), "readingPrevious") {
+                let _ = app.run("mail.previous", json!({}));
+            }
+        }
+        right = ui.min_rect().min.x;
+    });
+    let left = Rect::from_min_max(pos2(r.min.x + 10.0, r.min.y), pos2(right - 8.0, r.max.y));
+    ui.scope_builder(row(left, egui::Layout::left_to_right(egui::Align::Center)), |ui| {
+        ui.spacing_mut().item_spacing.x = 4.0;
+        let (name, words) = if full { ("back", tl!("Back to the list")) } else { ("close", tl!("Close")) };
+        close = icon(app, ui, name, &format!("{words} (Esc)"), "readingOverClose");
+        super::done::reading_button(app, ui, m);
+        if m.id != 0 && icon(app, ui, "delete", tl!("Delete"), "readingDelete") {
+            let _ = app.run("mail.delete", json!({}));
+        }
+        crate::snooze_hosted::reading_button(app, ui, m);
+        crate::exchanges::button(app, ui, m);
+        crate::nora::pane::button(app, ui, m);
+        let more = crate::widgets::icon_button(ui, "more", tl!("More"), 17.0, true);
+        more.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Button, true, tl!("More")));
+        app.hit.add("readingMore", 0, more.rect);
+        egui::Popup::menu(&more).show(|ui| {
+            // All the ribbon and a right click have for it.
+            super::message_menu(app, ui, m.id, m);
+            ui.separator();
+            crate::widgets::mi(ui, app, "Search commands", "ui.dialog", json!({"name": "commands"}));
+        });
+    });
+    ui.painter().line_segment([pos2(r.min.x, r.max.y - 0.5), pos2(r.max.x, r.max.y - 0.5)], Stroke::new(1.0, t.border_faint));
+    close
+}
+
+/// The message in the list's place: its bar, the history at its right when it is open, and the message in a column.
+pub(super) fn full(app: &mut MailApp, ui: &mut Ui, t: &Tokens) {
+    let Some(m) = shown(app).and_then(|id| app.session.mailbox.messages.get(&id).cloned()) else { return };
+    let mut close = false;
+    let drawn = egui::CentralPanel::default().frame(Frame::NONE.fill(t.surface)).show(ui, |ui| {
+        ui.spacing_mut().item_spacing = vec2(0.0, 0.0);
+        let room = ui.max_rect();
+        if let Some(history) = history_width(app, room.width()) {
+            crate::exchanges_pane::within(app, ui, history);
+        }
+        close = bar(app, ui, t, &m);
+        column(ui, |ui| crate::reading::show(app, ui));
+        // What was just marked done, with « Annuler », as over the list.
+        super::done::panel(app, ui);
+        close |= crate::keys::take_escape(ui.ctx(), ui.layer_id());
+    });
+    app.hit.add("readingPane", 0, drawn.response.rect);
+    if close {
+        shut(app);
+    }
+}
+
+/// `add` in what is left of `ui`, at most `PAGE_MAX` wide, at its middle.
+fn column(ui: &mut Ui, add: impl FnOnce(&mut Ui)) {
+    let room = ui.available_rect_before_wrap();
+    let width = room.width().min(PAGE_MAX);
+    let at = Rect::from_min_size(pos2(room.center().x - width / 2.0, room.min.y), vec2(width, room.height()));
+    ui.scope_builder(egui::UiBuilder::new().max_rect(at), add);
+}
+
+/// The message being written, where one read would be: in the list's place, or at its right over the rows, which keep their width.
+/// (Not in a layer of its own, as the panel is: the fields' keys and lists are the window's.)
+pub(super) fn writing(app: &mut MailApp, ui: &mut Ui, t: &Tokens) {
+    let full = page(app);
+    let mut at = Rect::NOTHING;
+    egui::CentralPanel::default().frame(Frame::NONE.fill(t.surface)).show(ui, |ui| {
+        let room = ui.max_rect();
+        at = room;
+        if !full {
+            at.min.x = room.max.x - widths(room.width(), 0.0).0;
+            ui.scope_builder(egui::UiBuilder::new().max_rect(room), |ui| {
+                ui.set_clip_rect(ui.clip_rect().intersect(Rect::from_min_max(room.min, pos2(at.min.x, room.max.y))));
+                super::list(app, ui);
+            });
+            app.hit.add("mailList", 0, room);
+            edge_shadow(ui.painter(), at, t);
+            ui.painter().rect(
+                at,
+                egui::CornerRadius { nw: RADIUS, sw: RADIUS, ne: 0, se: 0 },
+                t.surface,
+                Stroke::new(1.0, t.border),
+                egui::StrokeKind::Inside,
+            );
+        }
+        ui.scope_builder(egui::UiBuilder::new().max_rect(at.shrink(1.0)), |ui| {
+            ui.set_clip_rect(ui.clip_rect().intersect(at));
+            let compose = app.session.compose_id();
+            column(ui, |ui| {
+                ui.push_id(("compose", compose), |ui| crate::compose::show(app, ui));
+            });
+        });
+    });
+    app.hit.add("readingPane", 0, at);
 }
 
 /// The panel over `area` (the list's), when a message is selected and the person has not closed it.
 pub(super) fn show(app: &mut MailApp, ui: &mut Ui, area: Rect, t: &Tokens) {
     let ctx = ui.ctx().clone();
-    let Some(id) = shown(app, ui) else {
+    let Some(m) = shown(app).and_then(|id| app.session.mailbox.messages.get(&id).cloned()) else {
+        // (What is selected next is not opened by itself.)
+        shut(app);
+        keys(app, ui);
         // (Shut at once, so that it comes again with the next message.)
         ctx.animate_bool_with_time(slide_id(), false, 0.0);
         return;
@@ -162,23 +356,7 @@ pub(super) fn show(app: &mut MailApp, ui: &mut Ui, area: Rect, t: &Tokens) {
                 if let Some(history) = history {
                     crate::exchanges_pane::within(app, ui, history);
                 }
-                let (bar, _) = ui.allocate_exact_size(vec2(ui.available_width(), BAR_H), Sense::hover());
-                let cross = Rect::from_center_size(pos2(bar.min.x + 8.0 + CROSS / 2.0, bar.center().y), vec2(CROSS, CROSS));
-                let resp =
-                    ui.interact(cross, ui.scope_id().with("reading_over_close"), Sense::click()).on_hover_cursor(egui::CursorIcon::PointingHand);
-                let resp = resp.on_hover_text(tl!("Close"));
-                resp.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Button, true, tl!("Close")));
-                app.hit.add("readingOverClose", 0, cross);
-                let p = ui.painter();
-                if resp.hovered() {
-                    p.rect_filled(cross, CROSS / 2.0, t.hover);
-                }
-                crate::icons::paint(p, cross.shrink(7.0), "close", t.icon, t.accent);
-                p.text(pos2(bar.max.x - 12.0, bar.center().y), Align2::RIGHT_CENTER, "Esc", regular(12.0), t.text_dim);
-                p.line_segment([pos2(bar.min.x, bar.max.y - 0.5), pos2(bar.max.x, bar.max.y - 0.5)], Stroke::new(1.0, t.border_faint));
-                if resp.clicked() {
-                    close = true;
-                }
+                close = bar(app, ui, t, &m);
                 crate::reading::show(app, ui);
             });
     });
@@ -189,6 +367,6 @@ pub(super) fn show(app: &mut MailApp, ui: &mut Ui, area: Rect, t: &Tokens) {
     }
     app.hit.add("readingPane", 0, panel);
     if close {
-        ui.data_mut(|d| d.insert_temp(closed_id(), id));
+        shut(app);
     }
 }

@@ -66,6 +66,8 @@ fn window(hosted: bool) -> (testing::Window, Id, Id) {
     let (mb, ada, team) = mailbox();
     let mut w = testing::window_on(mb, "view.mail");
     w.state_mut().session.keeps_local = !hosted;
+    // (The panel over the list: what opens in the list's place has its own tests below.)
+    w.state_mut().ui.reading_in_pane = true;
     w.state_mut().execute("ui.dismissReminder", json!({"all": true})).unwrap();
     w.state_mut().execute("folder.select", json!({"kind": "inbox", "account": ada})).unwrap();
     w.run_steps(3);
@@ -131,6 +133,9 @@ fn the_header_is_one_row_with_the_views_name_whose_mail_it_is_and_show_done_sear
     // The search gives its box the keyboard; the pencil opens a new message.
     click(&mut w, "listSearch", 0);
     assert!(w.ctx.memory(|m| m.focused().is_some()), "the search box has the keyboard");
+    // (It takes the header's place, and Escape gives it back: light_chrome.rs.)
+    testing::key(&mut w, egui::Key::Escape);
+    w.run_steps(4);
     click(&mut w, "listNew", 0);
     assert!(w.state().session.compose.is_some(), "a new message");
 }
@@ -895,6 +900,173 @@ fn a_hosted_tab_starts_on_the_panel_over_the_list_once_and_keeps_what_the_person
     assert_eq!(started(true, Pane::Over, true), (Pane::Over, true));
 }
 
+/// A hosted tab as a person has it the first time: the message in the list's place, no rows over the list.
+fn spark_window() -> testing::Window {
+    let (mut w, _, _) = window(true);
+    w.state_mut().ui.reading_in_pane = false;
+    w.state_mut().execute("view.readingPane", json!({"value": "over"})).unwrap();
+    w.state_mut().execute("mail.select", json!({"ids": []})).unwrap();
+    w.run_steps(4);
+    w
+}
+
+fn read(w: &testing::Window, id: Id) -> bool {
+    w.state().session.mailbox.message(id).unwrap().read
+}
+
+#[test]
+fn a_message_opens_in_the_lists_place_and_the_list_comes_back() {
+    let mut w = spark_window();
+    let list = w.state().hit.rect("mailList", 0).expect("the list");
+    let ids = drawn(&mut w);
+    click(&mut w, "message", ids[0]);
+    w.run_steps(4);
+    let page = w.state().hit.rect("readingPane", 0).expect("the message");
+    assert!((page.width() - list.width()).abs() < 1.0 && !has(&w, "mailList", 0), "{page:?} in the place of {list:?}");
+    // The message alone: the history waits for its button.
+    assert!(!w.state().exchanges.open);
+    click(&mut w, "exchangesButton", ids[0]);
+    assert!(has(&w, "exchangesPane", 0));
+    click(&mut w, "exchangesButton", ids[0]);
+    // The one after it, then back by the arrow; Escape does the same.
+    click(&mut w, "readingNext", 0);
+    let next = w.state().session.reading().unwrap();
+    assert!(next != ids[0] && has(&w, "readingPane", 0));
+    click(&mut w, "readingOverClose", 0);
+    assert!(has(&w, "mailList", 0) && !has(&w, "readingPane", 0));
+    click(&mut w, "message", ids[0]);
+    testing::key(&mut w, egui::Key::Escape);
+    w.run_steps(3);
+    assert!(has(&w, "mailList", 0) && !has(&w, "readingPane", 0));
+}
+
+#[test]
+fn the_arrows_move_in_the_list_and_open_nor_read_anything_enter_opens_and_space_opens_in_the_panel_once() {
+    let mut w = spark_window();
+    let ids = drawn(&mut w);
+    for id in &ids {
+        w.state_mut().execute("mail.markUnread", json!({"id": id})).unwrap();
+    }
+    click(&mut w, "message", ids[0]);
+    testing::key(&mut w, egui::Key::Escape);
+    w.run_steps(3);
+    testing::key(&mut w, egui::Key::ArrowDown);
+    w.run_steps(3);
+    let at = w.state().session.reading().unwrap();
+    assert!(at != ids[0] && !has(&w, "readingPane", 0), "a row of the list, not opened");
+    assert!(!read(&w, at), "nor read");
+    testing::key(&mut w, egui::Key::Enter);
+    w.run_steps(4);
+    assert!(has(&w, "readingPane", 0) && !has(&w, "mailList", 0) && read(&w, at));
+    testing::key(&mut w, egui::Key::Escape);
+    w.run_steps(3);
+    testing::key(&mut w, egui::Key::Space);
+    w.run_steps(8);
+    assert!(has(&w, "readingPane", 0) && has(&w, "mailList", 0), "in the panel, over the list");
+    testing::key(&mut w, egui::Key::Escape);
+    w.run_steps(3);
+    click(&mut w, "message", at);
+    assert!(has(&w, "readingPane", 0) && !has(&w, "mailList", 0), "that once only");
+}
+
+#[test]
+fn the_panel_is_one_button_away_and_remembered() {
+    let mut w = spark_window();
+    let ids = drawn(&mut w);
+    click(&mut w, "message", ids[0]);
+    click(&mut w, "readingPlace", 0);
+    w.run_steps(8);
+    assert!(has(&w, "readingPane", 0) && has(&w, "mailList", 0) && w.state().ui.reading_in_pane);
+    click(&mut w, "readingOverClose", 0);
+    click(&mut w, "message", ids[0]);
+    w.run_steps(8);
+    assert!(has(&w, "mailList", 0), "kept");
+    click(&mut w, "readingPlace", 0);
+    w.run_steps(4);
+    assert!(!has(&w, "mailList", 0) && !w.state().ui.reading_in_pane);
+}
+
+#[test]
+fn done_goes_to_the_next_message_in_the_lists_place_and_leaves_the_next_unread_in_the_panel() {
+    let mut w = spark_window();
+    let ids = drawn(&mut w);
+    click(&mut w, "message", ids[0]);
+    click(&mut w, "readingDone", ids[0]);
+    w.run_steps(4);
+    let next = w.state().session.reading().unwrap();
+    assert!(next != ids[0] && has(&w, "readingPane", 0) && has(&w, "doneSection", 0), "the next one, and the way back");
+    // In the panel, the list is back and what it goes to stays as it was.
+    let mut w = spark_window();
+    w.state_mut().ui.reading_in_pane = true;
+    let ids = drawn(&mut w);
+    for id in &ids {
+        w.state_mut().execute("mail.markUnread", json!({"id": id})).unwrap();
+    }
+    click(&mut w, "message", ids[0]);
+    w.run_steps(8);
+    click(&mut w, "readingDone", ids[0]);
+    w.run_steps(4);
+    assert!(!has(&w, "readingPane", 0));
+    let next = w.state().session.reading().unwrap();
+    assert!(!read(&w, next), "not shown, not read");
+}
+
+#[test]
+fn a_reply_is_written_where_the_message_was_and_the_list_keeps_its_width() {
+    for in_pane in [false, true] {
+        let mut w = spark_window();
+        w.state_mut().ui.reading_in_pane = in_pane;
+        w.run_steps(2);
+        let list = w.state().hit.rect("mailList", 0).unwrap();
+        let ids = drawn(&mut w);
+        click(&mut w, "message", ids[0]);
+        w.run_steps(8);
+        w.state_mut().run("mail.reply", json!({})).unwrap();
+        w.run_steps(4);
+        assert!(w.state().session.compose.is_some());
+        let place = w.state().hit.rect("readingPane", 0).expect("the reply");
+        if in_pane {
+            let under = w.state().hit.rect("mailList", 0).expect("the list under it");
+            assert!((under.width() - list.width()).abs() < 1.0 && place.min.x > under.min.x + 100.0, "{under:?} {place:?}");
+        } else {
+            assert!(!has(&w, "mailList", 0) && (place.width() - list.width()).abs() < 1.0);
+        }
+        w.state_mut().execute("compose.discard", json!({"confirmed": true})).unwrap();
+        w.run_steps(6);
+        assert!(has(&w, "readingPane", 0) && w.state().session.reading() == Some(ids[0]), "the message again");
+    }
+}
+
+#[test]
+fn mail_in_a_hosted_tab_has_no_rows_over_the_list_until_they_are_asked_for() {
+    let mut w = spark_window();
+    let top = w.state().hit.rect("mailList", 0).unwrap().min.y;
+    assert!(top < 12.0, "the list starts at the top: {top}");
+    assert!(!has(&w, "searchBox", 0) && !has(&w, "ribbonSearch", 0));
+    // The search takes the header's place, and gives it back.
+    let ids = drawn(&mut w);
+    let row = w.state().hit.rect("message", ids[0]).unwrap();
+    click(&mut w, "listSearch", 0);
+    assert!(has(&w, "searchBox", 0) && !has(&w, "listViewName", 0));
+    assert_eq!(w.state().hit.rect("message", ids[0]).unwrap().min.y, row.min.y, "the rows stay where they are");
+    testing::key(&mut w, egui::Key::Escape);
+    w.run_steps(4);
+    assert!(!has(&w, "searchBox", 0) && has(&w, "listViewName", 0));
+    // « … » brings the rows back.
+    click(&mut w, "listMore", 0);
+    assert!(shows(&w, "Show the Tabs and the Ribbon"));
+    w.state_mut().run("ui.fullChrome", json!({"value": true})).unwrap();
+    w.run_steps(4);
+    assert!(has(&w, "searchBox", 0) && has(&w, "ribbonSearch", 0));
+    // The calendar keeps its own, and so does the desktop.
+    let mut w = spark_window();
+    w.state_mut().execute("view.calendar", json!({})).unwrap();
+    w.run_steps(4);
+    assert!(has(&w, "ribbonSearch", 0));
+    let (desktop, _, _) = window(false);
+    assert!(has(&desktop, "ribbonSearch", 0) && !has(&desktop, "listMore", 0));
+}
+
 /// A group of Principal's row drawn alone, `width` wide (a narrow list beside Nora's pane), French: its count's and its chevron's
 /// rectangles, and its name's.
 fn narrow_group(width: f32, dark: bool, shot: Option<&std::path::Path>) -> (egui::Rect, egui::Rect, egui::Rect) {
@@ -950,6 +1122,7 @@ fn a_groups_count_and_chevron_keep_their_room_in_a_narrow_list() {
 #[ignore = "draws to PNG files: VARIANT_D_SHOTS=<folder> cargo test -p mailcraft-ui-egui --lib -- --ignored variant_d_screens"]
 fn variant_d_screens_in_french() {
     let Some(dir) = std::env::var_os("VARIANT_D_SHOTS").map(std::path::PathBuf::from) else { return };
+    std::fs::create_dir_all(&dir).expect("the folder");
     let _language = crate::i18n::RestoreLanguage::hold();
     for dark in [false, true] {
         for screen in [
@@ -969,6 +1142,15 @@ fn variant_d_screens_in_french() {
             "22-traite-panneau",
             "23-traites-liste",
             "24-bloquer-domaine",
+            "30-liste",
+            "31-page",
+            "32-reponse-page",
+            "33-reponse-volet",
+            "34-menu",
+            "35-recherche",
+            "36-volet",
+            "37-page-etroite",
+            "38-menu-message",
         ] {
             if screen.starts_with("19") {
                 let name = format!("{screen}-{}.png", if dark { "sombre" } else { "clair" });
@@ -1038,6 +1220,29 @@ fn variant_d_screens_in_french() {
                 "24-bloquer-domaine" => {
                     click(&mut w, "allInboxes", 0);
                     click(&mut w, "newSenderCardBlockDomain", 0);
+                }
+                _ if screen.starts_with('3') && screen.len() > 6 && screen.as_bytes()[1].is_ascii_digit() => {
+                    w.set_size(egui::vec2(if screen.contains("etroite") { 720.0 } else { 1280.0 }, 860.0));
+                    w.state_mut().ui.reading_in_pane = screen.contains("volet");
+                    w.state_mut().execute("view.readingPane", json!({"value": "over"})).unwrap();
+                    w.state_mut().execute("mail.select", json!({"ids": []})).unwrap();
+                    w.run_steps(4);
+                    match screen {
+                        "34-menu" => click(&mut w, "listMore", 0),
+                        "35-recherche" => click(&mut w, "listSearch", 0),
+                        "30-liste" => {}
+                        _ => {
+                            let id = drawn(&mut w)[0];
+                            click(&mut w, "message", id);
+                            w.run_steps(8);
+                            if screen.contains("menu") {
+                                click(&mut w, "readingMore", 0);
+                            }
+                            if screen.contains("reponse") {
+                                w.state_mut().run("mail.reply", json!({})).unwrap();
+                            }
+                        }
+                    }
                 }
                 "13-une-ligne" => {
                     w.state_mut().execute("view.readingPane", json!({"value": "off"})).unwrap();

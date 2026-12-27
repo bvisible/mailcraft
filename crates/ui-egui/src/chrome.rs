@@ -92,7 +92,8 @@ pub const MAC_CONTENT_LEFT: f32 = MAC_LIGHTS_LEFT + 2.0 * MAC_LIGHT_PITCH + MAC_
 /// word being typed may be (#308; `search_suggest`), and Escape closes that first; and the button
 /// at its right opens Advanced Search under it (#329), which Escape closes before it clears
 /// anything (`advanced_search::escape`).
-fn search_box(app: &mut MailApp, ui: &mut Ui, rect: Rect) {
+// //// Neoffice — (seen from the list's header, which has it in a hosted tab: light_chrome.rs.)
+pub(crate) fn search_box(app: &mut MailApp, ui: &mut Ui, rect: Rect) {
     let t = Tokens::get(ui.ctx());
     let id = search_box_id();
     let focused = ui.memory(|m| m.has_focus(id));

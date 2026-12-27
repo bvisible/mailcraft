@@ -3168,9 +3168,12 @@ fn classic(app: &mut MailApp, ui: &mut Ui, t: &Tokens, tab: &Tab, available: f32
 
 pub fn show(app: &mut MailApp, ui: &mut Ui) {
     crate::attachment_preview::follow_message(app, 0, crate::attachment_preview::pane_message(app));
-    let tabs = tabs(app);
+    let mut tabs = tabs(app);
+    // //// Neoffice — in a hosted tab without the rows over the list, the message's own tabs alone (light_chrome.rs).
+    crate::light_chrome::keep_tabs(app, &mut tabs);
     if !tabs.contains(&app.ui.tab.as_str()) {
-        app.ui.tab = "Home".into();
+        // //// Neoffice — (upstream: Home, which is always there.)
+        app.ui.tab = tabs.first().filter(|_| !tabs.contains(&"Home")).copied().unwrap_or("Home").into();
     }
     let current = if app.ui.backstage { String::new() } else { app.ui.tab.clone() };
     // The tabs and the ribbon start beside the module bar, in line with the panes under them.

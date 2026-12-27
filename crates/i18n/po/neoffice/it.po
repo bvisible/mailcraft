@@ -5438,3 +5438,18 @@ msgstr "Un’immagine in una firma pesa al massimo {n} KB"
 
 msgid "a signature's pictures are at most {n} KB together"
 msgstr "Le immagini di una firma pesano al massimo {n} KB in totale"
+
+msgid "Open Messages in the Side Panel"
+msgstr "Aprire i messaggi nel pannello laterale"
+
+msgid "Show the Tabs and the Ribbon"
+msgstr "Mostrare le schede e la barra multifunzione"
+
+msgid "Open in the side panel"
+msgstr "Aprire nel pannello laterale"
+
+msgid "Open in full page"
+msgstr "Aprire a pagina intera"
+
+msgid "Back to the list"
+msgstr "Tornare all’elenco"

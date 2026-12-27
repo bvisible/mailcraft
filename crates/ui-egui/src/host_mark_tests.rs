@@ -30,6 +30,8 @@ fn drew_neoffice_s(keeps_local: bool) -> bool {
     app.autosave = false;
     app.session.driver.set_auto_sync(false);
     app.session.keeps_local = keeps_local;
+    // (The icon is in the title row, which a hosted tab has when asked: light_chrome.rs.)
+    app.ui.full_chrome = true;
     let mut harness = Harness::builder().with_accessibility_check(false).allow_missing_glyphs().with_size(egui::vec2(1280.0, 860.0)).build_ui_state(
         |ui, app: &mut MailApp| {
             let ctx = ui.ctx().clone();

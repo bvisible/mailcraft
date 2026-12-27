@@ -289,7 +289,10 @@ pub fn show_message(app: &mut MailApp, ui: &mut Ui, m: &Arc<Message>, place: Pla
         // //// Neoffice — who the sender is in Neoffice, how many exchanges there are with them, and the way to open the Échanges pane (exchanges.rs).
         crate::exchanges::strip(app, ui, m, place);
         // //// Neoffice — Nora's ready replies to the message: short replies and a draft in the person's style, with fields to fill (nora/ready.rs).
-        crate::nora::ready::card(app, ui, m, place);
+        // //// Neoffice — (over the list, at the message's foot with Reply: `foot`.)
+        if !barred(app, place) {
+            crate::nora::ready::card(app, ui, m, place);
+        }
         // A calendar that was shared with the owner, and the way to open it (#70).
         sharing::bar(app, ui, m);
     }
@@ -333,6 +336,10 @@ pub fn show_message(app: &mut MailApp, ui: &mut Ui, m: &Arc<Message>, place: Pla
                     // //// Neoffice — the body, or Nora's translation for it (above).
                     view::show(app, ui, &body, place, access);
                 });
+                // //// Neoffice — over the list, Reply stands under the message, as Spark has it.
+                if barred(app, place) {
+                    foot(app, ui, m, stored);
+                }
                 keyed_scroll(app, ui, place);
             });
         });
@@ -598,6 +605,38 @@ fn fork_buttons_room(app: &MailApp, ui: &Ui, spacing: f32) -> f32 {
     nora + 2.0 * (28.0 + spacing) + crate::mail_view::done::reading_room(app, ui, spacing)
 }
 
+// //// Neoffice — whether the message's actions are in the bar over it and at its foot: the pane over the list (mail_view/reading_over.rs).
+fn barred(app: &MailApp, place: Place) -> bool {
+    place == Place::Pane && app.session.view.reading_pane == mailcraft_engine::Pane::Over
+}
+
+// //// Neoffice — the foot of a message over the list: Nora's ready replies, then Reply, Reply All, Forward and React.
+fn foot(app: &mut MailApp, ui: &mut Ui, m: &Arc<Message>, stored: bool) {
+    if m.draft {
+        return;
+    }
+    if stored {
+        crate::nora::ready::card(app, ui, m, Place::Pane);
+    }
+    egui::Frame::NONE.inner_margin(egui::Margin { left: 16, right: 20, top: 0, bottom: 24 }).show(ui, |ui| {
+        ui.horizontal_wrapped(|ui| {
+            ui.spacing_mut().item_spacing = vec2(6.0, 4.0);
+            for (icon, label, id) in ACTIONS.into_iter().filter(|(.., id)| *id != "mail.delete") {
+                let label = tl!(label);
+                let key = crate::widgets::shortcut_text(app, id);
+                let button = crate::widgets::icon_text_button(ui, icon, label, true);
+                button.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Button, true, label));
+                app.hit.add("readingFoot", crate::ribbon::hit_id(id), button.rect);
+                let button = if key.is_empty() { button } else { button.on_hover_text(format!("{label} ({key})")) };
+                if button.clicked() {
+                    let _ = app.run(id, json!({}));
+                }
+            }
+            ui.push_id(("react", m.id), |ui| react::button(app, ui, m));
+        });
+    });
+}
+
 /// Whether the date goes on a line of its own: the pane is too narrow to give the sender a
 /// useful row beside it.
 pub(crate) fn header_date_on_own_line(row: f32, date: f32) -> bool {
@@ -681,7 +720,8 @@ fn header(app: &mut MailApp, ui: &mut Ui, m: &Arc<Message>, place: Place, pictur
                 written,
             );
         };
-        if place == Place::Pane {
+        // //// Neoffice — over the list, the actions are in the bar over the message and at its foot (mail_view/reading_over.rs).
+        if place == Place::Pane && !barred(app, place) {
             let spacing = 4.0;
             let buttons = ACTIONS.iter().map(|(_, label, _)| crate::widgets::icon_text_width(ui, tl!(label))).sum::<f32>()
                 + if m.id == 0 { 3.0 * spacing } else { crate::widgets::icon_text_width(ui, react::label()) + 4.0 * spacing }

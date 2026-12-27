@@ -336,6 +336,10 @@ pub(crate) fn follow(app: &mut MailApp, room: f32) {
     let reading = app.session.view.module == mailcraft_engine::Module::Mail
         // //// Neoffice — and over the list (`Pane::Over`): the history comes with the message, inside its panel.
         && matches!(app.session.view.reading_pane, mailcraft_engine::Pane::Right | mailcraft_engine::Pane::Over)
+        // //// Neoffice — with the message, not with a row the arrows went to; and in the list's place it waits for its button, the message
+        // //// Neoffice — alone on the page (mail_view/reading_over.rs).
+        && (app.session.view.reading_pane != mailcraft_engine::Pane::Over
+            || crate::mail_view::reading_over::up(app) && !crate::mail_view::reading_over::page(app))
         && app.session.compose.is_none()
         && app.session.sel.focus().and_then(|id| app.session.mailbox.message(id)).is_some_and(|m| target_of(app, m).is_some());
     let wanted = !app.session.keeps_local && !app.ui.exchanges_declined && !crate::nora::assist::shown(app) && reading && room_for_it(app, room);

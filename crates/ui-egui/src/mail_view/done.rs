@@ -853,8 +853,8 @@ pub(crate) fn reading_button(app: &mut MailApp, ui: &mut Ui, m: &Message) {
     button.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Button, true, label));
     app.hit.add("readingDone", m.id, button.rect);
     let button = button.on_hover_text(tl!("Mark as done"));
-    if button.clicked() && mark(app, &[m.id]) {
-        super::reading_over::shut(ui, app);
+    if button.clicked() {
+        super::reading_over::done(app, m.id);
     }
 }
 

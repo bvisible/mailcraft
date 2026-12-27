@@ -6407,3 +6407,18 @@ msgstr "Une image dans une signature fait au plus {n} Ko"
 
 msgid "a signature's pictures are at most {n} KB together"
 msgstr "Les images d’une signature font au plus {n} Ko au total"
+
+msgid "Open Messages in the Side Panel"
+msgstr "Ouvrir les messages dans le volet latéral"
+
+msgid "Show the Tabs and the Ribbon"
+msgstr "Afficher les onglets et le ruban"
+
+msgid "Open in the side panel"
+msgstr "Ouvrir dans le volet latéral"
+
+msgid "Open in full page"
+msgstr "Ouvrir en pleine page"
+
+msgid "Back to the list"
+msgstr "Revenir à la liste"

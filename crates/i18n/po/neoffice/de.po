@@ -5418,3 +5418,18 @@ msgstr "Ein Bild in einer Signatur ist höchstens {n} KB gross"
 
 msgid "a signature's pictures are at most {n} KB together"
 msgstr "Die Bilder einer Signatur sind zusammen höchstens {n} KB gross"
+
+msgid "Open Messages in the Side Panel"
+msgstr "Nachrichten im Seitenbereich öffnen"
+
+msgid "Show the Tabs and the Ribbon"
+msgstr "Registerkarten und Menüband anzeigen"
+
+msgid "Open in the side panel"
+msgstr "Im Seitenbereich öffnen"
+
+msgid "Open in full page"
+msgstr "Auf ganzer Seite öffnen"
+
+msgid "Back to the list"
+msgstr "Zurück zur Liste"
