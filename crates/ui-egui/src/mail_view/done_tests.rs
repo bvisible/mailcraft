@@ -67,6 +67,13 @@ fn folder_kind(w: &testing::Window, id: Id) -> Option<FolderKind> {
 fn inbox(hosted: bool) -> testing::Window {
     let mut w = testing::window("view.mail");
     w.state_mut().session.keeps_local = !hosted;
+    if hosted {
+        // (As the page's mailboxes are once read: what is flagged is pinned.)
+        mailcraft_engine::gathered::pins_as_flags(&mut w.state_mut().session.mailbox);
+        // (The list built before that is let go of.)
+        w.state_mut().execute("folder.select", json!({"kind": "sent"})).unwrap();
+        w.step();
+    }
     w.state_mut().execute("ui.dismissReminder", json!({"all": true})).unwrap();
     w.state_mut().execute("folder.select", json!({"kind": "inbox"})).unwrap();
     w.run_steps(3);
@@ -193,21 +200,22 @@ fn a_rows_quick_actions_are_spark_s() {
     let mut w = inbox(true);
     // One not pinned: pinned, it comes to the top, still in view.
     let listed = drawn(&mut w);
-    let first = listed.into_iter().find(|id| w.state().session.mailbox.message(*id).is_some_and(|m| !m.pinned)).expect("a message not pinned");
+    let plain = |m: &mailcraft_model::Message| !m.pinned && m.flag != mailcraft_model::FlagStatus::Flagged;
+    let first = listed.into_iter().find(|id| w.state().session.mailbox.message(*id).is_some_and(plain)).expect("a message not pinned");
     hover(&mut w, "message", first);
-    for kind in ["doneQuickRead", "doneQuickPin", "doneQuickFlag", "doneQuickMove", "doneQuickDelete"] {
+    for kind in ["doneQuickRead", "doneQuickPin", "doneQuickMove", "doneQuickDelete"] {
         assert!(has(&w, kind, first), "{kind}");
     }
     assert!(!has(&w, "messageDelete", first) && !has(&w, "messageFlag", first), "in place of upstream's two");
-    // Pin and flag change it (the sample's first may be pinned or flagged already).
+    // One pin, which is the flag its server keeps, as Spark has it.
     let pinned = |w: &testing::Window| w.state().session.mailbox.message(first).is_some_and(|m| m.pinned);
     let flagged = |w: &testing::Window| w.state().session.mailbox.message(first).is_some_and(|m| m.flag == mailcraft_model::FlagStatus::Flagged);
-    let (was_pinned, was_flagged) = (pinned(&w), flagged(&w));
+    assert!(!flagged(&w));
     click(&mut w, "doneQuickPin", first);
-    assert_eq!(pinned(&w), !was_pinned);
+    assert!(pinned(&w) && flagged(&w));
     hover(&mut w, "message", first);
-    click(&mut w, "doneQuickFlag", first);
-    assert_eq!(flagged(&w), !was_flagged);
+    click(&mut w, "doneQuickPin", first);
+    assert!(!pinned(&w) && !flagged(&w));
     hover(&mut w, "message", first);
     click(&mut w, "doneQuickDelete", first);
     assert_eq!(folder_kind(&w, first), Some(FolderKind::Deleted));

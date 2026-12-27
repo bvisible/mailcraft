@@ -793,7 +793,8 @@ pub fn global_shortcuts(app: &mut MailApp, ctx: &egui::Context) {
     if !typing
         && crate::windows::compose_window::pane_compose(app).is_none()
         && app.session.view.module == mailcraft_engine::Module::Mail
-        && !app.session.view.search.trim().is_empty()
+        // //// Neoffice — (or the page of a search with nothing typed: mail_view/search_page.rs.)
+        && (app.search_page || !app.session.view.search.trim().is_empty())
         // //// Neoffice — a message open over the list is shut first (reading_over.rs).
         && !crate::mail_view::reading_over::up(app)
         && take_escape(ctx, main_layer())

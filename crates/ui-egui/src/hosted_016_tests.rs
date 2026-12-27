@@ -74,10 +74,9 @@ fn run(h: &mut Harness<'static, MailApp>, command: &str, params: Value) {
     h.run_steps(4);
 }
 
-const NOT_HERE: [&str; 9] = [
+const NOT_HERE: [&str; 8] = [
     "people.moveToFolder",
     "view.peopleFolder",
-    "view.allAccounts",
     "review.spelling",
     "compose.replaceSubject",
     "ui.replaceStoredMailbox",
@@ -103,12 +102,9 @@ fn search_commands_finds_none_of_them_in_a_hosting_pages_tab() {
 #[test]
 fn the_engine_refuses_them_whoever_asks_in_a_hosting_pages_tab() {
     let mut a = app(true);
-    for (id, params) in [
-        ("people.moveToFolder", json!({"ids": [1], "folder": 0})),
-        ("view.peopleFolder", json!({"value": 1})),
-        ("view.allAccounts", json!({"kind": "inbox"})),
-        ("review.spelling", json!({})),
-    ] {
+    for (id, params) in
+        [("people.moveToFolder", json!({"ids": [1], "folder": 0})), ("view.peopleFolder", json!({"value": 1})), ("review.spelling", json!({}))]
+    {
         let refused = a.session.run(id, &params).unwrap_err().to_string();
         assert!(refused.contains("This page"), "{id}: {refused}");
     }

@@ -336,6 +336,7 @@ const SAFE: &[&str] = &[
     "view.conversations",
     // //// Neoffice — « Toutes les boîtes » and « Afficher les traités »: what the list shows.
     "view.allInboxes",
+    "view.gathered",
     "view.showDone",
     "view.sort",
     "view.columns",
@@ -766,6 +767,7 @@ const NEVER: &[&str] = &[
     // //// Neoffice — Nora spends the owner's calls to the Neoffice server's model on the owner's mail and text: the owner's own click only.
     "ui.noraReply",
     "ui.noraTranslate",
+    "ui.noraSummarize",
     "ui.noraOriginal",
     "ui.noraCorrect",
     "ui.noraImprove",

@@ -22,7 +22,7 @@ use crate::theme::{Tokens, paint_clipped, regular, semibold};
 
 /// The header's height, its title and the line under it.
 const HEIGHT: f32 = 64.0;
-const TITLE: f32 = 17.0;
+const TITLE: f32 = 16.0;
 const SUBTITLE: f32 = 13.0;
 /// A button on the right, and the switch.
 const BUTTON: f32 = 34.0;
@@ -69,6 +69,19 @@ pub(crate) fn listed(names: &[String]) -> String {
 
 /// The view's name: « Toutes les boîtes », or the folder's as the folder pane writes it.
 pub(crate) fn title(app: &MailApp) -> String {
+    use crate::nav::side_menu;
+    // (Beside the one menu, what its entry is called.)
+    if side_menu::on(app) {
+        let s = &app.session;
+        if let Some(gathered) = s.gathered() {
+            return side_menu::gathered_name(gathered).to_string();
+        }
+        let kind = if s.all_inboxes().is_some() { Some(FolderKind::Inbox) } else { mailcraft_engine::unified::of(s) };
+        let kind = kind.or_else(|| s.mailbox.folder(s.view.folder).map(|f| f.kind).filter(|k| *k != FolderKind::Custom));
+        if let Some(kind) = kind {
+            return side_menu::kind_name(kind).to_string();
+        }
+    }
     if app.session.all_inboxes().is_some() {
         return tl!("All Inboxes").to_string();
     }
@@ -78,6 +91,13 @@ pub(crate) fn title(app: &MailApp) -> String {
 /// The line under the name: what the list is arranged by, and whose mail it is.
 pub(crate) fn subtitle(app: &MailApp) -> String {
     let sort = sort_label(app.session.view.sort);
+    // Beside the one menu, which says whose mail it is, the mailbox only where one of several is in view.
+    if crate::nav::side_menu::on(app) {
+        let s = &app.session;
+        let several = s.all_inboxes().is_some() || mailcraft_engine::unified::of(s).is_some() || s.gathered().is_some();
+        let one = s.mailbox.folder(s.view.folder).and_then(|f| s.mailbox.account(f.account)).filter(|_| !several && s.mailbox.accounts.len() > 1);
+        return one.map_or_else(|| sort.to_string(), |a| format!("{sort} · {}", crate::nav::account_label(a)));
+    }
     let boxes = listed(&boxes(app));
     if boxes.is_empty() { sort.to_string() } else { format!("{sort} · {boxes}") }
 }
@@ -97,20 +117,27 @@ pub(crate) fn all_offered(app: &MailApp) -> bool {
 pub(super) fn show(app: &mut MailApp, ui: &mut Ui) {
     let t = Tokens::get(ui.ctx());
     let (r, _) = ui.allocate_exact_size(vec2(ui.available_width(), HEIGHT), Sense::hover());
+    let r = r.shrink2(vec2(super::side_room(r.width()), 0.0));
     let end = r.max.x - super::lane_width(app) - 8.0;
     let compact = end - r.min.x < COMPACT_BELOW;
     // Without the title row (light_chrome.rs) the search is here, in the header's place while it is used, and what the rows over
     // the list held is in « … », the last on the right.
     let light = crate::light_chrome::on(app);
     if light && crate::light_chrome::searching(app, ui.ctx()) {
-        let x = r.min.x + if compact { 8.0 } else { done::D_LEAD - 6.0 };
+        // « ← », then the field (search_page.rs).
+        let back = Rect::from_center_size(pos2(r.min.x + if compact { 22.0 } else { done::D_LEAD / 2.0 }, r.center().y), vec2(BUTTON, BUTTON));
+        if button(app, ui, &t, back, "searchBack", tl!("Back to the list"), Icon::Back).clicked() {
+            super::search_page::leave(app, ui.ctx());
+        }
+        let x = back.max.x + 6.0;
         // (A child of its own: the box puts its widgets where they go, which would bring the list's next line up.)
         let ui = &mut ui.new_child(egui::UiBuilder::new().max_rect(r));
         crate::chrome::search_box(app, ui, Rect::from_min_max(pos2(x, r.center().y - 17.0), pos2(end, r.center().y + 17.0)));
         return;
     }
+    // (Beside the one menu there are three controls, as Spark has; what « … » holds is in the name's menu.)
     let mut end = end;
-    if !app.session.keeps_local {
+    if !app.session.keeps_local && !crate::nav::side_menu::on(app) {
         let more = Rect::from_center_size(pos2(end - BUTTON / 2.0, r.center().y), vec2(BUTTON, BUTTON));
         let resp = button(app, ui, &t, more, "listMore", tl!("More"), Icon::More);
         egui::Popup::menu(&resp).show(|ui| crate::light_chrome::menu(ui, app));
@@ -161,7 +188,7 @@ pub(super) fn show(app: &mut MailApp, ui: &mut Ui) {
     let name_resp = ui
         .interact(name_at, ui.scope_id().with("list_view_name"), Sense::click())
         .on_hover_cursor(egui::CursorIcon::PointingHand)
-        .on_hover_text(tl!("Choose the mailbox"));
+        .on_hover_text(if crate::nav::side_menu::on(app) { tl!("Choose how the list is shown") } else { tl!("Choose the mailbox") });
     name_resp.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Button, true, &name));
     app.hit.add("listViewName", 0, name_at);
     if name_resp.hovered() {
@@ -171,6 +198,7 @@ pub(super) fn show(app: &mut MailApp, ui: &mut Ui) {
     let c = pos2(x + name_w + 10.0, title_y + 1.0);
     painter.line(vec![c + vec2(-4.0, -2.0), c + vec2(0.0, 2.0), c + vec2(4.0, -2.0)], Stroke::new(1.6, t.text));
     egui::Popup::menu(&name_resp).show(|ui| view_menu(ui, app, compact));
+    crate::host_window::head(app, ui.ctx(), r, name_at.max.x.max(x + 220.0), left_of);
 
     // (Too narrow for the line under the name: its arrangement's menu is in the name's.)
     if end - r.min.x < NO_SUBTITLE {
@@ -237,6 +265,7 @@ fn group_head(app: &mut MailApp, ui: &mut Ui, t: &Tokens, r: Rect, stream: mailc
     let words = Rect::from_min_max(pos2(x, r.center().y - 12.0), pos2(sub_x + sub_w, r.center().y + 12.0));
     let label = format!("{name} {said}");
     ui.interact(words, ui.scope_id().with("group_title"), Sense::hover()).widget_info(|| egui::WidgetInfo::labeled(egui::Role::Label, true, &label));
+    crate::host_window::head(app, ui.ctx(), r, words.max.x, end);
     if back_resp.clicked() {
         let _ = app.run("view.filter", json!({"value": Filter::Main}));
     } else if all_resp.clicked() {
@@ -249,6 +278,21 @@ fn group_head(app: &mut MailApp, ui: &mut Ui, t: &Tokens, r: Rect, stream: mailc
 /// The name's menu: « Toutes les boîtes », then each Inbox of the person's own, with its unread mail.
 fn view_menu(ui: &mut Ui, app: &mut MailApp, compact: bool) {
     ui.set_min_width(220.0);
+    // Beside the one menu, which chooses the mailbox: how the list is shown, and the rest of what the rows over it held.
+    if crate::nav::side_menu::on(app) {
+        if compact {
+            crate::widgets::mi(ui, app, "New Email", "mail.new", json!({}));
+            crate::widgets::mi(ui, app, "Search", "ui.focusSearch", json!({}));
+        }
+        if compact && done::offered(app) {
+            let on = app.session.view.show_done;
+            crate::widgets::mi_check(ui, app, "Show done", on, "view.showDone", json!({}));
+        }
+        ui.menu_button(tl!("Arrange By"), |ui| arrangement_menu(ui, app));
+        ui.separator();
+        crate::light_chrome::menu(ui, app);
+        return;
+    }
     // A narrow list's controls (`COMPACT_BELOW`), and its arrangement where the line under the name went too.
     if compact {
         crate::widgets::mi(ui, app, "New Email", "mail.new", json!({}));
@@ -321,6 +365,7 @@ enum Icon {
     Search,
     Pencil,
     More,
+    Back,
 }
 
 /// A button on the right: its icon, a fill under the pointer.
@@ -336,6 +381,7 @@ fn button(app: &mut MailApp, ui: &Ui, t: &Tokens, at: Rect, hit: &'static str, w
     match icon {
         Icon::Search => crate::icons::paint(p, Rect::from_center_size(at.center(), vec2(18.0, 18.0)), "search", ink, t.accent),
         Icon::Pencil => paint_pencil(p, at.center(), ink),
+        Icon::Back => crate::icons::paint(p, Rect::from_center_size(at.center(), vec2(18.0, 18.0)), "back", ink, t.accent),
         Icon::More => crate::icons::paint(p, Rect::from_center_size(at.center(), vec2(18.0, 18.0)), "more", ink, t.accent),
     }
     if resp.has_focus() {

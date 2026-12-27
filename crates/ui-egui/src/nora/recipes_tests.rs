@@ -64,6 +64,9 @@ fn a_click_asks_nora_the_recipe_and_the_list_goes_once_the_conversation_has_begu
     let (mut app, calls, _) = page(true);
     app.run("ui.noraAssistant", json!({"open": true})).unwrap();
     let mut harness = window(app, (1440.0, 900.0));
+    // (Folded under the questions: starters.rs.)
+    harness.get_by_label("More ideas").click();
+    harness.run_steps(3);
     let every: Vec<String> = groups().iter().flat_map(|g| g.recipes.iter().map(|r| r.title.clone())).collect();
     for title in &every {
         assert!(harness.query_by_label(title).is_some(), "{title} isn't offered");
@@ -94,13 +97,18 @@ fn a_click_asks_nora_the_recipe_and_the_list_goes_once_the_conversation_has_begu
 fn the_recipes_sit_under_the_headers_buttons_with_the_hint_above_them() {
     let (mut app, _, _) = page(true);
     app.run("ui.noraAssistant", json!({"open": true})).unwrap();
-    let harness = window(app, (1440.0, 900.0));
+    let mut harness = window(app, (1440.0, 900.0));
     // The same place as when the conversation has begun: the buttons first, then what the empty conversation shows.
     let buttons = harness.get_by_label("New conversation").rect();
     let hint = harness.get_by_label_contains("Ask Nora about the message you are reading").rect();
-    let first = harness.get_by_label("Morning summary").rect();
     assert!(buttons.bottom() <= hint.top(), "the hint under the buttons: {buttons:?} then {hint:?}");
-    assert!(hint.bottom() <= first.top(), "the recipes under the hint: {hint:?} then {first:?}");
+    // The recipes, once unfolded, under what unfolds them.
+    let more = harness.get_by_label("More ideas").rect();
+    assert!(hint.bottom() <= more.top(), "{hint:?} then {more:?}");
+    harness.get_by_label("More ideas").click();
+    harness.run_steps(3);
+    let (more, first) = (harness.get_by_label("More ideas").rect(), harness.get_by_label("Morning summary").rect());
+    assert!(more.bottom() <= first.top(), "the recipes under it: {more:?} then {first:?}");
 }
 
 #[test]

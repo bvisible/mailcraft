@@ -3,8 +3,8 @@
 // //// Neoffice — added file (no upstream equivalent): ready-made requests to Nora about the whole mailbox.
 
 //! Recipes: ready-made requests to Nora about the person's whole mailbox, listed in her pane while the conversation is
-//! empty (a morning summary, what needs a reply, what nobody answered), under the pane's greeting and in place of its hint
-//! (`NoraPanel::show_with`). A click asks her, as if the person had typed it.
+//! empty (a morning summary, what needs a reply, what nobody answered), under « More ideas » ([`super::starters`]). A click asks
+//! her, as if the person had typed it.
 //!
 //! A recipe is a request and nothing more: the words Nora is asked, as a few steps that name her mail tools (`nora_mail_news`,
 //! `nora_mail_sent`, `nora_mail_unanswered`, `nora_mail_search`) and say that it is the mailbox and not the message that is
@@ -39,18 +39,34 @@ fn recipe(title: &str, request: &str) -> Recipe {
     Recipe { title: title.to_string(), request: request.to_string() }
 }
 
+/// What came in, as « Morning summary » asks it.
+pub(crate) fn morning() -> String {
+    tl!(
+                        "Give me my morning summary, about my whole mailbox and not the message that is open. Call nora_mail_news once, with no argument: it lists what came in since yesterday evening, the unread first, and says so itself when nothing did: then say that no mail has come in since yesterday evening, and stop. Otherwise group it by what needs my attention (people and customers first, then newsletters and notifications), one line each: who, about what. Invent nothing."
+                    ).to_string()
+}
+
+/// What waits for the person, as « Needs my reply » asks it.
+pub(crate) fn needs_reply() -> String {
+    tl!(
+                        "List the mail from the last 14 days that needs my reply, about my whole mailbox and not the message that is open. Step 1: call nora_mail_search once, with no argument (my latest 20 inbox messages). Step 2: keep what arrived in the last 14 days, was written by a person (not a newsletter or an automatic notification) and that I have not answered (answered is false); read the ones you are unsure about. Step 3: give each in one line: who, about what, since when. If there is none, say so. Invent nothing."
+                    ).to_string()
+}
+
+/// What the person sent and nobody answered, as « Still without an answer » asks it.
+pub(crate) fn unanswered() -> String {
+    tl!(
+                        "List the mail I sent in the last 14 days that nobody has answered yet, about my whole mailbox and not the message that is open. Call nora_mail_unanswered once, with no argument. Give each in one line, the oldest first: who I wrote to, about what, and how many days it has been waiting. If there is none, say how many sent messages it looked at (sent_looked_at) and that none is waiting."
+                    ).to_string()
+}
+
 /// The recipes, in the interface's language: the request is in the language the person reads, and Nora answers in it.
 pub(crate) fn groups() -> Vec<Group> {
     vec![
         Group {
             heading: tl!("Daily routine").to_string(),
             recipes: vec![
-                recipe(
-                    tl!("Morning summary"),
-                    tl!(
-                        "Give me my morning summary, about my whole mailbox and not the message that is open. Call nora_mail_news once, with no argument: it lists what came in since yesterday evening, the unread first, and says so itself when nothing did: then say that no mail has come in since yesterday evening, and stop. Otherwise group it by what needs my attention (people and customers first, then newsletters and notifications), one line each: who, about what. Invent nothing."
-                    ),
-                ),
+                recipe(tl!("Morning summary"), &morning()),
                 recipe(
                     tl!("End-of-day summary"),
                     tl!(
@@ -62,18 +78,8 @@ pub(crate) fn groups() -> Vec<Group> {
         Group {
             heading: tl!("Follow-ups").to_string(),
             recipes: vec![
-                recipe(
-                    tl!("Needs my reply"),
-                    tl!(
-                        "List the mail from the last 14 days that needs my reply, about my whole mailbox and not the message that is open. Step 1: call nora_mail_search once, with no argument (my latest 20 inbox messages). Step 2: keep what arrived in the last 14 days, was written by a person (not a newsletter or an automatic notification) and that I have not answered (answered is false); read the ones you are unsure about. Step 3: give each in one line: who, about what, since when. If there is none, say so. Invent nothing."
-                    ),
-                ),
-                recipe(
-                    tl!("Still without an answer"),
-                    tl!(
-                        "List the mail I sent in the last 14 days that nobody has answered yet, about my whole mailbox and not the message that is open. Call nora_mail_unanswered once, with no argument. Give each in one line, the oldest first: who I wrote to, about what, and how many days it has been waiting. If there is none, say how many sent messages it looked at (sent_looked_at) and that none is waiting."
-                    ),
-                ),
+                recipe(tl!("Needs my reply"), &needs_reply()),
+                recipe(tl!("Still without an answer"), &unanswered()),
                 recipe(
                     tl!("My commitments"),
                     tl!(
@@ -85,14 +91,13 @@ pub(crate) fn groups() -> Vec<Group> {
     ]
 }
 
-/// What the pane shows while the conversation is empty, under its greeting: the hint it always had (`hint`), what `first`
-/// draws (« Trier ma boîte », [`super::sorting_view::home_chip`]), then the recipes. The request of the one clicked, if any
-/// (the panel sends it as if the person had typed it).
+/// The recipes, under « More ideas » ([`super::starters::show`]): the request of the one clicked, if any (the panel sends it as if the
+/// person had typed it).
 ///
 /// In the panel's own look, which it sets on the `Ui` it hands over (craft-nora-ui): its ink and its weak words, Karla for the
 /// words (its families, or the window's own until they are installed), ink for the ring of a row reached by the keyboard;
 /// Nora's clay only for a row under the pointer and its chevron.
-pub(crate) fn show(ui: &mut Ui, t: &Tokens, hint: &str, first: &mut dyn FnMut(&mut Ui)) -> Option<String> {
+pub(crate) fn show(ui: &mut Ui, t: &Tokens) -> Option<String> {
     let tone = look::tone(t);
     let ink = ui.visuals().text_color();
     let weak = ui.visuals().weak_text_color();
@@ -101,10 +106,6 @@ pub(crate) fn show(ui: &mut Ui, t: &Tokens, hint: &str, first: &mut dyn FnMut(&m
         |style: TextStyle, size: f32| FontId::new(size, ui.style().text_styles.get(&style).map_or(FontFamily::Proportional, |f| f.family.clone()));
     let (title, heading, note) = (sized(TextStyle::Body, 13.5), sized(TextStyle::Button, 12.5), sized(TextStyle::Small, 11.5));
     let mut asked = None;
-    ui.vertical_centered(|ui| ui.weak(hint));
-    ui.add_space(14.0);
-    first(ui);
-    ui.label(egui::RichText::new(tl!("Recipes")).font(heading.clone()).color(weak));
     for group in groups() {
         ui.add_space(6.0);
         ui.label(egui::RichText::new(&group.heading).font(heading.clone()).color(ink));

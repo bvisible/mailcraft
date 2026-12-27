@@ -1164,11 +1164,14 @@ impl Blocks {
 fn side_pane(app: &mut MailApp, ui: &mut Ui) {
     let t = Tokens::get(ui.ctx());
     let width = if app.ui.folder_pane_width.is_finite() { app.ui.folder_pane_width.clamp(200.0, 360.0) } else { 230.0 };
-    let panel = egui::Panel::left("calendar_side")
-        .default_size(width)
-        .size_range(200.0..=360.0)
-        .resizable(true)
-        .frame(egui::Frame::NONE.fill(t.panel).stroke(Stroke::new(1.0, t.border)));
+    // //// Neoffice — in a window without the rows over the mail, the months are at the right, on the calendar's own ground (Spark's).
+    let light = crate::light_chrome::on(app);
+    let (panel, frame) = if light {
+        (egui::Panel::right("calendar_side_right").show_separator_line(false), egui::Frame::NONE.fill(t.surface))
+    } else {
+        (egui::Panel::left("calendar_side"), egui::Frame::NONE.fill(t.panel).stroke(Stroke::new(1.0, t.border)))
+    };
+    let panel = panel.default_size(width).size_range(200.0..=360.0).resizable(true).frame(frame);
     panel.show(ui, |ui| {
         crate::nav::module_foot(app, ui);
         ui.spacing_mut().item_spacing = vec2(0.0, 0.0);
@@ -1181,7 +1184,9 @@ fn side_pane(app: &mut MailApp, ui: &mut Ui) {
         let extras = extras_account(app);
         let foot = if extras.is_some() { EXTRAS_H } else { 0.0 };
         let room = ui.available_height() - list_h - foot - 28.0;
-        let months = if room.is_finite() { ((room / MINI_MONTH_H).floor().max(1.0) as usize).min(MAX_MINI_MONTHS) } else { 1 };
+        // //// Neoffice — (one month there.)
+        let most = if light { 1 } else { MAX_MINI_MONTHS };
+        let months = if room.is_finite() { ((room / MINI_MONTH_H).floor().max(1.0) as usize).min(most) } else { 1 };
         egui::ScrollArea::vertical().auto_shrink([false, false]).show(ui, |ui| {
             ui.add_space(8.0);
             date_navigator(app, ui, months);
@@ -2173,6 +2178,15 @@ fn local_notice(app: &mut MailApp, ui: &mut Ui) {
 }
 
 fn header(app: &mut MailApp, ui: &mut Ui) {
+    // //// Neoffice — without the rows over it, a head of its own (light_heads.rs).
+    if crate::light_chrome::on(app) {
+        crate::light_heads::calendar(app, ui, |app| {
+            let (from, to) = calendar_range(&app.session);
+            let view = &app.session.view;
+            range_title((view.calendar == CalView::Month && view.selected_weeks().is_none()).then_some(view.date), from, to)
+        });
+        return;
+    }
     let t = Tokens::get(ui.ctx());
     let (r, _) = ui.allocate_exact_size(vec2(ui.available_width(), HEADER_H), Sense::hover());
     let p = ui.painter().clone();

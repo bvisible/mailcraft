@@ -41,6 +41,17 @@ pub(super) fn label() -> &'static str {
 /// The React button, and its row of emoji while it is open. Greyed, with the reason of a message
 /// that can't be reacted to as the engine judges it, and not there for a message not filed.
 pub(super) fn button(app: &mut MailApp, ui: &mut Ui, m: &Message) {
+    // //// Neoffice — (`drawn_as`: a bare icon at the foot of a message shown as a page.)
+    drawn_as(app, ui, m, false);
+}
+
+// //// Neoffice — the button as a bare icon (reading.rs, `page_foot`).
+pub(super) fn icon(app: &mut MailApp, ui: &mut Ui, m: &Message) {
+    drawn_as(app, ui, m, true);
+}
+
+// //// Neoffice — upstream's `button`, its words left out where it is `bare`.
+fn drawn_as(app: &mut MailApp, ui: &mut Ui, m: &Message, bare: bool) {
     if m.id == 0 {
         return;
     }
@@ -52,7 +63,12 @@ pub(super) fn button(app: &mut MailApp, ui: &mut Ui, m: &Message) {
         None => label(),
     };
     let to = recipient(&app.session, m).map(|a| shown(&a));
-    let resp = crate::widgets::icon_text_button(ui, "react", label(), !blocked).on_hover_text(tip);
+    // //// Neoffice — (`bare`.)
+    let resp = if bare {
+        crate::widgets::icon_button(ui, "react", tip, 18.0, !blocked)
+    } else {
+        crate::widgets::icon_text_button(ui, "react", label(), !blocked).on_hover_text(tip)
+    };
     resp.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Button, !blocked, tip));
     app.hit.add("react", m.id, resp.rect);
     if blocked {

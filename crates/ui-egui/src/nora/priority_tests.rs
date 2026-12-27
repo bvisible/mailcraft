@@ -260,13 +260,14 @@ fn alone(width: f32, name: &str, on: bool) -> (egui::Rect, egui::Rect, egui::Rec
                 let ctx = ui.ctx().clone();
                 app.logic(&ctx);
                 let room = egui::Rect::from_min_size(ui.max_rect().min, vec2(width, 200.0));
-                super::ask_bar::show(app, ui, room, room.max.x);
+                super::ask_bar::show(app, ui, room);
             },
             app,
         );
     h.run_steps(4);
     let hit = |kind: &str| h.state().hit.rect(kind, 0).unwrap_or_else(|| panic!("{width} {name}: no {kind}"));
-    (hit("noraBackdrop"), hit("noraHint"), hit("noraHintButton"))
+    // (The window's margin, then the list.)
+    (egui::Rect::from_min_size(egui::pos2(8.0, 8.0), vec2(width, 200.0)), hit("noraHint"), hit("noraHintButton"))
 }
 
 #[test]
@@ -289,7 +290,7 @@ fn in_the_narrowest_list_the_line_above_her_bar_never_leaves_it_whatever_the_sen
     for (name, on) in [("Ventes", true), ("Ventes", false), (long, true), (long, false), ("Grace Hopper", true)] {
         // (The narrowest list there is: `mail_view::LIST_MIN`.)
         let mut h = narrow(220.0, name, on);
-        let list = h.state().hit.rect("noraBackdrop", 0).expect("the bar over the list");
+        let list = h.state().hit.rect("messageList", 0).expect("the list");
         assert!(list.width() <= crate::mail_view::LIST_MIN, "the list is narrow: {list:?}");
         let line = h.state().hit.rect("noraHint", 0).expect("the offer");
         let button = h.state().hit.rect("noraHintButton", 0).expect("its button");
@@ -307,15 +308,16 @@ fn in_the_narrowest_list_the_line_above_her_bar_never_leaves_it_whatever_the_sen
             assert!(h.query_all_by_label_contains(&whole).count() >= 2, "{whole} under the pointer");
         }
     }
-    // Her questions' line, the same.
+    // Her questions' line, the same, where the hosting page draws the menu.
     let mut h = narrow(220.0, "Ventes", true);
+    h.state_mut().services.host_menu = Some(crate::host_menu::Menu::default());
     super::sorting::drop_sender_offer(h.state_mut());
     let asks = (1..=3)
         .map(|n| json!({"name": format!("ASK-{n}"), "box": ME, "title": format!("Question {n}?"), "context": "", "choices": [{"code": "yes", "label": "Yes"}]}))
         .collect::<Vec<_>>();
     h.state_mut().nora.sorting.questions = super::sorting::Questions::said(super::sorting::read_asks(&json!({"asks": asks, "retained": 0})).0);
     h.run_steps(4);
-    let list = h.state().hit.rect("noraBackdrop", 0).unwrap();
+    let list = h.state().hit.rect("messageList", 0).unwrap();
     let line = h.state().hit.rect("noraHint", 0).expect("her questions' line");
     let button = h.state().hit.rect("noraHintButton", 0).unwrap();
     assert!(line.min.x >= list.min.x && line.max.x <= list.max.x && button.min.x >= line.min.x, "{line:?} {list:?}");

@@ -62,6 +62,9 @@ fn inbox(hosted: bool, server: bool) -> (testing::Window, Id) {
         let email = s.mailbox.account(account).unwrap().email.clone();
         s.run("mail.setSnoozes", &json!({"account": email, "mailbox": "MSnz", "records": []})).unwrap();
     }
+    // (The folder pane with every folder in it: the rows over the mail asked back, light_chrome.rs. The one menu has « Plus tard »
+    // as an entry of its own: side_menu_tests.rs.)
+    w.state_mut().ui.full_chrome = true;
     w.run_steps(3);
     (w, snoozed)
 }
@@ -376,6 +379,7 @@ fn the_folder_the_server_makes_at_the_first_put_away_comes_after_drafts_once_lis
     // A server that keeps « Plus tard » but has no folder for it yet: none is listed here.
     let mut w = testing::window("view.mail");
     w.state_mut().session.keeps_local = false;
+    w.state_mut().ui.full_chrome = true;
     w.state_mut().execute("ui.dismissReminder", json!({"all": true})).unwrap();
     w.state_mut().execute("folder.select", json!({"kind": "inbox"})).unwrap();
     let (account, first) = {

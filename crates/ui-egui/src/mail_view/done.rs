@@ -30,7 +30,7 @@ use std::collections::BTreeMap;
 use egui::{Align2, Color32, Id as EguiId, Pos2, Rect, Response, Sense, Stroke, Ui, pos2, vec2};
 use mailcraft_engine::Module;
 use mailcraft_engine::list::Row;
-use mailcraft_model::{FlagStatus, FolderKind, Id, Message};
+use mailcraft_model::{FolderKind, Id, Message};
 use mailcraft_time::Timestamp;
 use serde_json::json;
 
@@ -383,7 +383,6 @@ pub(super) fn group_round(app: &mut MailApp, ui: &Ui, heading: Rect, (center, ra
 pub(super) enum Quick {
     Read,
     Pin,
-    Flag,
     Move,
     Delete,
     /// « Prioritaire » (⚡): in or out of it (priority.rs).
@@ -413,7 +412,8 @@ pub(super) fn bar(app: &mut MailApp, ui: &Ui, key: (Id, u16), row: &Row, m: &Mes
     if crate::snooze_hosted::offered(app, &row.members) || crate::snooze_hosted::returnable(app, &row.members) {
         quicks.push(Quick::Snooze);
     }
-    quicks.extend([Quick::Flag, Quick::Pin, Quick::Read]);
+    // (One pin: the flag is it, `Session::one_pin`.)
+    quicks.extend([Quick::Pin, Quick::Read]);
     if priority.is_some() {
         quicks.push(Quick::Priority);
     }
@@ -424,8 +424,6 @@ pub(super) fn bar(app: &mut MailApp, ui: &Ui, key: (Id, u16), row: &Row, m: &Mes
             Quick::Priority => tl!("Put in Priority"),
             Quick::Delete => tl!("Delete"),
             Quick::Move => tl!("Move"),
-            Quick::Flag if m.flag == FlagStatus::Flagged => tl!("Clear flag"),
-            Quick::Flag => tl!("Flag for follow-up"),
             Quick::Pin if m.pinned => tl!("Unpin"),
             Quick::Pin => tl!("Pin"),
             Quick::Read if unread => tl!("Mark as read"),
@@ -435,7 +433,6 @@ pub(super) fn bar(app: &mut MailApp, ui: &Ui, key: (Id, u16), row: &Row, m: &Mes
         let name = match quick {
             Quick::Delete => "doneQuickDelete",
             Quick::Move => "doneQuickMove",
-            Quick::Flag => "doneQuickFlag",
             Quick::Pin => "doneQuickPin",
             Quick::Read => "doneQuickRead",
             Quick::Priority => "doneQuickPriority",
@@ -482,7 +479,6 @@ pub(super) fn paint_bar(ui: &Ui, t: &Tokens, bar: &Bar, row: &Row, m: &Message) 
         let (icon, on) = match quick {
             Quick::Delete => ("delete", false),
             Quick::Move => ("move", false),
-            Quick::Flag => ("flag", m.flag == FlagStatus::Flagged),
             Quick::Pin => ("pin", m.pinned),
             Quick::Read if row.unread > 0 => ("markRead", false),
             Quick::Read => ("markUnread", false),
@@ -528,7 +524,6 @@ pub(super) fn bar_clicks(app: &mut MailApp, bar: &Bar, row: &Row) -> bool {
         }
         let (command, args) = match quick {
             Quick::Delete => ("mail.delete", json!({"ids": row.members})),
-            Quick::Flag => ("mail.toggleFlag", json!({"ids": [row.id]})),
             Quick::Pin => ("mail.pin", json!({"ids": [row.id]})),
             Quick::Read if unread => ("mail.markRead", json!({"ids": row.members})),
             Quick::Read => ("mail.markUnread", json!({"ids": [row.id]})),
@@ -845,7 +840,7 @@ fn panel_all(app: &mut MailApp, ui: &mut Ui, t: &Tokens, items: &[Item]) -> Opti
 /// « Traité » among the actions of the message being read, where it is offered: the message is marked done and the panel it is
 /// read in goes back to the list (the next message is selected, and the panel stays shut on it).
 pub(crate) fn reading_button(app: &mut MailApp, ui: &mut Ui, m: &Message) {
-    if m.id == 0 || !offered(app) {
+    if !reading_offered(app, m) {
         return;
     }
     let label = tlc!("done", "Done");
@@ -856,6 +851,57 @@ pub(crate) fn reading_button(app: &mut MailApp, ui: &mut Ui, m: &Message) {
     if button.clicked() {
         super::reading_over::done(app, m.id);
     }
+}
+
+/// What the bar over a message shown as a page has of a row's quick actions, as icons of their own: Prioritaire where it is offered,
+/// read or not, Pin, Move.
+pub(crate) fn reading_quick(app: &mut MailApp, ui: &mut Ui, t: &Tokens, m: &Message) {
+    if m.id == 0 || m.draft {
+        return;
+    }
+    let icon = |app: &mut MailApp, ui: &mut Ui, name: &str, words: &str, hit: &'static str| {
+        let resp = crate::widgets::icon_button(ui, name, words, 17.0, true);
+        resp.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Button, true, words));
+        app.hit.add(hit, m.id, resp.rect);
+        resp
+    };
+    if let Some((account, email, on)) = super::priority::bolt_of(app, m) {
+        let words = if on { tl!("Take out of Priority") } else { tl!("Put in Priority") };
+        let resp = icon(app, ui, "", words, "readingPriority");
+        super::priority::paint_bolt(ui.painter(), resp.rect.center(), if on { t.selection_edge } else { t.icon });
+        if on {
+            super::priority::fill_bolt(ui.painter(), resp.rect.center(), t.selection_edge);
+        }
+        if resp.clicked() {
+            crate::nora::sorting::act(app, crate::nora::sorting::Intent::Priority { account, email, on: !on });
+        }
+    }
+    let unread = !m.read;
+    let (name, words, command) =
+        if unread { ("markRead", tl!("Mark as read"), "mail.markRead") } else { ("markUnread", tl!("Mark as unread"), "mail.markUnread") };
+    if icon(app, ui, name, words, "readingUnread").clicked() {
+        let _ = app.run(command, json!({"ids": [m.id]}));
+    }
+    // (Pinned, it wears the colour of what is on, as the bolt does.)
+    let resp = icon(app, ui, if m.pinned { "" } else { "pin" }, if m.pinned { tl!("Unpin") } else { tl!("Pin") }, "readingPin");
+    if m.pinned {
+        crate::icons::paint(ui.painter(), Rect::from_center_size(resp.rect.center(), vec2(17.0, 17.0)), "pin", t.selection_edge, t.accent);
+    }
+    if resp.clicked() {
+        let _ = app.run("mail.pin", json!({"ids": [m.id]}));
+    }
+    let resp = icon(app, ui, "move", tl!("Move"), "readingMove");
+    egui::Popup::menu(&resp).show(|ui| {
+        ui.set_min_width(180.0);
+        crate::ribbon::folder_menu_of(ui, app, Some(m.id), |app, folder| {
+            let _ = app.run("mail.move", json!({"folder": folder, "ids": [m.id]}));
+        });
+    });
+}
+
+/// Whether « Traité » is offered for the message being read.
+pub(crate) fn reading_offered(app: &MailApp, m: &Message) -> bool {
+    m.id != 0 && offered(app)
 }
 
 /// What [`reading_button`] takes of the row of actions, beside the others: its words, and the room between two.

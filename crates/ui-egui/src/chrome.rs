@@ -100,11 +100,14 @@ pub(crate) fn search_box(app: &mut MailApp, ui: &mut Ui, rect: Rect) {
     // A box in the ribbon's colour on the window's, with an edge that shows on both: a bright one
     // on the near-black of the dark window, a quiet one on the light.
     let edge = t.field_edge;
+    // //// Neoffice — rounder, and quiet while it is typed in, where it stands in a head (light_chrome.rs): as Spark's.
+    let light = crate::light_chrome::on(app);
     ui.painter().rect(
         rect,
-        4.0,
-        if focused { t.input } else { t.ribbon },
-        Stroke::new(1.0, if focused { t.accent } else { edge }),
+        // //// Neoffice — (`light`: see above.)
+        if light { 10.0 } else { 4.0 },
+        if focused || light { t.input } else { t.ribbon },
+        Stroke::new(1.0, if focused && !light { t.accent } else { edge }),
         egui::StrokeKind::Inside,
     );
     icons::paint(ui.painter(), Rect::from_center_size(pos2(rect.min.x + 15.0, rect.center().y), vec2(16.0, 16.0)), "search", t.text_dim, t.accent);
@@ -239,7 +242,9 @@ pub(crate) fn search_box(app: &mut MailApp, ui: &mut Ui, rect: Rect) {
         resp.surrender_focus();
     }
     // Not while Advanced Search is open under the box.
-    let wanted = mail_search && free && !panel && (focused || over) && !suggesting.items.is_empty();
+    // //// Neoffice — nor over the search page, which has the last searches and the keywords in plain view (search_page.rs).
+    let paged = app.search_page && app.search_text.is_empty();
+    let wanted = mail_search && free && !panel && !paged && (focused || over) && !suggesting.items.is_empty();
     take = suggesting.show(ui, rect, wanted).or(take);
     let mut cursor = output.cursor_range.map(|r| r.primary.index.0);
     // Only what was offered for the search as it is now: not for one this frame's typing changed.

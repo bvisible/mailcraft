@@ -312,6 +312,24 @@ fn subject(app: &MailApp, p: &Value) -> Result<Arc<Message>, String> {
     app.session.mailbox.messages.get(&id).cloned().ok_or_else(|| format!("no message with id {id}"))
 }
 
+/// `ui.noraSummarize`: what the message being read says, asked in Nora's pane as if the person had typed it (`starters::request`). She
+/// reads what is open: another message is selected first.
+fn summarize(app: &mut MailApp, p: &Value) -> Result<Value, String> {
+    let about = match p.get("as") {
+        None | Some(Value::Null) => "short",
+        Some(about) => about.as_str().unwrap_or_default(),
+    };
+    let request = super::starters::request(about).ok_or_else(|| "`as` is \"short\", \"detailed\" or \"actions\"".to_string())?;
+    let m = subject(app, p)?;
+    if app.session.sel.focus() != Some(m.id) {
+        app.run("mail.select", json!({"id": m.id}))?;
+    }
+    if !super::assist::ask(app, request) {
+        return Err(tl!("Nora's pane needs a hosting page that reaches her conversation (NeoMail in Neoffice).").to_string());
+    }
+    Ok(json!({"asked": about}))
+}
+
 /// The language a command names.
 fn chosen_language(p: &Value) -> Result<&'static str, String> {
     p.get("language").and_then(Value::as_str).and_then(language).ok_or_else(|| "`language` is \"fr\", \"de\" or \"en\"".to_string())
@@ -365,6 +383,7 @@ pub(crate) fn ui_command(app: &mut MailApp, id: &str, p: &Value) -> Option<Resul
         "ui.noraLearnStyle" => learn_style(app),
         "ui.noraStyle" => super::ready::open_style(app),
         "ui.noraAssistant" => super::assist::toggle(app, p),
+        "ui.noraSummarize" => summarize(app, p),
         // //// Neoffice — (her questions: her badge, the first entry of her menus.)
         "ui.noraQuestions" => super::assist::show_questions(app),
         _ => return None,
@@ -393,6 +412,7 @@ pub(crate) fn enabled(app: &MailApp, id: &str) -> bool {
         // Where the ready replies go out (the page `/neomail`): what Nora keeps of the person's writing.
         "ui.noraStyle" => app.services.nora.as_ref().is_some_and(|h| h.chat),
         "ui.noraAssistant" => super::assist::available(app),
+        "ui.noraSummarize" => super::assist::available(app) && reading,
         "ui.noraQuestions" => super::assist::available(app) && super::sorting::offered(app),
         _ => false,
     }

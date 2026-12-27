@@ -608,6 +608,13 @@ fn heading(app: &mut MailApp, ui: &mut Ui, id: Id, name: &str, height: f32, text
     if resp.clicked() {
         let _ = app.execute("ui.toggleFolder", json!({"id": id}));
     }
+    // //// Neoffice — its menu in a function of its own: the side menu's rows of a mailbox have it too (side_menu.rs).
+    heading_menu(app, id, movable, &resp);
+    open
+}
+
+// //// Neoffice — (see `heading`.)
+fn heading_menu(app: &mut MailApp, id: Id, movable: bool, resp: &egui::Response) {
     // An account's heading (not the Favorites', All Accounts' nor the Folders view's of what is kept
     // on this computer).
     if id != FAVORITES && id != ALL_ACCOUNTS && id != ON_THIS_COMPUTER {
@@ -659,7 +666,7 @@ fn heading(app: &mut MailApp, ui: &mut Ui, id: Id, name: &str, height: f32, text
             }
         });
     }
-    open
+    // //// Neoffice — (`open` is what `heading` answers: above.)
 }
 
 /// Whether the menu of `account`'s heading offers Show Online Archive: an Exchange server account
@@ -910,6 +917,27 @@ fn folder_row(app: &mut MailApp, ui: &mut Ui, f: &Folder, depth: usize, has_chil
     if resp.clicked() {
         let _ = app.run("folder.select", json!({"id": f.id}));
     }
+    // //// Neoffice — what is dropped on it and its menu in a function of their own: the side menu's rows do the same (side_menu.rs).
+    folder_acts(app, ui, f, depth, has_children, favorite_row, r, row, &resp);
+}
+
+// //// Neoffice — (see `folder_row`: `r` the row across the pane, `row` its background.)
+#[allow(clippy::too_many_arguments)]
+fn folder_acts(
+    app: &mut MailApp,
+    ui: &mut Ui,
+    f: &Folder,
+    depth: usize,
+    has_children: bool,
+    favorite_row: bool,
+    r: Rect,
+    row: Rect,
+    resp: &egui::Response,
+) {
+    let t = Tokens::get(ui.ctx());
+    let from_outlook = mailcraft_engine::cmd::folder::favorites_from_server(&app.session, f.account);
+    let movable = mailcraft_engine::cmd::kept_here::order_refusal(&app.session).is_none()
+        && if favorite_row { f.favorite && !from_outlook } else { !mailcraft_model::leads(f) };
     // Messages dragged out of the list are filed in the folder they are let go over; with the copy
     // key held (Ctrl, Option on a Mac), copied there (#1772).
     if let Some(drag) = resp.dnd_hover_payload::<crate::mail_view::MessageDrag>() {
@@ -1146,6 +1174,12 @@ fn search_favorite_row(app: &mut MailApp, ui: &mut Ui, fav: &SearchFavorite, sel
     );
     let said = fav.name.clone();
     resp.widget_info(|| egui::WidgetInfo::selected(egui::Role::TreeItem, true, selected, &said));
+    // //// Neoffice — what it does in a function of its own: the side menu's row does the same (side_menu.rs).
+    search_favorite_acts(app, fav, &resp);
+}
+
+// //// Neoffice — (see `search_favorite_row`.)
+fn search_favorite_acts(app: &mut MailApp, fav: &SearchFavorite, resp: &egui::Response) {
     if resp.clicked() {
         app.search_text = fav.query.clone();
         if fav.folder != 0 && app.session.mailbox.folder(fav.folder).is_some() {
@@ -1860,6 +1894,10 @@ pub(crate) fn heading_name(app: &MailApp, a: &mailcraft_model::Account) -> Strin
     }
     if app.shared_refused.contains_key(&a.id) { crate::i18n::fmt(tl!("{account} · No access"), &[("account", &a.name)]) } else { a.name.clone() }
 }
+
+// //// Neoffice — the one menu at the left where the hosting page has none, which is made of this file's rows.
+#[path = "side_menu.rs"]
+pub(crate) mod side_menu;
 
 #[cfg(test)]
 #[path = "nav_tests.rs"]

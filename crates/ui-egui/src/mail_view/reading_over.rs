@@ -35,6 +35,7 @@ const SHADOW_STEPS: usize = 6;
 /// The bar over the message: its height, and how wide it is at least to have the arrows to the messages before and after.
 const BAR_H: f32 = 48.0;
 const ROOMY: f32 = 520.0;
+const SPACIOUS: f32 = 760.0;
 /// The panel's width: this share of the room the list has, at least `MIN_W` and at most `MAX_W`; where that would leave the list
 /// less than `LIST_LEFT_MIN` to be seen and clicked in, it covers the whole room.
 const SHARE: f32 = 0.62;
@@ -50,6 +51,8 @@ const SLIDE_FROM: f32 = 0.3;
 
 /// The room a message in the list's place takes at most, its history apart: a line of text stays readable in a wide window.
 const PAGE_MAX: f32 = 900.0;
+/// And at least this much on each side of it.
+const PAGE_SIDE: f32 = 16.0;
 
 /// Whether the message is open over the list, and how.
 #[derive(Default)]
@@ -162,7 +165,7 @@ pub(crate) fn before(app: &mut MailApp, id: &str, params: &Value) {
     let on = |key: &str| params.get(key).and_then(Value::as_bool) == Some(true);
     match id {
         "mail.select" if params.get("id").is_some() && !app.over.peek && !on("extend") && !on("range") && !on("open") => app.over.open = true,
-        "folder.select" | "view.allInboxes" => {
+        "folder.select" | "view.allInboxes" | "view.allAccounts" | "view.gathered" => {
             shut(app);
             // The folder shows beside what is being written, which stays: in the list's place it hid the folder asked for.
             app.over.aside = app.session.compose_id();
@@ -214,6 +217,37 @@ fn icon(app: &mut MailApp, ui: &mut Ui, name: &str, words: &str, hit: &'static s
     resp.clicked()
 }
 
+/// « ← | ✓ », one pill: back to the list, and « Traité » where it is offered. Whether it goes back.
+fn back_pill(app: &mut MailApp, ui: &mut Ui, t: &Tokens, m: &Message, words: &str) -> bool {
+    let done = super::done::reading_offered(app, m);
+    let (side, h) = (34.0, 32.0);
+    let (pill, _) = ui.allocate_exact_size(vec2(if done { 2.0 * side + 1.0 } else { side }, h), Sense::hover());
+    let p = ui.painter().clone();
+    p.rect(pill, egui::CornerRadius::same(16), if t.dark { t.menu } else { t.surface }, Stroke::new(1.0, t.border), egui::StrokeKind::Inside);
+    let half = |ui: &Ui, app: &mut MailApp, at: Rect, name: &str, words: &str, hit: &'static str, id: u64| {
+        let resp = ui.interact(at, ui.scope_id().with(hit), Sense::click()).on_hover_cursor(egui::CursorIcon::PointingHand).on_hover_text(words);
+        resp.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Button, true, words));
+        app.hit.add(hit, id, at);
+        if resp.hovered() {
+            p.rect_filled(at.shrink(3.0), 13.0, t.hover);
+        }
+        crate::icons::paint(&p, Rect::from_center_size(at.center(), vec2(17.0, 17.0)), name, t.icon, t.accent);
+        resp.clicked()
+    };
+    let left = Rect::from_min_size(pill.min, vec2(side, h));
+    let back = half(ui, app, left, "back", words, "readingOverClose", 0);
+    if done {
+        let right = Rect::from_min_size(pos2(left.max.x + 1.0, pill.min.y), vec2(side, h));
+        if half(ui, app, right, "check", tl!("Mark as done"), "readingDone", m.id) {
+            self::done(app, m.id);
+            return false;
+        }
+        ui.painter().vline(left.max.x + 0.5, egui::Rangef::new(pill.min.y + 9.0, pill.max.y - 9.0), Stroke::new(1.0, t.border_strong));
+    }
+    ui.add_space(6.0);
+    back
+}
+
 /// The bar over the message, in one row as Spark's: back to the list and « Traité », then what is done with the message; at the
 /// right, where it is in the list, the ones before and after it, and the way to the panel or to the list's place. Whether it shuts.
 fn bar(app: &mut MailApp, ui: &mut Ui, t: &Tokens, m: &Message) -> bool {
@@ -236,16 +270,39 @@ fn bar(app: &mut MailApp, ui: &mut Ui, t: &Tokens, m: &Message) -> bool {
                 let _ = app.run("mail.previous", json!({}));
             }
         }
+        // What is given to somebody else, in words, where a page takes it: a task, a conversation in Synk.
+        if full && r.width() >= SPACIOUS {
+            ui.add_space(6.0);
+            for (offered, name, words, command) in [
+                (crate::host_share::enabled(app), "shareChat", tl!("Share"), crate::host_share::COMMAND),
+                (crate::host_tasks::enabled(app), "giveTask", tl!("Assign"), crate::host_tasks::COMMAND),
+            ] {
+                if !offered {
+                    continue;
+                }
+                let button = crate::widgets::icon_text_button(ui, name, words, true);
+                app.hit.add("readingGive", crate::ribbon::hit_id(command), button.rect);
+                if button.clicked() {
+                    let _ = app.run(command, json!({}));
+                }
+            }
+        }
         right = ui.min_rect().min.x;
     });
     let left = Rect::from_min_max(pos2(r.min.x + 10.0, r.min.y), pos2(right - 8.0, r.max.y));
     ui.scope_builder(row(left, egui::Layout::left_to_right(egui::Align::Center)), |ui| {
         ui.spacing_mut().item_spacing.x = 4.0;
         let (name, words) = if full { ("back", tl!("Back to the list")) } else { ("close", tl!("Close")) };
-        close = icon(app, ui, name, &format!("{words} (Esc)"), "readingOverClose");
-        super::done::reading_button(app, ui, m);
+        let words = format!("{words} (Esc)");
+        close = if full { back_pill(app, ui, t, m, &words) } else { icon(app, ui, name, &words, "readingOverClose") };
+        if !full {
+            super::done::reading_button(app, ui, m);
+        }
         if m.id != 0 && icon(app, ui, "delete", tl!("Delete"), "readingDelete") {
             let _ = app.run("mail.delete", json!({}));
+        }
+        if full && r.width() >= ROOMY {
+            super::done::reading_quick(app, ui, t, m);
         }
         crate::snooze_hosted::reading_button(app, ui, m);
         crate::exchanges::button(app, ui, m);
@@ -253,6 +310,9 @@ fn bar(app: &mut MailApp, ui: &mut Ui, t: &Tokens, m: &Message) -> bool {
         let more = crate::widgets::icon_button(ui, "more", tl!("More"), 17.0, true);
         more.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Button, true, tl!("More")));
         app.hit.add("readingMore", 0, more.rect);
+        if full {
+            crate::host_window::head(app, ui.ctx(), r, more.rect.max.x, right);
+        }
         egui::Popup::menu(&more).show(|ui| {
             // All the ribbon and a right click have for it.
             super::message_menu(app, ui, m.id, m);
@@ -260,7 +320,10 @@ fn bar(app: &mut MailApp, ui: &mut Ui, t: &Tokens, m: &Message) -> bool {
             crate::widgets::mi(ui, app, "Search commands", "ui.dialog", json!({"name": "commands"}));
         });
     });
-    ui.painter().line_segment([pos2(r.min.x, r.max.y - 0.5), pos2(r.max.x, r.max.y - 0.5)], Stroke::new(1.0, t.border_faint));
+    // (In the list's place nothing is drawn under it, as Spark's.)
+    if !full {
+        ui.painter().line_segment([pos2(r.min.x, r.max.y - 0.5), pos2(r.max.x, r.max.y - 0.5)], Stroke::new(1.0, t.border_faint));
+    }
     close
 }
 
@@ -275,7 +338,13 @@ pub(super) fn full(app: &mut MailApp, ui: &mut Ui, t: &Tokens) {
             crate::exchanges_pane::within(app, ui, history);
         }
         close = bar(app, ui, t, &m);
-        column(ui, |ui| crate::reading::show(app, ui));
+        // The page goes up as one, its message a card in a column; a new message starts at its top.
+        egui::ScrollArea::vertical().auto_shrink([false, false]).id_salt(("reading_page", m.id)).show(ui, |ui| {
+            column(ui, |ui| crate::reading::show(app, ui));
+            // (Its foot can be brought over Nora's pill.)
+            ui.add_space(crate::nora::ask_bar::room_below(app, room));
+        });
+        crate::nora::ask_bar::float(app, ui.ctx(), room);
         // What was just marked done, with « Annuler », as over the list.
         super::done::panel(app, ui);
         close |= crate::keys::take_escape(ui.ctx(), ui.layer_id());
@@ -289,7 +358,7 @@ pub(super) fn full(app: &mut MailApp, ui: &mut Ui, t: &Tokens) {
 /// `add` in what is left of `ui`, at most `PAGE_MAX` wide, at its middle.
 fn column(ui: &mut Ui, add: impl FnOnce(&mut Ui)) {
     let room = ui.available_rect_before_wrap();
-    let width = room.width().min(PAGE_MAX);
+    let width = (room.width() - 2.0 * PAGE_SIDE).clamp(0.0, PAGE_MAX);
     let at = Rect::from_min_size(pos2(room.center().x - width / 2.0, room.min.y), vec2(width, room.height()));
     ui.scope_builder(egui::UiBuilder::new().max_rect(at), add);
 }

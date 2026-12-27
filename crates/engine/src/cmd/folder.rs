@@ -248,7 +248,8 @@ const UNIFIED: &str = "the list shows every account's folder: open one account's
 
 fn target(s: &Session, v: &Value) -> Result<Id, CmdError> {
     let named = p::id_strict(v, "id")?;
-    if named.is_none() && crate::unified::of(s).is_some() {
+    // //// Neoffice — nor in the lists gathered from every mailbox (gathered.rs).
+    if named.is_none() && (crate::unified::of(s).is_some() || s.gathered().is_some()) {
         return Err(fail(UNIFIED));
     }
     let id = named.unwrap_or(s.view.folder);
@@ -397,6 +398,10 @@ fn select(s: &mut Session, v: &Value) -> CmdResult {
     };
     // //// Neoffice — a folder picked leaves « Toutes les boîtes » (`view.allInboxes`), its own Inbox included: its list changes.
     if s.view.all_inboxes.take().is_some_and(|anchor| anchor == id) {
+        s.sel.messages.clear();
+    }
+    // //// Neoffice — and a list gathered from every mailbox (gathered.rs).
+    if s.view.gathered.take().is_some_and(|(_, anchor)| anchor == id) {
         s.sel.messages.clear();
     }
     // One account's folder: no longer every account's (#625).

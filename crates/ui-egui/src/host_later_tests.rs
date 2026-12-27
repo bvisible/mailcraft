@@ -209,6 +209,8 @@ fn folders_keep_their_places_and_the_list_its_look_in_a_hosting_pages_tab() {
         let spelling = crate::ribbon::describe_tab(&app, "Review").items().any(|item| item.menu == Some(Menu::Spelling));
         assert_eq!(spelling, !hosted, "Spelling on the Review tab (hosted: {hosted})");
         app.session.prefs.shade_rows = true;
+        // (The folder pane with every folder in sight: the rows over the mail asked back, light_chrome.rs.)
+        app.ui.full_chrome = hosted;
         let mut h = window(app);
         h.run_steps(3);
         let shaded = h.state().session.mailbox.messages.keys().any(|id| h.state().hit.rect("messageShade", *id).is_some());

@@ -348,3 +348,21 @@ fn what_a_copy_costs() {
         );
     }
 }
+
+/// What was pinned while a pin stayed in the browser is flagged as the copy is read, so that the pin stays and its server learns
+/// of it; what is flagged there and was taken off here is left as it is.
+#[test]
+fn a_pin_of_the_browser_alone_becomes_the_flag_its_server_keeps() {
+    use mailcraft_model::{FlagStatus, sync::ServerMessage};
+    let accounts = [jane()];
+    let mut mb = mailbox(&accounts, 3, 10);
+    let mut ids: Vec<_> = mb.messages.values().map(|m| m.id).collect();
+    ids.sort_unstable();
+    mb.message_mut(ids[0]).unwrap().pinned = true;
+    let off = mb.message_mut(ids[1]).unwrap();
+    off.pinned = true;
+    off.server = Some(ServerMessage { flag: FlagStatus::Flagged, ..off.server.clone().unwrap_or_default() });
+    let read = decode(&encode(&mb, 100).unwrap(), &accounts).unwrap();
+    let held: Vec<_> = ids.iter().map(|id| read.message(*id).unwrap()).map(|m| (m.pinned, m.flag)).collect();
+    assert_eq!(held, [(true, FlagStatus::Flagged), (false, FlagStatus::None), (false, FlagStatus::None)]);
+}

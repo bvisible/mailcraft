@@ -40,7 +40,9 @@ pub fn show(app: &mut MailApp, ui: &mut Ui) {
     let layout = list_layout(app, ui.ctx());
     keyboard(app, ui, &layout);
     keep_picked(app);
-    let frame = egui::Frame::NONE.fill(t.surface).stroke(Stroke::new(1.0, t.border));
+    // //// Neoffice — (no frame around it in a window without the rows over it: the line at its right alone.)
+    let edge = if crate::light_chrome::on(app) { Stroke::NONE } else { Stroke::new(1.0, t.border) };
+    let frame = egui::Frame::NONE.fill(t.surface).stroke(edge);
     let max = (ui.available_width() - 320.0).max(260.0);
     egui::Panel::left("people_list").default_size(320.0f32.min(max)).size_range(240.0..=max).resizable(true).frame(frame).show(ui, |ui| {
         crate::nav::module_foot(app, ui);
@@ -533,22 +535,31 @@ fn list(app: &mut MailApp, ui: &mut Ui, layout: &PeopleList) {
     } else {
         total.to_string()
     };
-    let header = Rect::from_min_size(ui.cursor().min, vec2(ui.available_width(), 34.0));
-    crate::chrome::pane_title(ui, tl!("People"), &count);
-    // New Contact, at the right of the heading.
-    let button = Rect::from_center_size(pos2(header.max.x - 20.0, header.center().y), vec2(26.0, 24.0));
-    let resp = ui.interact(button, ui.scope_id().with("people_new"), Sense::click());
-    if resp.hovered() {
-        ui.painter().rect_filled(button, 4.0, if resp.is_pointer_button_down_on() { t.pressed } else { t.hover });
-    }
-    icons::paint(ui.painter(), Rect::from_center_size(button.center(), vec2(16.0, 16.0)), "newContact", t.icon, t.accent);
-    if resp.on_hover_text(tl!("New Contact")).clicked() {
-        let _ = app.run("people.new", json!({}));
+    // //// Neoffice — without the rows over it, a head of its own (light_heads.rs), and no line under it.
+    let light = crate::light_chrome::on(app);
+    if light {
+        crate::light_heads::people(app, ui, &count);
+    } else {
+        let header = Rect::from_min_size(ui.cursor().min, vec2(ui.available_width(), 34.0));
+        crate::chrome::pane_title(ui, tl!("People"), &count);
+        // New Contact, at the right of the heading.
+        let button = Rect::from_center_size(pos2(header.max.x - 20.0, header.center().y), vec2(26.0, 24.0));
+        let resp = ui.interact(button, ui.scope_id().with("people_new"), Sense::click());
+        if resp.hovered() {
+            ui.painter().rect_filled(button, 4.0, if resp.is_pointer_button_down_on() { t.pressed } else { t.hover });
+        }
+        icons::paint(ui.painter(), Rect::from_center_size(button.center(), vec2(16.0, 16.0)), "newContact", t.icon, t.accent);
+        if resp.on_hover_text(tl!("New Contact")).clicked() {
+            let _ = app.run("people.new", json!({}));
+        }
     }
     // Whose contacts, or an organisation's address list.
     crate::address_book::book_choice(app, ui);
-    let line = ui.cursor().min.y;
-    ui.painter().line_segment([pos2(header.min.x, line), pos2(header.max.x, line)], Stroke::new(1.0, t.border));
+    // //// Neoffice — (`light`.)
+    if !light {
+        let line = ui.cursor().min.y;
+        ui.painter().hline(ui.max_rect().x_range(), line, Stroke::new(1.0, t.border));
+    }
 
     if layout.rows.is_empty() {
         empty_list(app, ui, searching);

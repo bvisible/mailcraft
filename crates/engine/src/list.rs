@@ -389,8 +389,9 @@ fn view_folders(s: &Session) -> (bool, HashSet<Id>) {
     };
     // The folders looked in, or (for every mailbox) the folders left out. Here: the folder in
     // view, or while the list shows every account's of a kind, theirs (#625).
-    // //// Neoffice — or in « Toutes les boîtes », every own Inbox (`Session::all_inboxes`), and under each for a search of subfolders.
-    let here: Vec<Id> = s.all_inboxes().or_else(|| crate::unified::in_view(s)).unwrap_or_else(|| vec![folder]);
+    // //// Neoffice — or in « Toutes les boîtes », every own Inbox (`Session::all_inboxes`), and under each for a search of subfolders;
+    // //// Neoffice — or in a list gathered from every mailbox, the folders it looks in (gathered.rs).
+    let here: Vec<Id> = s.all_inboxes().or_else(|| s.gathered_folders()).or_else(|| crate::unified::in_view(s)).unwrap_or_else(|| vec![folder]);
     let (everywhere, mut folders): (bool, HashSet<Id>) = match scope {
         Scope::Folder => (false, here.into_iter().collect()),
         Scope::Subfolders => (false, here.into_iter().flat_map(|f| mb.subtree(f)).collect()),
@@ -465,6 +466,10 @@ fn me(s: &Session) -> Vec<&str> {
 
 /// Whether `m` matches the filter in view (All, Unread, Flagged…); `me` as from [`me`].
 fn filtered(s: &Session, m: &Message, me: &[&str]) -> bool {
+    // //// Neoffice — the flagged mail of every mailbox (gathered.rs): of the folders it looks in, only that.
+    if !s.gathers(m) {
+        return false;
+    }
     match s.view.filter {
         Filter::All => true,
         Filter::Unread => !m.read,

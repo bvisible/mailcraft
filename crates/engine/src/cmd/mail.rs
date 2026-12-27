@@ -874,6 +874,7 @@ fn list(s: &mut Session, v: &Value) -> CmdResult {
     // //// Neoffice — done beside it (« Afficher les traités »).
     if v.get("folder").is_some_and(|f| !f.is_null()) {
         s.view.all_inboxes = None;
+        s.view.gathered = None;
         s.view.show_done = false;
     }
     // Another folder or search lists every conversation closed, as the window does (#503).
@@ -1095,11 +1096,15 @@ fn mark_all_read(s: &mut Session, v: &Value) -> CmdResult {
     // Without a folder named, the list in view's: every account's of a kind, when it shows them
     // (#625), each message marked in its own account.
     // //// Neoffice — and in « Toutes les boîtes » (`Session::all_inboxes`), every Inbox it lists.
-    let folders = match s.all_inboxes() {
+    // //// Neoffice — or, in a list gathered from every mailbox (gathered.rs), what it lists of the folders it looks in.
+    let gathered = named.is_none() && s.gathered().is_some();
+    let folders = match s.all_inboxes().or_else(|| s.gathered_folders()) {
         Some(all) if named.is_none() => all,
         _ => named.is_none().then(|| crate::unified::in_view(s)).flatten().unwrap_or_else(|| vec![folder]),
     };
-    let ids: Vec<Id> = folders.iter().flat_map(|f| s.mailbox.messages_in(*f)).filter(|m| !m.read).map(|m| m.id).collect();
+    // //// Neoffice — (`gathered`: see above.)
+    let ids: Vec<Id> =
+        folders.iter().flat_map(|f| s.mailbox.messages_in(*f)).filter(|m| !m.read && (!gathered || s.gathers(m))).map(|m| m.id).collect();
     for id in &ids {
         s.mailbox.message_mut(*id)?.read = true;
     }
@@ -1198,7 +1203,18 @@ fn pin(s: &mut Session, v: &Value) -> CmdResult {
     let ids = targets(s, v)?;
     let all_pinned = ids.iter().filter_map(|id| s.mailbox.message(*id)).all(|m| m.pinned);
     let on = p::bool(v, "value").unwrap_or(!all_pinned);
-    each(s, v, |m| m.pinned = on)
+    // //// Neoffice — in a hosting page's tab the pin is the flag, which the message's server keeps (gathered.rs, `one_pin`).
+    let kept = s.keeps_local;
+    each(s, v, |m| {
+        m.pinned = on;
+        if !kept {
+            m.flag = if on { FlagStatus::Flagged } else { FlagStatus::None };
+            if !on {
+                m.flag_due = None;
+                m.follow_up = None;
+            }
+        }
+    })
 }
 
 /// Hides (or shows again) the banner of sender warnings of each message (#508), remembering the

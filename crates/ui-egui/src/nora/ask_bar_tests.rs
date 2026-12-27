@@ -1,12 +1,12 @@
 // SPDX-FileCopyrightText: MailCraft contributors
 // SPDX-License-Identifier: MIT OR Apache-2.0
 // //// Neoffice — added file (no upstream equivalent): the tests of Nora's bar over the list (ask_bar.rs).
-//! Nora's bar over the list of a hosting page's tab, through real frames: what is typed there goes to her pane with Enter; the
+//! Nora's pill over the list of a hosting page's tab, through real frames: a click opens her pane, ready to be written in; the
 //! line above it says what « Trier avec Nora » proposes only when it proposes something, and its ✕ hides it for the mailbox until
 //! the next day; what she read of the mailbox is asked for it while the bar is drawn, once in half an hour. And (`--ignored`, with
 //! `VARIANT_D_SHOTS=<folder>`) the bar and the line in French, light and dark, to PNG files.
 
-use egui::{Event, Key, Modifiers, vec2};
+use egui::{Key, vec2};
 use egui_kittest::kittest::Queryable as _;
 use serde_json::{Value, json};
 
@@ -47,6 +47,10 @@ fn hosted(state: Value, survey: bool) -> (MailApp, Calls) {
     let said = read_state(&state);
     let known = if survey { Known::surveyed(said, read_survey(&answers::survey())) } else { Known::said(said, None) };
     app.nora.sorting.boxes.insert(ME.to_string(), known);
+    // (The list in the window's whole width.)
+    app.execute("view.readingPane", json!({"value": "off"})).unwrap();
+    // (The page draws the menu, as the web desk does: her questions and what she proposes are said over the list.)
+    app.services.host_menu = Some(crate::host_menu::Menu::default());
     (app, calls)
 }
 
@@ -65,25 +69,30 @@ fn click(h: &mut Window, hit: &str) {
 }
 
 #[test]
-fn what_is_typed_in_the_bar_goes_to_her_pane_with_enter() {
-    let (app, _) = hosted(answers::state(false, "validated", true), false);
+fn a_click_on_the_pill_opens_her_pane_and_the_pill_gives_way_to_it() {
+    let (app, calls) = hosted(answers::state(false, "validated", true), false);
     let mut h = window(app);
     assert!(shown(&h, "noraAsk") && contains(&h, "Ask Nora…"));
-    click(&mut h, "noraAskText");
-    h.input_mut().events.push(Event::Text("What is waiting for my answer?".into()));
-    h.run_steps(2);
-    assert!(!h.state().nora.assist.open, "nothing is asked before Enter");
-    for pressed in [true, false] {
-        h.input_mut().events.push(Event::Key { key: Key::Enter, physical_key: None, pressed, repeat: false, modifiers: Modifiers::NONE });
-    }
-    h.run_steps(4);
+    // Small, at the bottom right of the list.
+    let pill = h.state().hit.rect("noraAsk", 0).unwrap();
+    assert!(pill.width() < 220.0 && pill.height() <= 44.0 && (1230.0..1272.0).contains(&pill.max.x) && pill.min.y > 700.0, "{pill:?}");
+    click(&mut h, "noraAsk");
     assert!(h.state().nora.assist.open, "her pane opens");
-    assert!(contains(&h, "What is waiting for my answer?"), "with the question in it");
-    // The bar gives way to her pane, and is empty when it comes back.
-    assert!(!shown(&h, "noraAsk"));
+    assert!(!shown(&h, "noraAsk"), "and has the pill's place");
+    assert!(contains(&h, "Try asking me:"), "with what can be asked");
+    let asked = calls.0.borrow().iter().filter(|(call, _)| call.method == "nora.api.chat.start_or_resume_thread").count();
+    assert_eq!(asked, 0, "nothing is asked by opening it");
     h.state_mut().run("ui.noraAssistant", json!({"open": false})).unwrap();
     h.run_steps(4);
-    assert!(shown(&h, "noraAsk") && !contains(&h, "What is waiting for my answer?"));
+    assert!(shown(&h, "noraAsk"));
+}
+
+#[test]
+fn beside_the_window_s_own_menu_her_questions_and_her_proposal_are_not_said_over_the_list() {
+    let (mut app, _) = hosted(answers::state(false, "", true), true);
+    app.services.host_menu = None;
+    let h = window(app);
+    assert!(shown(&h, "noraAsk") && !shown(&h, "noraHint"));
 }
 
 #[test]
@@ -124,6 +133,7 @@ fn what_she_read_is_asked_for_the_proposal_while_the_bar_is_drawn_and_not_again_
     let (mut app, calls, _) = page(true);
     app.session.keeps_local = false;
     app.execute("folder.select", json!({"kind": "inbox"})).unwrap();
+    app.services.host_menu = Some(crate::host_menu::Menu::default());
     let mut h = window(app);
     let surveys = |calls: &Calls| calls.0.borrow().iter().filter(|(call, _)| call.method == SURVEY).count();
     // The state first: nothing read before it says she files nothing yet.
@@ -168,7 +178,7 @@ fn the_line_is_opaque_and_the_list_scrolls_its_last_row_above_the_bar_and_the_li
     assert_eq!(super::opaque(egui::Color32::from_rgb(0x14, 0x14, 0x14), veil).a(), 255);
     let (app, _) = long(answers::state(false, "", true), true, 40);
     let mut h = window(app);
-    assert!(shown(&h, "noraHint") && shown(&h, "noraBackdrop"));
+    assert!(shown(&h, "noraHint"));
     // To the end of the list.
     let first = h.state_mut().session.rows().first().unwrap().id;
     let over = h.state().hit.rect("message", first).expect("the first row").center();
@@ -187,44 +197,23 @@ fn the_line_is_opaque_and_the_list_scrolls_its_last_row_above_the_bar_and_the_li
     let rows = h.state_mut().session.rows();
     let last = rows.last().unwrap().id;
     let row = h.state().hit.rect("message", last).expect("the last row, scrolled to");
-    let backdrop = h.state().hit.rect("noraBackdrop", 0).unwrap();
     let line = h.state().hit.rect("noraHint", 0).unwrap();
     assert!(row.max.y <= line.min.y, "the last row {row:?} above the line {line:?}");
-    assert!(backdrop.max.y >= h.state().hit.rect("noraAsk", 0).unwrap().max.y && backdrop.min.y < line.min.y, "a backdrop under the whole block");
 }
 
 #[test]
-fn the_rows_read_through_a_light_veil_and_one_beside_the_bar_takes_a_click() {
-    // A veil, not the paper: at most a little more than half of it, under the line and the bar.
-    const { assert!(super::VEIL_TOP < super::VEIL && super::VEIL <= 0.6) };
+fn a_row_beside_the_pill_and_beside_the_line_takes_a_click() {
     let (app, _) = long(answers::state(false, "", true), true, 40);
     let mut h = window(app);
-    let backdrop = h.state().hit.rect("noraBackdrop", 0).unwrap();
-    let line = h.state().hit.rect("noraHint", 0).unwrap();
-    // A row under the veil, above the line: a click there is the row's.
-    let at = egui::pos2(backdrop.center().x, backdrop.min.y + 6.0);
-    assert!(at.y < line.min.y);
-    let rows = h.state_mut().session.rows();
-    let under = rows.iter().find(|r| h.state().hit.rect("message", r.id).is_some_and(|rect| rect.contains(at))).expect("a row under the veil").id;
-    crate::people_view::testing::click(&mut h, at, egui::PointerButton::Primary, 1);
-    h.run_steps(3);
-    assert_eq!(h.state().session.sel.messages.first().copied(), Some(under), "the row under the veil is selected");
-    // And beside the line, above the bar, where the line is narrower than the bar (her questions').
-    let asks: Vec<Value> = (1..=3)
-        .map(|n| json!({"name": format!("ASK-{n}"), "box": ME, "title": format!("Question {n}?"), "context": "", "choices": [{"code": "yes", "label": "Yes"}]}))
-        .collect();
-    h.state_mut().nora.sorting.questions =
-        super::super::sorting::Questions::said(super::super::sorting::read_asks(&json!({"asks": asks, "retained": 0})).0);
-    h.run_steps(4);
-    let bar = h.state().hit.rect("noraAsk", 0).unwrap();
-    let line = h.state().hit.rect("noraHint", 0).unwrap();
-    assert!(line.min.x > bar.min.x + 12.0, "the line is narrower than the bar: {line:?} {bar:?}");
-    let at = egui::pos2((bar.min.x + line.min.x) / 2.0, line.center().y);
-    let rows = h.state_mut().session.rows();
-    let beside = rows.iter().find(|r| h.state().hit.rect("message", r.id).is_some_and(|rect| rect.contains(at))).expect("a row beside the line").id;
-    crate::people_view::testing::click(&mut h, at, egui::PointerButton::Primary, 1);
-    h.run_steps(3);
-    assert_eq!(h.state().session.sel.messages.first().copied(), Some(beside), "the row beside the line is selected");
+    for hit in ["noraAsk", "noraHint"] {
+        let over = h.state().hit.rect(hit, 0).unwrap();
+        let at = egui::pos2(over.min.x - 30.0, over.center().y);
+        let rows = h.state_mut().session.rows();
+        let beside = rows.iter().find(|r| h.state().hit.rect("message", r.id).is_some_and(|rect| rect.contains(at))).expect("a row beside it").id;
+        crate::people_view::testing::click(&mut h, at, egui::PointerButton::Primary, 1);
+        h.run_steps(3);
+        assert_eq!(h.state().session.sel.messages.first().copied(), Some(beside), "the row beside {hit} is selected");
+    }
 }
 
 /// The window `size` wide on [`long`], Nora's pane opened by a question asked in her bar.
@@ -278,22 +267,16 @@ fn beside_her_pane_in_a_small_window_the_list_keeps_its_title_and_folds_its_cont
 }
 
 /// Nora's bar and the line above it in French, light and dark, to PNG files in `VARIANT_D_SHOTS`: the bar alone, what she
-/// proposes, what her last run filed, and a question typed in the bar.
+/// proposes, and what her last run filed.
 #[test]
 #[ignore = "draws to PNG files: VARIANT_D_SHOTS=<folder> cargo test -p mailcraft-ui-egui --lib -- --ignored ask_bar_screens"]
 fn ask_bar_screens_in_french() {
     let Some(dir) = std::env::var_os("VARIANT_D_SHOTS").map(std::path::PathBuf::from) else { return };
     let _language = crate::i18n::RestoreLanguage::hold();
     for dark in [false, true] {
-        for screen in [
-            "7-barre-de-nora",
-            "8-proposition",
-            "9-journal-du-jour",
-            "10-question-tapee",
-            "14-liste-longue-sous-la-barre",
-            "15-volet-ouvert-1024",
-            "16-volet-ouvert-728",
-        ] {
+        for screen in
+            ["7-barre-de-nora", "8-proposition", "9-journal-du-jour", "14-liste-longue-sous-la-barre", "15-volet-ouvert-1024", "16-volet-ouvert-728"]
+        {
             if screen.starts_with("15") || screen.starts_with("16") {
                 let mut h = with_her_pane(if screen.starts_with("15") { 1024.0 } else { 728.0 });
                 h.state_mut().execute("ui.language", json!({"language": "fr"})).unwrap();
@@ -316,10 +299,6 @@ fn ask_bar_screens_in_french() {
             app.execute("ui.language", json!({"language": "fr"})).unwrap();
             let _ = app.run("ui.theme", json!({"value": if dark { "dark" } else { "light" }}));
             let mut h = window(app);
-            if screen == "10-question-tapee" {
-                click(&mut h, "noraAskText");
-                h.input_mut().events.push(Event::Text("Qu'est-ce qui attend ma réponse ?".into()));
-            }
             h.run_steps(4);
             let image = h.render().expect("drawn");
             image.save(dir.join(format!("{screen}-{}.png", if dark { "sombre" } else { "clair" }))).expect("saved");
@@ -341,7 +320,7 @@ fn enter_opens_the_message_selected_when_the_bar_comes_back_with_the_list() {
     let id = h.state().session.reading().expect("one selected");
     h.state_mut().run("mail.select", json!({"id": id})).unwrap();
     h.run_steps(4);
-    assert!(shown(&h, "readingPane") && !shown(&h, "noraAsk"));
+    assert!(shown(&h, "readingPane"));
     crate::people_view::testing::key(&mut h, Key::Escape);
     h.run_steps(4);
     assert!(!shown(&h, "readingPane") && shown(&h, "noraAsk"));

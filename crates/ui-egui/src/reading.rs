@@ -257,6 +257,9 @@ pub fn show_message(app: &mut MailApp, ui: &mut Ui, m: &Arc<Message>, place: Pla
     let opened = if place == Place::Quote { None } else { encrypted::view(app, &ctx, m.id) };
     let m = opened.as_ref().unwrap_or(m);
     remote::tick(app, &ctx);
+    // //// Neoffice — shown as a page (`paged`): the card behind it, drawn once its height is known.
+    let behind = paged(app, place).then(|| ui.painter().add(egui::Shape::Noop));
+    let across = ui.available_rect_before_wrap().x_range();
     select::begin(app, ui, m, place, true);
     // //// Neoffice — a message Nora translated shows her translation, as plain text, for its body (nora/pane.rs); its header, files and meeting stay its own.
     let body = crate::nora::pane::shown(app, m, place);
@@ -324,6 +327,26 @@ pub fn show_message(app: &mut MailApp, ui: &mut Ui, m: &Arc<Message>, place: Pla
                 }
             });
         });
+    }
+    // //// Neoffice — as a page, the body is as high as it is, in the card, and the page scrolls (reading_over.rs): sideways the body
+    // //// Neoffice — alone, a wide table being its own.
+    if let Some(behind) = behind {
+        let room = Rect::from_x_y_ranges(across, ui.available_rect_before_wrap().y_range());
+        ui.scope_builder(egui::UiBuilder::new().max_rect(room), |ui| {
+            view::page(app, place, ui).show(ui, |ui| {
+                egui::ScrollArea::horizontal().auto_shrink([false, true]).id_salt(("body", m.id)).show(ui, |ui| {
+                    egui::Frame::NONE.inner_margin(egui::Margin { left: 20, right: 20, top: 8, bottom: 20 }).show(ui, |ui| {
+                        view::show(app, ui, &body, place, access);
+                    });
+                });
+            });
+            page_foot(app, ui, m, stored);
+            page_card(ui, behind, across, ui.cursor().min.y);
+            ui.add_space(24.0);
+            keyed_scroll(app, ui, place);
+        });
+        select::settle(app, ui, place);
+        return;
     }
     // The body gets the part of the pane that can be seen, whatever was laid out above it: a
     // header too wide for a narrow pane must not make the text run out of sight with it.
@@ -610,6 +633,60 @@ fn barred(app: &MailApp, place: Place) -> bool {
     place == Place::Pane && app.session.view.reading_pane == mailcraft_engine::Pane::Over
 }
 
+// //// Neoffice — whether the message is a page as Spark has it (reading_over.rs): its subject, and under it a card with the rest, as
+// //// Neoffice — high as what is in it; the page scrolls, not the body alone.
+fn paged(app: &MailApp, place: Place) -> bool {
+    barred(app, place) && crate::mail_view::reading_over::page(app)
+}
+
+// //// Neoffice — the card of a message shown as a page: its corner.
+const CARD_CORNER: u8 = 14;
+
+// //// Neoffice — the foot of a message shown as a page, at the card's right: Nora's ready replies over it, then the reply as a pill, and
+// //// Neoffice — React, Reply All and Forward as bare icons.
+fn page_foot(app: &mut MailApp, ui: &mut Ui, m: &Arc<Message>, stored: bool) {
+    if m.draft {
+        ui.add_space(12.0);
+        return;
+    }
+    if stored {
+        crate::nora::ready::card(app, ui, m, Place::Pane);
+    }
+    let t = Tokens::get(ui.ctx());
+    let (r, _) = ui.allocate_exact_size(vec2(ui.available_width(), 52.0), Sense::hover());
+    let row = Rect::from_min_max(pos2(r.min.x + 20.0, r.min.y + 4.0), pos2(r.max.x - 14.0, r.max.y - 12.0));
+    // (A child of its own: a scope would bring the card's foot up to the row's.)
+    let ui = &mut ui.new_child(egui::UiBuilder::new().max_rect(row).layout(egui::Layout::right_to_left(egui::Align::Center)));
+    {
+        ui.spacing_mut().item_spacing.x = 6.0;
+        for (icon, label, id) in [("forward", tl!("Forward"), "mail.forward"), ("replyAll", tl!("Reply All"), "mail.replyAll")] {
+            let key = crate::widgets::shortcut_text(app, id);
+            let tip = if key.is_empty() { label.to_string() } else { format!("{label} ({key})") };
+            let button = crate::widgets::icon_button(ui, icon, &tip, 18.0, true);
+            button.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Button, true, label));
+            app.hit.add("readingFoot", crate::ribbon::hit_id(id), button.rect);
+            if button.clicked() {
+                let _ = app.run(id, json!({}));
+            }
+        }
+        ui.push_id(("react", m.id), |ui| react::icon(app, ui, m));
+        let label = tl!("Reply");
+        let words = ui.painter().layout_no_wrap(label.to_string(), semibold(13.0), t.text);
+        let (at, button) = ui.allocate_exact_size(vec2(words.size().x + 46.0, 32.0), Sense::click());
+        button.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Button, true, label));
+        app.hit.add("readingFoot", crate::ribbon::hit_id("mail.reply"), at);
+        let fill = if button.hovered() { t.hover } else { egui::Color32::TRANSPARENT };
+        ui.painter().rect(at, egui::CornerRadius::same(16), fill, Stroke::new(1.0, t.border_strong), egui::StrokeKind::Inside);
+        icons::paint(ui.painter(), Rect::from_center_size(pos2(at.min.x + 20.0, at.center().y), vec2(15.0, 15.0)), "reply", t.icon, t.accent);
+        ui.painter().galley(pos2(at.min.x + 32.0, at.center().y - words.size().y / 2.0), words, t.text);
+        let key = crate::widgets::shortcut_text(app, "mail.reply");
+        let button = if key.is_empty() { button } else { button.on_hover_text(format!("{label} ({key})")) };
+        if button.on_hover_cursor(egui::CursorIcon::PointingHand).clicked() {
+            let _ = app.run("mail.reply", json!({}));
+        }
+    }
+}
+
 // //// Neoffice — the foot of a message over the list: Nora's ready replies, then Reply, Reply All, Forward and React.
 fn foot(app: &mut MailApp, ui: &mut Ui, m: &Arc<Message>, stored: bool) {
     if m.draft {
@@ -705,8 +782,20 @@ fn header(app: &mut MailApp, ui: &mut Ui, m: &Arc<Message>, place: Place, pictur
     // The texts that can be selected are laid out here and painted once the pointer has had its
     // say ([`select::header`]).
     let mut fields = select::Fields::default();
+    // //// Neoffice — shown as a page, the subject stands over the card, which starts under it (`page_card`).
+    let paged = paged(app, place);
     let around = egui::Frame::NONE.inner_margin(egui::Margin { left: 20, right: 12, top: 12, bottom: 10 }).show(ui, |ui| {
         ui.spacing_mut().item_spacing = vec2(6.0, 4.0);
+        // //// Neoffice — (`paged`: the subject first.)
+        if paged {
+            let subject = if m.subject.trim().is_empty() { tl!("(no subject)") } else { m.subject.as_str() };
+            let (shown, written) = ui.ctx().fonts_mut(|f| crate::upright::text(f, subject, semibold(17.0)));
+            let words = egui::Label::new(egui::RichText::new(shown).font(semibold(17.0)).color(t.text)).wrap();
+            fields.add_written(ui, select::Field::Subject, words, written);
+            ui.add_space(8.0);
+            ui.data_mut(|d| d.insert_temp(card_top_id(), ui.cursor().min.y));
+            ui.add_space(8.0);
+        }
         // What may not be what it seems about it, above everything else (#508).
         warnings::banner(app, ui, m, place, &t);
         // That it comes from a mailing list, and Unsubscribe (#1207).
@@ -774,7 +863,8 @@ fn header(app: &mut MailApp, ui: &mut Ui, m: &Arc<Message>, place: Place, pictur
                 show_subject(ui);
                 ui.horizontal_wrapped(show_actions);
             }
-        } else {
+        // //// Neoffice — (`paged`: above.)
+        } else if !paged {
             show_subject(ui);
         }
         ui.add_space(4.0);
@@ -942,8 +1032,28 @@ fn header(app: &mut MailApp, ui: &mut Ui, m: &Arc<Message>, place: Place, pictur
         attachments(app, ui, m, place, &t);
     });
     select::header(app, ui, place, fields, around.response.rect);
+    // //// Neoffice — (no line in the card of a message shown as a page.)
+    if paged {
+        return;
+    }
     let r = ui.available_rect_before_wrap();
     ui.painter().line_segment([pos2(r.min.x, r.min.y), pos2(r.max.x, r.min.y)], Stroke::new(1.0, t.border));
+}
+
+// //// Neoffice — where the card of a message shown as a page starts, said by its header (`header`) to `show_message`.
+fn card_top_id() -> egui::Id {
+    egui::Id::unique("reading_page_card_top")
+}
+
+// //// Neoffice — the card of a message shown as a page, behind what was drawn of it from under its subject to `bottom`.
+fn page_card(ui: &Ui, at: egui::layers::ShapeIdx, across: egui::Rangef, bottom: f32) {
+    let t = Tokens::get(ui.ctx());
+    let Some(top) = ui.data_mut(|d| d.remove_temp::<f32>(card_top_id())) else { return };
+    let card = Rect::from_x_y_ranges(across, top..=bottom);
+    let fill = if t.dark { t.menu } else { t.surface };
+    let edge = Stroke::new(1.0, if t.dark { t.border_faint } else { t.border });
+    let shape = egui::epaint::RectShape::new(card, egui::CornerRadius::same(CARD_CORNER), fill, edge, egui::StrokeKind::Inside);
+    ui.painter().set(at, egui::Shape::Rect(shape));
 }
 
 /// Info lines under the header: the flag, importance, what was done with the message, its
@@ -951,6 +1061,8 @@ fn header(app: &mut MailApp, ui: &mut Ui, m: &Arc<Message>, place: Place, pictur
 fn notes(app: &mut MailApp, ui: &mut Ui, m: &Arc<Message>, t: &Tokens, pictures: impl FnOnce(&mut MailApp, &mut Ui, &Tokens)) {
     let mut lines: Vec<(&str, String)> = Vec::new();
     match m.flag {
+        // //// Neoffice — (in a hosting page's tab the pin of the message's buttons says it: `Session::one_pin`.)
+        FlagStatus::Flagged if !app.session.keeps_local => {}
         FlagStatus::Flagged => {
             let said = match m.flag_due {
                 Some(d) => crate::i18n::fmt(tl!("Follow up. Due {date}"), &[("date", &crate::dates::medium(app.session.local(d).date))]),

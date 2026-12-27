@@ -213,7 +213,7 @@ fn new_conversation_leaves_the_flow_and_her_questions_for_an_empty_conversation(
         let session = &h.state().nora.assist.session;
         assert!(session.transcript().is_empty() && session.thread_id().is_none(), "a new conversation, empty");
         assert!(h.query_by_label("‹ Back to the conversation").is_none());
-        assert!(h.query_by_label("Morning summary").is_some(), "the empty conversation's recipes");
+        assert!(h.query_by_label("Try asking me:").is_some(), "the empty conversation's questions");
     }
     // From her questions (in place of her conversation, over the flow): the same.
     let (mut h, _calls) = in_flow(true);
@@ -228,7 +228,7 @@ fn new_conversation_leaves_the_flow_and_her_questions_for_an_empty_conversation(
     let state = h.state();
     assert!(!state.nora.assist.questions && state.nora.sorting.flow.is_none(), "her questions and the flow are left");
     assert!(state.nora.assist.session.transcript().is_empty(), "a new conversation, empty");
-    assert!(h.query_by_label("Morning summary").is_some());
+    assert!(h.query_by_label("Try asking me:").is_some());
 }
 
 // ---- her pane in the message's place in a narrow window ----
@@ -265,11 +265,11 @@ fn none_overlap(h: &Window, width: f32) {
 
 #[test]
 fn below_the_list_the_pane_and_a_readable_message_her_pane_takes_the_messages_place() {
-    // The threshold with the widths a tab starts with: the list 380, her pane 330, a message 380.
+    // The threshold with the widths a tab starts with: the list 380, her pane 380, a message 380.
     let threshold = crate::UiState::default().list_width + super::WIDTH + crate::mail_view::READING_MIN;
-    assert_eq!(threshold, 1090.0);
+    assert_eq!(threshold, 1140.0);
     for host_menu in [true, false] {
-        for width in [1024.0, 1089.0, 1090.0, 1100.0, 1280.0, 1440.0] {
+        for width in [1024.0, 1139.0, 1140.0, 1150.0, 1280.0, 1440.0] {
             let mut h = reading(width, host_menu);
             let e1 = id_of(h.state(), "E1");
             assert!(h.state().hit.rect("readingPane", 0).is_some(), "{width}: the message, her pane closed");

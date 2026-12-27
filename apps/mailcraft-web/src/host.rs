@@ -37,7 +37,8 @@
 //!   share: true,                 // optional: the page takes a message to share in its team chat (below)
 //!   tasks: true,                 // optional: the page takes a message as a task between colleagues (below)
 //!   attachments: ["drive", "scan", "edit"],  // optional: what the page does with an attachment (below)
-//!   modules: [{ id: "synk", title: "Synk", icon: "chatSynk" }] };  // optional: modules the page draws (below)
+//!   modules: [{ id: "synk", title: "Synk", icon: "chatSynk" }],  // optional: modules the page draws (below)
+//!   lights: { width: 72, height: 38 } };  // optional: the window's top is MailCraft's, but for this corner (below)
 //! ```
 //!
 //! **A page that takes a message to share in its team chat** (`share: true`, Neoffice's desk, whose chat is Synk):
@@ -110,6 +111,15 @@
 //! { type: "mailcraft:module", id: null, rect: null }                  // MailCraft's own module back
 //! { type: "mailcraft:module-badge", id: "synk", badge: 3 }            // from the page: a number, a short text, or null
 //! { type: "mailcraft:module-show", id: "synk" }                       // from the page: its module into view
+//! ```
+//!
+//! **A page whose window has no title bar** (`lights`, Neodesk's NeoMail window on a Mac: the room, in CSS pixels, that the
+//! system's three buttons take over the page's top left corner): MailCraft keeps that corner clear and its own window goes up to
+//! the top (mailcraft_ui_egui::host_window). It tells the page, at each change, what of its top is free, in CSS pixels of its own
+//! page, for the page to lay there what moves the window; nothing is while something of MailCraft's stands over it:
+//!
+//! ```js
+//! { type: "mailcraft:window", drag: [{ x: 0, y: 0, width: 194, height: 38 }, …] }
 //! ```
 //!
 //! **A page that draws the navigation in its own menu** (`chrome: "menu"`, Neoffice's desk at `/app/neomail`; absent
@@ -522,6 +532,14 @@ pub fn modules() -> Vec<serde_json::Value> {
         .and_then(|text| serde_json::from_str::<serde_json::Value>(&text).ok())
         .and_then(|value| value.as_array().cloned())
         .unwrap_or_default()
+}
+
+// //// Neoffice — the window's top a page leaves to MailCraft (Neodesk's on a Mac: host_window.rs of the window).
+/// The room the page's own buttons take at the window's top left (`lights`: `{width, height}`), as JSON for the window to sort out
+/// (mailcraft_ui_egui::host_window::HostWindow::new); none when it hands none.
+pub fn lights() -> Option<serde_json::Value> {
+    let lights = handed().and_then(|host| get(&host, "lights"))?;
+    serde_json::from_str(&js_sys::JSON::stringify(&lights).ok()?.as_string()?).ok()
 }
 
 /// Where the page's site writes the signatures of the mailboxes it hands over, if it says: File › Signatures links

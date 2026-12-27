@@ -66,6 +66,10 @@ fn window(hosted: bool) -> (testing::Window, Id, Id) {
     let (mb, ada, team) = mailbox();
     let mut w = testing::window_on(mb, "view.mail");
     w.state_mut().session.keeps_local = !hosted;
+    if hosted {
+        // (As the page's mailboxes are once read: what is flagged is pinned.)
+        mailcraft_engine::gathered::pins_as_flags(&mut w.state_mut().session.mailbox);
+    }
     // (The panel over the list: what opens in the list's place has its own tests below.)
     w.state_mut().ui.reading_in_pane = true;
     w.state_mut().execute("ui.dismissReminder", json!({"all": true})).unwrap();
@@ -74,8 +78,22 @@ fn window(hosted: bool) -> (testing::Window, Id, Id) {
     (w, ada, team)
 }
 
+/// [`window`] where the hosting page draws the menu, as the web desk does (`host_menu`).
+fn beside_the_pages_menu() -> (testing::Window, Id, Id) {
+    let (mut w, ada, team) = window(true);
+    w.state_mut().services.host_menu = Some(crate::host_menu::Menu::default());
+    w.run_steps(3);
+    (w, ada, team)
+}
+
 fn has(w: &testing::Window, kind: &str, id: u64) -> bool {
     w.state().hit.rect(kind, id).is_some()
+}
+
+/// The « … » of the first card of the new senders, then its entry `kind`.
+fn of_the_domain(w: &mut testing::Window, kind: &str) {
+    click(w, "newSenderCardMore", 0);
+    click(w, kind, 0);
 }
 
 /// Bring the panel of what was marked done to all its rows, by the tick beside the read switch.
@@ -154,6 +172,9 @@ fn show_done_is_offered_in_an_inbox_only_and_the_desktop_keeps_upstreams_header(
 #[test]
 fn all_inboxes_is_first_of_the_favourites_and_lists_every_inbox_with_its_mailboxs_colour() {
     let (mut w, ada, team) = window(true);
+    // (The folder pane, the rows over the mail being asked back: the one menu's Inbox is in side_menu_tests.rs.)
+    w.state_mut().ui.full_chrome = true;
+    w.run_steps(3);
     assert!(has(&w, "allInboxes", 0), "first of the Favourites");
     let alone = drawn(&mut w);
     assert!(alone.iter().all(|id| account_of(&w, *id) == ada));
@@ -182,7 +203,7 @@ fn all_inboxes_is_first_of_the_favourites_and_lists_every_inbox_with_its_mailbox
 
 #[test]
 fn the_views_menu_picks_all_inboxes_or_an_inbox() {
-    let (mut w, _, team) = window(true);
+    let (mut w, _, team) = beside_the_pages_menu();
     click(&mut w, "listViewName", 0);
     assert!(shows(&w, "All Inboxes ("), "with its unread mail");
     assert!(shows(&w, "— team@"));
@@ -228,9 +249,12 @@ fn in_all_inboxes_done_and_the_quick_actions_act_on_each_messages_own_mailbox() 
     assert_eq!(folder_of(&w, t), (team, FolderKind::Deleted));
     // A day's round: each of the day's in its own mailbox's Archive.
     let rows = w.state_mut().session.rows();
-    let first = rows.iter().position(|r| r.group.is_some()).unwrap();
+    let of_both = |i: usize| {
+        let ids = super::done::group_ids(&rows, i);
+        ids.iter().any(|id| account_of(&w, *id) == team) && ids.iter().any(|id| account_of(&w, *id) == ada)
+    };
+    let first = (0..rows.len()).find(|i| rows[*i].group.is_some() && of_both(*i)).expect("a day of both");
     let ids = super::done::group_ids(&rows, first);
-    assert!(ids.iter().any(|id| account_of(&w, *id) == team) && ids.iter().any(|id| account_of(&w, *id) == ada), "a day of both");
     hover(&mut w, "doneGroup", first as u64);
     click(&mut w, "doneGroup", first as u64);
     for id in ids {
@@ -524,7 +548,7 @@ fn a_wide_list_has_a_row_of_one_line_a_narrow_one_of_two() {
     w.run_steps(3);
     let first = drawn(&mut w)[0];
     let wide = w.state().hit.rect("message", first).unwrap().height();
-    assert!((wide - 48.0).abs() < 0.5, "one line in the whole width: {wide}");
+    assert!((wide - 42.0).abs() < 0.5, "one line in the whole width: {wide}");
     // Its picture, its sender, its subject and preview, its time on that one line.
     let sender = w.state().hit.rect("messageSender", first).unwrap();
     let row = w.state().hit.rect("message", first).unwrap();
@@ -618,7 +642,7 @@ fn the_card_over_the_list_has_the_buttons_and_one_accepts_a_whole_domain() {
     // The card stands at the top of the list (over its first row), with its three buttons, and no window is open.
     let card = w.state().hit.rect("newSenders", 0).expect("the card's title");
     assert!(!has(&w, "newSendersClose", 0), "the window of all the cards stays closed");
-    for kind in ["newSenderCardAccept", "newSenderCardAcceptDomain", "newSenderCardBlock"] {
+    for kind in ["newSenderCardAccept", "newSenderCardBlock", "newSenderCardMore"] {
         let b = w.state().hit.rect(kind, 0).unwrap_or_else(|| panic!("no {kind} on the card"));
         assert!(b.min.y > card.min.y && b.height() > 10.0, "{kind} {b:?} under the title {card:?}");
     }
@@ -628,7 +652,7 @@ fn the_card_over_the_list_has_the_buttons_and_one_accepts_a_whole_domain() {
     // The newest sender is the one on the card.
     let newest = super::new_senders::of(&w.state().session)[0].who.email.clone();
     assert_eq!(newest, "facturation@hosting.example");
-    click(&mut w, "newSenderCardAcceptDomain", 0);
+    of_the_domain(&mut w, "newSenderCardAcceptDomain");
     let lists = w.state_mut().execute("junk.list", json!({"account": ada})).unwrap();
     assert!(lists["safe"].as_array().unwrap().iter().any(|e| e == "@hosting.example"), "{lists}");
     // Both of the domain's senders are known now, and nobody was blocked.
@@ -693,7 +717,7 @@ fn blocking_a_domain_always_asks_and_on_a_public_provider_the_sender_alone_is_th
     let (mut w, ada, _team) = window(true);
     let id = new_sender_at(&mut w, ada, "pat@gmail.com");
     // Asked first: nothing is blocked until the answer, and the window offers the sender alone.
-    click(&mut w, "newSenderCardBlockDomain", 0);
+    of_the_domain(&mut w, "newSenderCardBlockDomain");
     assert!(has(&w, "newSenderConfirmDomain", 0) && has(&w, "newSenderConfirmCancel", 0));
     assert!(has(&w, "newSenderConfirmSender", 0), "a public provider's domain offers the sender alone");
     assert!(junk_list(&mut w, ada, "blocked").is_empty());
@@ -703,7 +727,7 @@ fn blocking_a_domain_always_asks_and_on_a_public_provider_the_sender_alone_is_th
     assert!(junk_list(&mut w, ada, "blocked").is_empty());
     assert_eq!(folder_of(&w, id).1, FolderKind::Inbox);
     // The sender alone: the address is blocked, the domain is not, and its mail goes to Junk E-mail.
-    click(&mut w, "newSenderCardBlockDomain", 0);
+    of_the_domain(&mut w, "newSenderCardBlockDomain");
     click(&mut w, "newSenderConfirmSender", 0);
     let blocked = junk_list(&mut w, ada, "blocked");
     assert!(blocked.iter().any(|e| e == "pat@gmail.com"), "{blocked:?}");
@@ -716,7 +740,7 @@ fn blocking_a_domain_always_asks_and_on_a_public_provider_the_sender_alone_is_th
 fn blocking_an_ordinary_domain_asks_once_then_blocks_it_and_sends_its_mail_to_junk() {
     let (mut w, ada, _team) = window(true);
     let id = new_sender_at(&mut w, ada, "billing@hosting.example");
-    click(&mut w, "newSenderCardBlockDomain", 0);
+    of_the_domain(&mut w, "newSenderCardBlockDomain");
     assert!(has(&w, "newSenderConfirmDomain", 0), "it asks, whatever the domain");
     assert!(!has(&w, "newSenderConfirmSender", 0), "no warning, no alternative for an ordinary domain");
     assert!(junk_list(&mut w, ada, "blocked").is_empty());
@@ -730,11 +754,11 @@ fn blocking_an_ordinary_domain_asks_once_then_blocks_it_and_sends_its_mail_to_ju
 fn accepting_a_public_providers_domain_asks_and_an_ordinary_one_does_not() {
     let (mut w, ada, _team) = window(true);
     let id = new_sender_at(&mut w, ada, "pat@gmail.com");
-    click(&mut w, "newSenderCardAcceptDomain", 0);
+    of_the_domain(&mut w, "newSenderCardAcceptDomain");
     assert!(has(&w, "newSenderConfirmSender", 0) && has(&w, "newSenderConfirmDomain", 0), "it asks for such a domain");
     click(&mut w, "newSenderConfirmCancel", 0);
     assert!(junk_list(&mut w, ada, "safe").iter().all(|e| !e.contains("gmail.com")));
-    click(&mut w, "newSenderCardAcceptDomain", 0);
+    of_the_domain(&mut w, "newSenderCardAcceptDomain");
     click(&mut w, "newSenderConfirmSender", 0);
     let safe = junk_list(&mut w, ada, "safe");
     assert!(safe.iter().any(|e| e == "pat@gmail.com"), "{safe:?}");
@@ -742,7 +766,7 @@ fn accepting_a_public_providers_domain_asks_and_an_ordinary_one_does_not() {
     assert_eq!(folder_of(&w, id).1, FolderKind::Inbox, "accepted: it stays where it is");
     // An ordinary domain goes in at once (see the card's test above).
     let _ = new_sender_at(&mut w, ada, "billing@hosting.example");
-    click(&mut w, "newSenderCardAcceptDomain", 0);
+    of_the_domain(&mut w, "newSenderCardAcceptDomain");
     assert!(!has(&w, "newSenderConfirmDomain", 0));
     assert!(junk_list(&mut w, ada, "safe").iter().any(|e| e == "@hosting.example"));
 }
@@ -1077,26 +1101,29 @@ fn mail_in_a_hosted_tab_has_no_rows_over_the_list_until_they_are_asked_for() {
     let top = w.state().hit.rect("mailList", 0).unwrap().min.y;
     assert!(top < 12.0, "the list starts at the top: {top}");
     assert!(!has(&w, "searchBox", 0) && !has(&w, "ribbonSearch", 0));
-    // The search takes the header's place, and gives it back.
+    // The search takes the list's place (search_page.rs), and gives it back.
     let ids = drawn(&mut w);
-    let row = w.state().hit.rect("message", ids[0]).unwrap();
     click(&mut w, "listSearch", 0);
-    assert!(has(&w, "searchBox", 0) && !has(&w, "listViewName", 0));
-    assert_eq!(w.state().hit.rect("message", ids[0]).unwrap().min.y, row.min.y, "the rows stay where they are");
+    assert!(has(&w, "searchBox", 0) && has(&w, "searchBack", 0) && !has(&w, "listViewName", 0) && !has(&w, "message", ids[0]));
     testing::key(&mut w, egui::Key::Escape);
     w.run_steps(4);
     assert!(!has(&w, "searchBox", 0) && has(&w, "listViewName", 0));
-    // « … » brings the rows back.
-    click(&mut w, "listMore", 0);
+    // The menu of the list's name brings the rows back, and « … » where the page draws the menu.
+    assert!(!has(&w, "listMore", 0));
+    click(&mut w, "listViewName", 0);
     assert!(shows(&w, "Show the Tabs and the Ribbon"));
+    testing::key(&mut w, egui::Key::Escape);
+    let (mut beside, _, _) = beside_the_pages_menu();
+    click(&mut beside, "listMore", 0);
+    assert!(shows(&beside, "Show the Tabs and the Ribbon"));
     w.state_mut().run("ui.fullChrome", json!({"value": true})).unwrap();
     w.run_steps(4);
     assert!(has(&w, "searchBox", 0) && has(&w, "ribbonSearch", 0));
-    // The calendar keeps its own, and so does the desktop.
+    // The calendar goes without them too (light_heads.rs); the desktop keeps them.
     let mut w = spark_window();
     w.state_mut().execute("view.calendar", json!({})).unwrap();
     w.run_steps(4);
-    assert!(has(&w, "ribbonSearch", 0));
+    assert!(!has(&w, "ribbonSearch", 0) && has(&w, "calendarNew", 0));
     let (desktop, _, _) = window(false);
     assert!(has(&desktop, "ribbonSearch", 0) && !has(&desktop, "listMore", 0));
 }
@@ -1253,7 +1280,7 @@ fn variant_d_screens_in_french() {
                 }
                 "24-bloquer-domaine" => {
                     click(&mut w, "allInboxes", 0);
-                    click(&mut w, "newSenderCardBlockDomain", 0);
+                    of_the_domain(&mut w, "newSenderCardBlockDomain");
                 }
                 _ if screen.starts_with('3') && screen.len() > 6 && screen.as_bytes()[1].is_ascii_digit() => {
                     w.set_size(egui::vec2(if screen.contains("etroite") { 720.0 } else { 1280.0 }, 860.0));

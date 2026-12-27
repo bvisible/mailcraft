@@ -6223,9 +6223,6 @@ msgstr "Les favoris de cette page sont les vôtres"
 msgid "This page's contacts are those of your mailboxes' address books, where each one stays"
 msgstr "Les contacts de cette page sont ceux des carnets d’adresses de vos boîtes, où chacun reste"
 
-msgid "This page lists your Inboxes together in All Inboxes"
-msgstr "Cette page réunit vos boîtes de réception dans « Toutes les boîtes »"
-
 msgid "This page has no dictionary of your language: your browser checks your spelling as you type"
 msgstr "Cette page n’a pas de dictionnaire de votre langue : votre navigateur vérifie l’orthographe pendant que vous tapez"
 
@@ -6422,3 +6419,142 @@ msgstr "Ouvrir en pleine page"
 
 msgid "Back to the list"
 msgstr "Revenir à la liste"
+
+msgid "Action Points"
+msgstr "Points d’action"
+
+msgid "Assign"
+msgstr "Attribuer"
+
+msgid "Choose how the list is shown"
+msgstr "Choisir l’affichage de la liste"
+
+msgid "Choose the days shown"
+msgstr "Choisir les jours affichés"
+
+msgid "Detailed Summary"
+msgstr "Résumé détaillé"
+
+msgid "Short Summary"
+msgstr "Résumé court"
+
+msgid "Flagged or Put Away, of Every Mailbox"
+msgstr "Épinglés ou remis à plus tard, de toutes les boîtes"
+
+msgid "Hide the menu"
+msgstr "Masquer le menu"
+
+msgid "Show the menu"
+msgstr "Afficher le menu"
+
+msgid "Show the Months and the Calendars"
+msgstr "Afficher les mois et les calendriers"
+
+msgid "Summarize with Nora"
+msgstr "Résumer avec Nora"
+
+msgid "The whole domain"
+msgstr "Tout le domaine"
+
+msgid "What waits for your answer, according to Nora"
+msgstr "Ce qui attend votre réponse, selon Nora"
+
+msgid "none of your mailboxes has a folder for that"
+msgstr "aucune de vos boîtes aux lettres n’a de dossier pour cela"
+
+msgctxt "menu"
+msgid "Flagged"
+msgstr "Épinglés"
+
+msgctxt "menu"
+msgid "Junk"
+msgstr "Indésirables"
+
+msgctxt "menu"
+msgid "Sent"
+msgstr "Envoyés"
+
+msgctxt "menu"
+msgid "Trash"
+msgstr "Corbeille"
+
+msgid "Good day, {name}"
+msgstr "Bonjour {name}"
+
+msgid "Try asking me:"
+msgstr "Essayez de me demander :"
+
+msgid "More ideas"
+msgstr "D’autres idées"
+
+msgid "Describe the message to Nora: she looks for it"
+msgstr "Décrivez le message à Nora : elle le cherche"
+
+msgid "What you can type"
+msgstr "Ce que vous pouvez saisir"
+
+msgid "Mail from someone"
+msgstr "E-mails d’une personne"
+
+msgid "Mail sent to someone"
+msgstr "E-mails envoyés à une personne"
+
+msgid "A word of the subject"
+msgstr "Un mot de l’objet"
+
+msgid "Mail with an attachment"
+msgstr "E-mails avec une pièce jointe"
+
+msgid "Unread mail"
+msgstr "E-mails non lus"
+
+msgid "Flagged mail"
+msgstr "E-mails épinglés"
+
+msgid "Since a day (2026-01-31)"
+msgstr "Depuis une date (2026-01-31)"
+
+msgid "Before a day (2026-01-31)"
+msgstr "Avant une date (2026-01-31)"
+
+msgid "Give me three subjects for this message."
+msgstr "Donne-moi trois objets pour ce message."
+
+msgid "List what there is to do after this message: who must do it, and by when."
+msgstr "Liste ce qu’il y a à faire après ce message : qui doit le faire, et pour quand."
+
+msgid "Make my message shorter."
+msgstr "Raccourcis mon message."
+
+msgid "Prepare my reply to this message."
+msgstr "Prépare ma réponse à ce message."
+
+msgid "Reread my message: what is missing or unclear?"
+msgstr "Relis mon message : qu’est-ce qui manque ou n’est pas clair ?"
+
+msgid "Summarize this message in detail: who says what, the figures, the dates, and what is decided."
+msgstr "Résume ce message en détail : qui dit quoi, les chiffres, les dates et ce qui est décidé."
+
+msgid "Summarize this message in three lines."
+msgstr "Résume ce message en trois lignes."
+
+msgid "What came in since yesterday?"
+msgstr "Qu’est-ce qui est arrivé depuis hier ?"
+
+msgid "What do I have to do after this message?"
+msgstr "Qu’est-ce que je dois faire après ce message ?"
+
+msgid "What do I have today?"
+msgstr "Qu’est-ce que j’ai aujourd’hui ?"
+
+msgid "What does my week look like?"
+msgstr "À quoi ressemble ma semaine ?"
+
+msgid "When am I free for an hour this week?"
+msgstr "Quand suis-je libre une heure cette semaine ?"
+
+msgid "Who hasn't answered me yet?"
+msgstr "Qui ne m’a pas encore répondu ?"
+
+msgid "Who is waiting for my reply?"
+msgstr "Qui attend ma réponse ?"

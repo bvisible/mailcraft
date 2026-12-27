@@ -562,7 +562,7 @@ fn the_pane_draws_its_own_head_and_greeting_and_its_close_button_closes_it() {
     let mut harness = window(app, size);
     harness.run_steps(4);
     assert!(harness.query_by_label("How can I help?").is_some(), "the panel's greeting");
-    assert!(harness.query_by_label("Morning summary").is_some(), "the recipes under it");
+    assert!(harness.query_by_label("Try asking me:").is_some(), "the questions under it");
     assert!(harness.query_by_label("New conversation").is_some(), "the panel's head");
     let families = harness.ctx.fonts(|fonts| fonts.definitions().families.keys().cloned().collect::<Vec<_>>());
     for name in ["nora-sans", "nora-medium", "nora-title"] {

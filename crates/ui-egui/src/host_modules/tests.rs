@@ -210,7 +210,7 @@ fn a_hosting_page_s_tab_has_no_greyed_notes_or_journal_of_a_pst_file() {
         let h = drawn(app);
         let pending = [0, 1].map(|i| h.state().hit.rect("pendingModule", i));
         assert_eq!(pending.map(|r| r.is_some()), [keeps_local; 2], "keeps_local {keeps_local}: {pending:?}");
-        // The window's own modules are there either way.
-        assert!(h.state().hit.rect("module", Module::Mail as u64).is_some(), "keeps_local {keeps_local}");
+        // The window's own modules are there either way (Mail is the Inbox of the one menu, side_menu.rs).
+        assert!(h.state().hit.rect("module", Module::Calendar as u64).is_some(), "keeps_local {keeps_local}");
     }
 }

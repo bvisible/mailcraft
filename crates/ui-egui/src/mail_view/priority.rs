@@ -171,24 +171,26 @@ pub(super) fn show(
     focus: Option<(Id, u16)>,
 ) {
     let t = Tokens::get(ui.ctx());
-    let card = Rect::from_min_max(pos2(rect.min.x + 6.0, rect.min.y + MARGIN), pos2(rect.max.x - 4.0, rect.max.y - MARGIN));
+    // (A little wider than the rows, whose columns its own keep.)
+    let card = Rect::from_min_max(pos2(rect.min.x - 4.0, rect.min.y + MARGIN), pos2(rect.max.x + 4.0, rect.max.y - MARGIN));
     app.hit.add("priority", 0, card);
     let tint = t.selection_edge;
-    ui.painter().rect(card, CornerRadius::same(14), tint.gamma_multiply(0.06), Stroke::new(1.0, tint.gamma_multiply(0.22)), egui::StrokeKind::Inside);
+    ui.painter().rect_filled(card, CornerRadius::same(14), tint.gamma_multiply(if t.dark { 0.10 } else { 0.07 }));
     let head = Rect::from_min_size(card.min, vec2(card.width(), HEAD_H));
-    let bolt = pos2(head.min.x + 22.0, head.center().y);
+    let bolt = pos2(rect.min.x + super::done::D_LEAD / 2.0, head.center().y);
     paint_bolt(ui.painter(), bolt, tint);
     let title = tl!("Priority");
-    let w = paint_clipped(ui.painter(), pos2(bolt.x + 14.0, head.center().y), (head.width() - 60.0).max(0.0), title, semibold(14.0), tint);
-    let said = tl!("· what waits for your answer, according to Nora");
-    let x = bolt.x + 14.0 + w + 6.0;
-    paint_clipped(ui.painter(), pos2(x, head.center().y), (head.max.x - 12.0 - x).max(0.0), said, regular(12.0), t.text_dim);
-    ui.painter().line_segment(
-        [pos2(head.min.x + 10.0, head.max.y - 0.5), pos2(head.max.x - 10.0, head.max.y - 0.5)],
-        Stroke::new(1.0, tint.gamma_multiply(0.22)),
-    );
+    // (Its name as text on the tint: the signal's, which is read there; who chose them is said under the pointer.)
+    let ink = t.accent_text;
+    let x = rect.min.x + super::done::D_LEAD;
+    let w = paint_clipped(ui.painter(), pos2(x, head.center().y), (head.max.x - 12.0 - x).max(0.0), title, semibold(14.0), ink);
+    let words = Rect::from_min_max(pos2(card.min.x, head.min.y), pos2(x + w + 8.0, head.max.y));
+    ui.interact(words, ui.scope_id().with("priority_title"), Sense::hover())
+        .on_hover_text(tl!("What waits for your answer, according to Nora"))
+        .widget_info(|| egui::WidgetInfo::labeled(egui::Role::Label, true, title));
+    ui.painter().line_segment([pos2(card.min.x, head.max.y - 0.5), pos2(card.max.x, head.max.y - 0.5)], Stroke::new(1.0, tint.gamma_multiply(0.18)));
     let n = shown(ui, waiting.len());
-    let rows_rect = Rect::from_min_size(pos2(card.min.x, head.max.y), vec2(card.width(), row_h * n as f32));
+    let rows_rect = Rect::from_min_size(pos2(rect.min.x, head.max.y), vec2(rect.width(), row_h * n as f32));
     ui.scope_builder(egui::UiBuilder::new().max_rect(rows_rect).id_salt("priority_rows"), |ui| {
         for (i, w) in waiting.iter().take(n).enumerate() {
             let r = Rect::from_min_size(pos2(rows_rect.min.x, rows_rect.min.y + row_h * i as f32), vec2(rows_rect.width(), row_h));
@@ -223,18 +225,27 @@ pub(super) fn show(
         let all = n == waiting.len();
         let words =
             if all { tl!("Show less").to_string() } else { crate::i18n::fmt(tl!("Show all ({count})"), &[("count", &waiting.len().to_string())]) };
-        let at = Rect::from_min_size(pos2(card.min.x + super::done::D_LEAD - 6.0, rows_rect.max.y + 2.0), vec2(160.0, FOOT_H - 4.0));
+        let at = Rect::from_min_size(pos2(rect.min.x, rows_rect.max.y + 2.0), vec2(rect.width(), FOOT_H - 4.0));
         let resp = ui.interact(at, ui.scope_id().with("priority_all"), Sense::click()).on_hover_cursor(egui::CursorIcon::PointingHand);
         resp.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Button, true, &words));
         app.hit.add("priorityAll", 0, at);
-        paint_clipped(
+        let x = rect.min.x + super::done::D_LEAD;
+        let w = paint_clipped(
             ui.painter(),
-            pos2(at.min.x + 6.0, at.center().y),
-            at.width(),
+            pos2(x, at.center().y),
+            (at.max.x - 80.0 - x).max(0.0),
             &words,
-            semibold(13.0),
-            if resp.hovered() { t.text } else { tint },
+            regular(13.0),
+            if resp.hovered() { t.text } else { t.text_dim },
         );
+        // The first senders of those that are folded, one over the other.
+        if !all {
+            for (i, w_) in waiting.iter().skip(n).take(3).enumerate().collect::<Vec<_>>().into_iter().rev() {
+                let Some(m) = app.session.mailbox.messages.get(&w_.id).cloned() else { continue };
+                let c = pos2(x + w + 20.0 + 12.0 * i as f32, at.center().y);
+                crate::sender_images::avatar(app, ui, c, 8.5, &m, &m.from);
+            }
+        }
         if resp.clicked() {
             ui.data_mut(|d| d.insert_temp(all_id(), !all));
         }

@@ -3,22 +3,22 @@
 // //// Neoffice — added file (no upstream equivalent): Nora's bar over the message list, and what « Trier avec Nora » proposes
 // //// Neoffice — above it (variant D).
 
-//! Nora at the foot of the message list, as the list of variant D has her (`mail_view::spark_list`): a bar that floats at the
-//! list's bottom right, « Demander à Nora… » beside her orb. What is typed there goes to her pane with Enter: the pane opens and
-//! the question is sent, as if it was typed in it.
+//! Nora at the foot of what is in view, as Spark has its assistant: a small pill that floats at the bottom right of the list, of a
+//! message shown as a page, of the calendar and of the other modules, « Ask Nora… » beside her orb. A click opens her pane, ready to
+//! be written in, with three questions about what is open (`super::starters`).
 //!
-//! Above the bar, one line, only when « Trier avec Nora » has something to say of the Inbox in view
-//! ([`hint`]): what she can file where she files nothing yet (« Je peux ranger 24 notifications et 23 newsletters », read in
-//! what she read of the mailbox: `mail_sorting.survey`) with « Voir le plan », which opens the sorting's conversation in her pane;
-//! her tidying under way; what her last run filed today, with « Voir le journal ». Its ✕ hides it for that mailbox until the next
-//! day (`UiState::nora_hint_hidden`). « Trier avec Nora » stays in her pane.
+//! Over the list, one line above the pill, only when there is something to say: the offer that follows a ⚡ or « Classer dans », and,
+//! where a hosting page draws the menu, her questions and what « Trier avec Nora » has to say of the Inbox in view ([`hint`]): what she
+//! can file where she files nothing yet (« Je peux ranger 24 notifications et 23 newsletters », read in what she read of the mailbox:
+//! `mail_sorting.survey`) with « Voir le plan », which opens the sorting's conversation in her pane; her tidying under way; what her
+//! last run filed today, with « Voir le journal ». Its ✕ hides it for that mailbox until the next day (`UiState::nora_hint_hidden`).
+//! Beside the window's own menu (side_menu.rs), whose foot has the number of her questions, neither: her pane has them.
 //!
 //! Neither shows while her pane is open (it has her conversation and the sorting), nor where no host reaches her.
 
 use std::collections::BTreeMap;
 
 use egui::{CornerRadius, Id as EguiId, Rect, Sense, Stroke, Ui, pos2, vec2};
-use mailcraft_engine::Module;
 use serde_json::json;
 
 use super::sorting::{self, Intent};
@@ -27,25 +27,19 @@ use crate::MailApp;
 use crate::i18n::fmt;
 use crate::theme::{paint_clipped, regular, semibold};
 
-/// The bar: its widest, its height, and how far it keeps from the list's right edge (clear of the scroll bar) and foot.
-const BAR_W: f32 = 380.0;
-const BAR_H: f32 = 46.0;
-const RIGHT: f32 = 40.0;
-const FOOT: f32 = 22.0;
+/// The pill: its height, and how far it keeps from the right edge (clear of the scroll bar) and foot of what it is over.
+const BAR_H: f32 = 40.0;
+const RIGHT: f32 = 28.0;
+const FOOT: f32 = 18.0;
 /// The orb in it.
-const ORB: f32 = 28.0;
+const ORB: f32 = 24.0;
 /// The line above it: its height and the gap under it.
 const HINT_H: f32 = 32.0;
 const HINT_GAP: f32 = 10.0;
 /// Its ✕.
 const CLOSE: f32 = 22.0;
-/// Above the line (or the bar), the list starts to fade into its paper over this; under them it stays veiled, never hidden: the
-/// paper is laid at most at [`VEIL`] (the line and the bar have their own opaque grounds).
-const FADE: f32 = 28.0;
+/// The room the list keeps over them.
 const ABOVE: f32 = 10.0;
-/// How much of the paper is laid over the rows: where the line starts, and at the foot.
-const VEIL_TOP: f32 = 0.35;
-const VEIL: f32 = 0.55;
 /// The narrowest list the bar is drawn over.
 const LIST_MIN: f32 = 220.0;
 
@@ -82,9 +76,9 @@ pub(crate) enum Close {
     None,
 }
 
-/// Whether the bar is drawn: a host reaches Nora's conversation, Mail is in front, and her pane is closed.
+/// Whether the pill is drawn: a host reaches Nora's conversation, and her pane is closed.
 pub(crate) fn shown(app: &MailApp) -> bool {
-    super::assist::available(app) && app.session.view.module == Module::Mail && !super::assist::shown(app)
+    super::assist::available(app) && !super::assist::shown(app)
 }
 
 /// Whether the line of `account` was hidden today.
@@ -120,6 +114,10 @@ pub(crate) fn hint(app: &MailApp) -> Option<Hint> {
             intent: Intent::PrioritySender { account: offer.account.clone(), email: offer.email.clone(), on: offer.on },
             close: Close::Offer,
         });
+    }
+    // (The window's own menu has their number, and her pane the rest: nothing more over the list.)
+    if crate::nav::side_menu::on(app) {
+        return None;
     }
     let asked = super::sorting_view::questions_count(app);
     if asked > 0 {
@@ -206,54 +204,56 @@ fn opaque(under: egui::Color32, over: egui::Color32) -> egui::Color32 {
     under.lerp_to_gamma(egui::Color32::from_rgb(r, g, b), f32::from(a) / 255.0)
 }
 
+/// Her orb in `r`, as the bar has it: the side menu shows her with it too (side_menu.rs).
+pub(crate) fn orb(ui: &Ui, r: Rect) {
+    craft_nora_ui::orb::paint(ui.painter(), r, Ds::of(ui.visuals().dark_mode).orb, None);
+}
+
 /// The layer the bar is drawn in, which is no window to the keys (keys.rs).
 pub(crate) fn layer() -> egui::LayerId {
     egui::LayerId::new(egui::Order::Middle, EguiId::unique("nora_ask_bar"))
 }
 
-/// The bar and the line above it, over the list whose room is `room` (its rows ending at `rows_end`, where the scroll bar's lane
-/// starts), in a layer of their own above it, on a veil of the list's paper through which the rows under them still read (a fade
-/// above it). Only the line and the bar take the pointer: a row seen through the veil beside them is clicked as anywhere else.
-pub(crate) fn show(app: &mut MailApp, ui: &mut Ui, room: Rect, rows_end: f32) {
+/// How wide the pill is, and its words.
+fn pill_width(ui: &Ui) -> f32 {
+    12.0 + ORB + 10.0 + ui.painter().layout_no_wrap(tl!("Ask Nora…").to_string(), regular(14.0), egui::Color32::WHITE).size().x + 20.0
+}
+
+/// The pill alone, at the bottom right of `room`: over a message shown as a page, the calendar, the other modules.
+pub(crate) fn float(app: &mut MailApp, ctx: &egui::Context, room: Rect) {
+    if !shown(app) || room.width() < LIST_MIN {
+        return;
+    }
+    egui::Area::new(layer().id).order(egui::Order::Middle).fixed_pos(room.max).show(ctx, |ui| {
+        let pill = pill_at(ui, room);
+        ask(app, ui, &Ds::of(ui.visuals().dark_mode), pill);
+    });
+}
+
+fn pill_at(ui: &Ui, room: Rect) -> Rect {
+    let width = pill_width(ui).min(room.width() - RIGHT - 16.0);
+    Rect::from_min_size(pos2(room.max.x - RIGHT - width, room.max.y - FOOT - BAR_H), vec2(width, BAR_H))
+}
+
+/// The pill and the line above it, over the list whose room is `room`, in a layer of their own above it: only they take the pointer.
+pub(crate) fn show(app: &mut MailApp, ui: &mut Ui, room: Rect) {
     if !shown(app) || room.width() < LIST_MIN {
         return;
     }
     let ds = Ds::of(ui.visuals().dark_mode);
     let paper = crate::theme::Tokens::get(ui.ctx()).surface;
-    let width = BAR_W.min(room.width() - RIGHT - 16.0);
-    let bar = Rect::from_min_size(pos2(room.max.x - RIGHT - width, room.max.y - FOOT - BAR_H), vec2(width, BAR_H));
-    // What she read of the Inbox's mailbox is asked for the proposal (sorting.rs), as long as the bar is drawn.
+    let bar = pill_at(ui, room);
+    // What she read of the Inbox's mailbox is asked for the proposal (sorting.rs), as long as the pill is drawn.
     if let Some(account) = sorting::box_in_view(app, true) {
         app.nora.sorting.want_proposal(&account);
     }
     let hint = hint(app);
-    // (As wide as the bar at the most: inside the list at any width.)
+    // (Inside the list at any width.)
     let line_at = hint.as_ref().map(|hint| measure(ui, hint, pos2(bar.max.x, bar.min.y - HINT_GAP), room.width() - RIGHT - 16.0));
-    let top = line_at.as_ref().map_or(bar.min.y, |fitted| fitted.rect.min.y) - ABOVE;
-    let block = Rect::from_min_max(pos2(room.min.x, top - FADE), pos2(rows_end.max(room.min.x), room.max.y));
     let mut intent = None;
     let mut hide = None;
-    // What takes the pointer: the bar (the area is its own, from its corner), and the line (its own `nora_hint_line`), nothing
-    // beside them.
     egui::Area::new(layer().id).order(egui::Order::Middle).fixed_pos(bar.min).show(ui.ctx(), |ui| {
         let _ = ui.allocate_rect(bar, Sense::hover());
-        app.hit.add("noraBackdrop", 0, block);
-        // The veil: clear above, then a little of the paper, a little more down to the foot. (Drawn by the area's painter, it
-        // stands where the area is not: the pointer goes through it to the rows.)
-        let p = ui.painter().with_clip_rect(block);
-        let veil = |alpha: f32| paper.gamma_multiply(alpha);
-        let mut mesh = egui::Mesh::default();
-        let bands = [(block.min.y, veil(0.0)), (top, veil(VEIL_TOP)), (block.max.y, veil(VEIL))];
-        for (i, pair) in bands.windows(2).enumerate() {
-            let [(y0, c0), (y1, c1)] = [pair[0], pair[1]];
-            let base = (i * 4) as u32;
-            for (at, color) in [(pos2(block.min.x, y0), c0), (pos2(block.max.x, y0), c0), (pos2(block.max.x, y1), c1), (pos2(block.min.x, y1), c1)] {
-                mesh.colored_vertex(at, color);
-            }
-            mesh.add_triangle(base, base + 1, base + 2);
-            mesh.add_triangle(base, base + 2, base + 3);
-        }
-        p.add(egui::Shape::mesh(mesh));
         if let (Some(hint), Some(fitted)) = (&hint, &line_at) {
             let (clicked, closed) = line(app, ui, &ds, hint, fitted, paper);
             if clicked {
@@ -286,36 +286,27 @@ pub(crate) fn show(app: &mut MailApp, ui: &mut Ui, room: Rect, rows_end: f32) {
     }
 }
 
-/// The bar: the orb, and the box where the question is typed; Enter asks.
-fn ask(app: &mut MailApp, ui: &mut Ui, ds: &Ds, bar: Rect) {
-    let rect = bar;
+/// The pill: her orb and « Ask Nora… »; a click opens her pane, ready to be written in.
+fn ask(app: &mut MailApp, ui: &mut Ui, ds: &Ds, rect: Rect) {
+    let words = tl!("Ask Nora…");
+    let resp = ui
+        .interact(rect, ui.scope_id().with("nora_ask"), Sense::click())
+        .on_hover_cursor(egui::CursorIcon::PointingHand)
+        .on_hover_text(tl!("Nora, the Neoffice assistant"));
+    resp.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Button, true, words));
     app.hit.add("noraAsk", 0, rect);
     let p = ui.painter();
-    let shade = egui::Color32::from_black_alpha(if ui.visuals().dark_mode { 115 } else { 40 });
-    p.add(egui::Shadow { offset: [0, 10], blur: 30, spread: 0, color: shade }.as_shape(rect, CornerRadius::same(23)));
-    p.rect(rect, CornerRadius::same(23), ds.card, Stroke::new(1.0, ds.border_strong), egui::StrokeKind::Inside);
-    let orb = Rect::from_min_size(pos2(rect.min.x + 10.0, rect.center().y - ORB / 2.0), vec2(ORB, ORB));
+    let shade = egui::Color32::from_black_alpha(if ui.visuals().dark_mode { 115 } else { 34 });
+    let round = CornerRadius::same((BAR_H / 2.0) as u8);
+    p.add(egui::Shadow { offset: [0, 6], blur: 22, spread: 0, color: shade }.as_shape(rect, round));
+    let edge = if resp.hovered() || resp.has_focus() { ds.signal } else { ds.border_strong };
+    p.rect(rect, round, ds.card, Stroke::new(1.0, edge), egui::StrokeKind::Inside);
+    let orb = Rect::from_min_size(pos2(rect.min.x + 12.0, rect.center().y - ORB / 2.0), vec2(ORB, ORB));
     craft_nora_ui::orb::paint(p, orb, ds.orb, None);
-    let field = Rect::from_min_max(pos2(orb.max.x + 10.0, rect.min.y + 6.0), pos2(rect.max.x - 16.0, rect.max.y - 6.0));
-    let id = EguiId::unique("nora_ask_text");
-    let mut text = ui.data_mut(|d| d.get_temp::<String>(id)).unwrap_or_default();
-    let placeholder = egui::RichText::new(tl!("Ask Nora…")).font(regular(15.0)).color(ds.weak);
-    let edit = egui::TextEdit::singleline(&mut text)
-        .id(id.with("edit"))
-        .frame(egui::Frame::NONE)
-        .font(regular(15.0))
-        .text_color(ds.text)
-        .hint_text(placeholder)
-        .align(egui::Align2::LEFT_CENTER)
-        .desired_width(field.width());
-    let resp = ui.put(field, edit);
-    resp.widget_info(|| egui::WidgetInfo::labeled(egui::Role::TextInput, true, tl!("Ask Nora…")));
-    app.hit.add("noraAskText", 0, field);
-    let asked = resp.lost_focus() && crate::keys::enter(ui.ctx(), ui.layer_id()) && !text.trim().is_empty();
-    if asked && super::assist::ask(app, &text) {
-        text.clear();
+    paint_clipped(p, pos2(orb.max.x + 10.0, rect.center().y), (rect.max.x - orb.max.x - 22.0).max(0.0), words, regular(14.0), ds.text_2);
+    if resp.clicked() {
+        let _ = app.run("ui.noraAssistant", json!({"open": true}));
     }
-    ui.data_mut(|d| d.insert_temp(id, text));
 }
 
 /// The line above the bar as it fits: where it is, and what its words and its button say there.

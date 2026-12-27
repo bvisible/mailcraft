@@ -42,6 +42,8 @@ mod decrypt_tests;
 mod digital_signature;
 #[cfg(test)]
 mod digital_signature_tests;
+// //// Neoffice — the lists a hosting page's side menu gathers from every mailbox: the flagged mail, « Plus tard » (gathered.rs).
+pub mod gathered;
 pub mod gmail;
 pub mod import_pst;
 pub mod import_tree;
@@ -472,6 +474,7 @@ mod category_rows_tests;
 // //// Neoffice — « Toutes les boîtes » and « Afficher les traités ».
 #[cfg(test)]
 mod all_inboxes_tests;
+// //// Neoffice — (see `gathered`.)
 #[cfg(test)]
 mod composing_tests;
 #[cfg(test)]
@@ -486,6 +489,8 @@ mod draft_in_thread_tests;
 mod ews_account_tests;
 #[cfg(test)]
 mod focus_stays_tests;
+#[cfg(test)]
+mod gathered_tests; // //// Neoffice — added (gathered.rs)
 #[cfg(test)]
 mod gmail_labels_tests;
 #[cfg(test)]

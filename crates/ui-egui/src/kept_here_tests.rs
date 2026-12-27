@@ -122,8 +122,8 @@ fn tasks_are_not_offered_in_a_tab_that_keeps_nothing() {
     let (app, _) = window(true);
     let h = drawn(app);
     let app = h.state();
-    // Not in the module bar, where the others are.
-    for module in [Module::Mail, Module::Calendar, Module::People] {
+    // Not in the menu, where the others are (Mail is its Inbox, side_menu.rs).
+    for module in [Module::Calendar, Module::People] {
         assert!(app.hit.rect("module", module as u64).is_some(), "{module:?}");
     }
     assert!(app.hit.rect("module", Module::Tasks as u64).is_none());

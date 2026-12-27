@@ -68,10 +68,12 @@ impl Calls {
     pub(crate) fn all_fit(&self) {
         // The calls of « Trier avec Nora » have their own test (sorting_tests.rs): numbers and lists among their arguments.
         for (call, _) in self.0.borrow().iter().filter(|(call, _)| !SORTING_METHODS.contains(&call.method)) {
-            assert!(METHODS.contains(&call.method) || READY_METHODS.contains(&call.method), "{}", call.method);
+            // (What `ui.noraSummarize` asks is asked in her conversation, as what is typed there.)
+            let chat = call.method.starts_with("nora.api.chat.");
+            assert!(chat || METHODS.contains(&call.method) || READY_METHODS.contains(&call.method), "{}", call.method);
             let args = call.args.as_object().unwrap();
             assert!(!args.contains_key("cmd"));
-            assert!(args.values().all(|v| v.is_string()), "{}", call.args);
+            assert!(chat || args.values().all(|v| v.is_string()), "{}", call.args);
             assert!(call.args.to_string().len() < 64 * 1024);
         }
     }

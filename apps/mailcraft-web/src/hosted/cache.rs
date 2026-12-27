@@ -319,7 +319,10 @@ pub fn note_opened(mailbox: &mut Mailbox, selected: &[Id], noted: &mut Option<Id
 /// when it can't be read, never what it holds).
 pub fn decode(bytes: &[u8], accounts: &[HostAccount]) -> Option<Mailbox> {
     match mailcraft_engine::io::read_mailbox(bytes) {
-        Ok(mailbox) if holds(&mailbox, accounts) => Some(mailbox),
+        Ok(mut mailbox) if holds(&mailbox, accounts) => {
+            pins_are_flags(&mut mailbox);
+            Some(mailbox)
+        }
         Ok(_) => None,
         // (Not why: the reason may quote what it holds.)
         Err(_) => {
@@ -327,6 +330,21 @@ pub fn decode(bytes: &[u8], accounts: &[HostAccount]) -> Option<Mailbox> {
             None
         }
     }
+}
+
+/// A message pinned before the pin was the flag (engine `gathered.rs`, `one_pin`) was pinned in this browser and nowhere else:
+/// it is flagged, so that its pin stays, and goes to its server with the next run. One whose flag was taken off here is not.
+fn pins_are_flags(mailbox: &mut Mailbox) {
+    use mailcraft_model::FlagStatus;
+    let on_server = |m: &Message| m.server.as_ref().is_some_and(|s| s.flag == FlagStatus::Flagged);
+    let alone = |m: &Message| m.pinned && m.flag == FlagStatus::None && !on_server(m);
+    let pins: Vec<Id> = mailbox.messages.values().filter(|m| alone(m)).map(|m| m.id).collect();
+    for id in pins {
+        if let Ok(m) = mailbox.message_mut(id) {
+            m.flag = FlagStatus::Flagged;
+        }
+    }
+    mailcraft_engine::gathered::pins_as_flags(mailbox);
 }
 
 /// When the copy is written next: once the mailbox has changed since the last copy, [`EVERY_MS`] at least after it.

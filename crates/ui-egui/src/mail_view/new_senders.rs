@@ -11,10 +11,11 @@
 //! « Bloquer » (to Blocked Senders, their messages to Junk E-mail: `junk.blockSender`). The lists are each mailbox's, which a
 //! hosting page's window keeps on its server (kept.rs of the browser build).
 //!
-//! Over the list the newest of them stands as a card with its buttons, not as a thin band that goes unseen (Spark has cards): one
-//! click settles it and the next takes its place; « Voir tout » opens the cards of all of them. Their buttons are the design
-//! system's (`card_buttons.rs`): « Accepter » in ink, « Bloquer » in the red after a hairline, and under them the two words that
-//! reach the whole domain, « Accepter @domaine » and « Bloquer @domaine ». A domain is a wide thing to put on a list: blocking one
+//! At the head of the list they stand side by side as Spark's do, each a card with its buttons, and go up with the rows: one click
+//! settles a sender and the next takes its place; a click on the heading opens the cards of all of them. Over the list the buttons
+//! are quiet (« Accepter » on a neutral fill, « Bloquer » outlined) and the whole domain is behind « … »; in the window they are
+//! the design system's (`card_buttons.rs`): « Accepter » in ink, « Bloquer » in the red after a hairline, and under them the two
+//! words that reach the whole domain. A domain is a wide thing to put on a list: blocking one
 //! always asks first, accepting one asks when the domain is a public mail provider's or one of the person's own (a block of
 //! « @gmail.com » would send away everyone who writes from there), and then offers the sender alone.
 //! A domain entry of the lists matches that domain only, never its subdomains (`mailcraft_model::JunkLists::verdict`): « Accepter
@@ -27,7 +28,7 @@
 
 use std::collections::{HashMap, HashSet};
 
-use egui::{Color32, CornerRadius, Frame, Margin, Sense, Stroke, Ui, pos2, vec2};
+use egui::{Color32, CornerRadius, Frame, Margin, Rect, Sense, Stroke, Ui, pos2, vec2};
 use mailcraft_engine::Session;
 use mailcraft_model::{Address, FolderKind, Id};
 use serde_json::json;
@@ -38,11 +39,11 @@ use crate::theme::{Tokens, paint_clipped, regular, semibold};
 
 /// How far back a sender counts as new.
 pub(crate) const DAYS: i64 = 14;
-/// The room over and under the card over the list.
-const BAND_ROOM: f32 = 8.0;
-/// The card over the list: the room left of it, and its title's line.
-const CARD_LEFT: f32 = 12.0;
-const HEAD_H: f32 = 22.0;
+/// The cards over the list: their heading's line, a card's size, the gap between two, the room under them, and all of it.
+const HEAD_H: f32 = 34.0;
+const CARD: egui::Vec2 = egui::vec2(264.0, 128.0);
+const CARD_GAP: f32 = 10.0;
+pub(super) const HEIGHT: f32 = HEAD_H + CARD.y + 10.0;
 
 /// A sender nothing says the person knows, of one mailbox.
 #[derive(Clone, Debug, PartialEq)]
@@ -191,88 +192,186 @@ fn confirm_id() -> egui::Id {
     egui::Id::unique("new_senders_confirm")
 }
 
-/// The card « Nouveaux expéditeurs (N) » over the list, where there are some: the newest of them with its buttons, and « Tout voir »
-/// (a click on its title) for the cards of all of them.
-pub(super) fn band(app: &mut MailApp, ui: &mut Ui) {
-    over_list(app, ui);
+/// The senders to show over the rows: `None` where the cards are not offered or there is nobody new (the window of all of them
+/// closes then: it doesn't open again by itself with the next new sender).
+pub(super) fn over_list(app: &MailApp, ui: &mut Ui) -> Option<std::sync::Arc<Vec<NewSender>>> {
+    let senders = offered(app).then(|| cached(app, ui)).filter(|s| !s.is_empty());
+    if senders.is_none() {
+        ui.data_mut(|d| d.insert_temp(open_id(), false));
+    }
+    senders
+}
+
+/// The windows the cards open: every sender's card, and what asks before a domain goes on a list.
+pub(super) fn windows(app: &mut MailApp, ui: &mut Ui) {
+    if offered(app) && ui.data(|d| d.get_temp::<bool>(open_id())).unwrap_or(false) {
+        let senders = cached(app, ui);
+        cards(app, ui, &senders);
+    }
     confirmation(app, ui);
 }
 
-fn over_list(app: &mut MailApp, ui: &mut Ui) {
-    // (Its cards close with it: they don't open again by themselves with the next new sender.)
-    if !offered(app) {
-        ui.data_mut(|d| d.insert_temp(open_id(), false));
-        return;
-    }
-    let senders = cached(app, ui);
-    if senders.is_empty() {
-        ui.data_mut(|d| d.insert_temp(open_id(), false));
-        return;
-    }
+/// « Nouveaux expéditeurs [N] › » in `rect` ([`HEIGHT`] high) at the head of the list, and under it a card for each, side by side:
+/// they go left and right, by the wheel, a drag or the round arrow at the end.
+pub(super) fn strip(app: &mut MailApp, ui: &mut Ui, rect: Rect, senders: &[NewSender]) {
     let t = Tokens::get(ui.ctx());
-    let mut chosen: Option<Chosen> = None;
-    let mut open = false;
-    // (Room round the card: left, right of the list's scroll lane, and over and under.)
-    let room = egui::Margin {
-        left: CARD_LEFT as i8,
-        right: (super::lane_width(app) + 8.0).min(100.0) as i8,
-        top: (BAND_ROOM / 2.0) as i8,
-        bottom: (BAND_ROOM / 2.0) as i8,
-    };
-    // (A signal's wash: a card to be seen, as Spark's is, not a line among the rows.)
-    Frame::new()
-        .fill(t.accent_soft)
-        .stroke(Stroke::new(1.0, t.border))
-        .corner_radius(CornerRadius::same(12))
-        .inner_margin(Margin::same(12))
-        .outer_margin(room)
-        .show(ui, |ui| {
-            ui.set_width(ui.available_width());
-            let (head, resp) = ui.allocate_exact_size(vec2(ui.available_width(), HEAD_H), Sense::click());
-            let resp = resp.on_hover_cursor(egui::CursorIcon::PointingHand);
-            let title = crate::i18n::fmt(tl!("New senders ({count})"), &[("count", &senders.len().to_string())]);
-            resp.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Button, true, &title));
-            app.hit.add("newSenders", 0, head);
-            let p = ui.painter();
-            let chevron = pos2(head.max.x - 6.0, head.center().y);
-            p.line(
-                vec![chevron + vec2(-2.5, -5.0), chevron + vec2(2.5, 0.0), chevron + vec2(-2.5, 5.0)],
-                Stroke::new(1.6, if resp.hovered() { t.text } else { t.text_dim }),
-            );
-            let mut right = head.max.x - 20.0;
-            if senders.len() > 1 {
-                let all = tl!("See all");
-                right -= p.text(pos2(right, head.center().y), egui::Align2::RIGHT_CENTER, all, regular(13.0), t.text_dim).width() + 10.0;
-            }
-            paint_clipped(p, pos2(head.min.x, head.center().y), (right - head.min.x).max(0.0), &title, semibold(14.5), t.text);
-            if resp.clicked() {
-                open = true;
-            }
-            ui.add(
-                egui::Label::new(egui::RichText::new(tl!("Accept or block them before they come in here")).font(regular(12.5)).color(t.text_dim))
-                    .wrap(),
-            );
-            ui.add_space(8.0);
-            if let Some(newest) = senders.first() {
-                sender_head(app, ui, &t, newest);
-                ui.add_space(8.0);
-                chosen = buttons(app, ui, &t, newest, 0, CARD_HITS);
-            }
-        });
-    if open {
+    let wide = rect.width() >= super::D_ONE_LINE_MIN - 2.0 * super::D_SIDE_ROOM;
+    // (Under the list's name, but in a narrow list.)
+    let left = rect.min.x + if wide || rect.width() >= 480.0 { super::done::D_LEAD } else { 10.0 };
+    // The heading: quiet, as a day's.
+    let y = rect.min.y + HEAD_H / 2.0 + 2.0;
+    let p = ui.painter().clone();
+    let name = tl!("New senders");
+    let count = senders.len().to_string();
+    let font = regular(super::D_GROUP_TEXT);
+    let name_w = p.layout_no_wrap(name.to_owned(), font.clone(), t.text_dim).size().x;
+    let count_w = p.layout_no_wrap(count.clone(), regular(11.5), t.text_dim).size().x + 10.0;
+    let head = Rect::from_min_max(pos2(left - 6.0, y - 12.0), pos2(left + name_w + 8.0 + count_w + 18.0, y + 12.0));
+    let resp = ui
+        .interact(head, ui.scope_id().with("new_senders_head"), Sense::click())
+        .on_hover_cursor(egui::CursorIcon::PointingHand)
+        .on_hover_text(tl!("Accept or block them before they come in here"));
+    let said = crate::i18n::fmt(tl!("New senders ({count})"), &[("count", &count)]);
+    resp.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Button, true, &said));
+    app.hit.add("newSenders", 0, head);
+    let ink = if resp.hovered() { t.text } else { t.text_dim };
+    paint_clipped(&p, pos2(left, y), name_w + 2.0, name, font, ink);
+    let badge = Rect::from_min_size(pos2(left + name_w + 8.0, y - 8.5), vec2(count_w, 17.0));
+    p.rect_filled(badge, CornerRadius::same(4), t.pill_quiet);
+    p.text(badge.center(), egui::Align2::CENTER_CENTER, &count, regular(11.5), t.text_dim);
+    let c = pos2(badge.max.x + 9.0, y);
+    p.line(vec![c + vec2(-2.0, -4.0), c + vec2(2.0, 0.0), c + vec2(-2.0, 4.0)], Stroke::new(1.4, ink));
+    if resp.clicked() {
         ui.data_mut(|d| d.insert_temp(open_id(), true));
+    }
+
+    // The cards.
+    let row = Rect::from_min_max(pos2(left, rect.min.y + HEAD_H), pos2(rect.max.x, rect.min.y + HEAD_H + CARD.y));
+    let card_w = CARD.x.min(row.width() - 24.0).max(180.0);
+    let step = card_w + CARD_GAP;
+    let total = step * senders.len() as f32 - CARD_GAP;
+    let mut chosen: Option<Chosen> = None;
+    let to = egui::Id::unique("new_senders_scroll_to");
+    let mut area = egui::ScrollArea::horizontal()
+        .id_salt("new_senders_row")
+        .auto_shrink([false, false])
+        .scroll_bar_visibility(egui::scroll_area::ScrollBarVisibility::AlwaysHidden);
+    if let Some(x) = ui.data_mut(|d| d.remove_temp::<f32>(to)) {
+        area = area.horizontal_scroll_offset(x);
+    }
+    let out = ui
+        .scope_builder(egui::UiBuilder::new().max_rect(row).id_salt("new_senders_cards_row"), |ui| {
+            area.show_viewport(ui, |ui, viewport| {
+                let (all, _) = ui.allocate_exact_size(vec2(total.max(1.0), CARD.y), Sense::hover());
+                for (i, sender) in senders.iter().enumerate() {
+                    let x = step * i as f32;
+                    if x + card_w < viewport.min.x || x > viewport.max.x {
+                        continue;
+                    }
+                    let at = Rect::from_min_size(all.min + vec2(x, 0.0), vec2(card_w, CARD.y));
+                    if let Some(asked) = strip_card(app, ui, &t, at, sender, i) {
+                        chosen = Some(asked);
+                    }
+                }
+            })
+        })
+        .inner;
+    // The arrows, where there is more on that side.
+    let (offset, most) = (out.state.clamped_offset().x, (total - row.width()).max(0.0));
+    for (forward, wanted) in [(false, offset > 1.0), (true, offset < most - 1.0)] {
+        if !wanted {
+            continue;
+        }
+        let c = pos2(if forward { row.max.x - 18.0 } else { row.min.x + 4.0 }, row.center().y);
+        let at = Rect::from_center_size(c, vec2(30.0, 30.0));
+        let words = if forward { tl!("Next") } else { tl!("Previous") };
+        let resp =
+            ui.interact(at, ui.scope_id().with(("new_senders_arrow", forward)), Sense::click()).on_hover_cursor(egui::CursorIcon::PointingHand);
+        resp.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Button, true, words));
+        app.hit.add("newSendersArrow", u64::from(forward), at);
+        let p = ui.painter();
+        p.circle(c, 15.0, if resp.hovered() { t.hover } else { t.menu }, Stroke::new(1.0, t.border));
+        let way = if forward { 1.0 } else { -1.0 };
+        p.line(vec![c + vec2(-2.0 * way, -4.5), c + vec2(2.5 * way, 0.0), c + vec2(-2.0 * way, 4.5)], Stroke::new(1.6, t.text));
+        if resp.clicked() {
+            let next = (offset + way * step).clamp(0.0, most);
+            ui.data_mut(|d| d.insert_temp(to, next));
+            ui.ctx().request_repaint();
+        }
     }
     if let Some(chosen) = chosen {
         settle(app, ui, chosen);
     }
-    cards(app, ui, &senders);
+}
+
+/// A sender's card of the row over the list, in `at`: their picture, name and address, the last subject, « Accepter », « Bloquer »,
+/// and « … » for their whole domain.
+fn strip_card(app: &mut MailApp, ui: &mut Ui, t: &Tokens, at: Rect, sender: &NewSender, i: usize) -> Option<Chosen> {
+    const PAD: f32 = 12.0;
+    let mut chosen = None;
+    let p = ui.painter().clone();
+    p.rect(at, CornerRadius::same(14), if t.dark { t.menu } else { t.panel }, Stroke::new(1.0, t.border_faint), egui::StrokeKind::Inside);
+    app.hit.add("newSenderCard", i as u64, at);
+    let picture = at.min + vec2(PAD + 18.0, PAD + 18.0);
+    if let Some(m) = sender.ids.first().and_then(|id| app.session.mailbox.message(*id)).cloned() {
+        crate::sender_images::avatar(app, ui, picture, 18.0, &m, &sender.who);
+    }
+    let (x, end) = (picture.x + 18.0 + 10.0, at.max.x - PAD);
+    let named = !sender.who.name.trim().is_empty();
+    let name_y = if named { picture.y - 8.5 } else { picture.y };
+    paint_clipped(&p, pos2(x, name_y), end - x, sender.who.display(), semibold(14.0), t.text);
+    if named {
+        paint_clipped(&p, pos2(x, picture.y + 9.0), end - x, sender.who.email.trim(), regular(12.0), t.text_dim);
+    }
+    let y = at.min.y + 66.0;
+    crate::icons::paint(&p, Rect::from_center_size(pos2(at.min.x + PAD + 7.0, y), vec2(13.0, 13.0)), "mail", t.text_dim, t.accent);
+    let subject = if sender.subject.is_empty() { tl!("(no subject)") } else { sender.subject.as_str() };
+    paint_clipped(&p, pos2(at.min.x + PAD + 20.0, y), end - at.min.x - PAD - 20.0, subject, regular(12.5), t.text_dim);
+
+    let foot = Rect::from_min_max(pos2(at.min.x + PAD, at.max.y - PAD - super::card_buttons::HEIGHT), pos2(end, at.max.y - PAD));
+    let layout = egui::Layout::left_to_right(egui::Align::Center);
+    ui.scope_builder(egui::UiBuilder::new().max_rect(foot).layout(layout).id_salt(("new_sender", sender.account, &sender.who.email)), |ui| {
+        ui.spacing_mut().item_spacing = vec2(8.0, 0.0);
+        let accept = button(ui, t, Kind::Soft, tl!("Accept"));
+        app.hit.add(CARD_HITS[0], i as u64, accept.rect);
+        if accept.clicked() {
+            chosen = sender.ids.first().map(|id| Chosen::Run("junk.neverBlockSender", vec![*id]));
+        }
+        let block = button(ui, t, Kind::Quiet, tl!("Block"));
+        app.hit.add(CARD_HITS[2], i as u64, block.rect);
+        if block.clicked() {
+            chosen = Some(Chosen::Run("junk.blockSender", sender.ids.clone()));
+        }
+        // The whole domain, a step further: it is a wide thing to put on a list.
+        let Some(domain) = domain_of(sender) else { return };
+        let more = Rect::from_min_size(pos2(foot.max.x - 28.0, foot.center().y - 14.0), vec2(28.0, 28.0));
+        let words = tl!("The whole domain");
+        let resp = ui.interact(more, ui.scope_id().with("more"), Sense::click()).on_hover_cursor(egui::CursorIcon::PointingHand).on_hover_text(words);
+        resp.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Button, true, words));
+        app.hit.add("newSenderCardMore", i as u64, more);
+        if resp.hovered() {
+            ui.painter().rect_filled(more, 8.0, t.hover);
+        }
+        crate::icons::paint(ui.painter(), Rect::from_center_size(more.center(), vec2(16.0, 16.0)), "more", t.text_dim, t.accent);
+        egui::Popup::menu(&resp).show(|ui| {
+            for (block, hit, words, tip) in [
+                (false, CARD_HITS[1], tl!("Accept @{domain}"), tl!("Accept everyone who writes from this domain")),
+                (true, CARD_HITS[3], tl!("Block @{domain}"), tl!("Block everyone who writes from this domain")),
+            ] {
+                let entry = ui.button(crate::i18n::fmt(words, &[("domain", domain)])).on_hover_text(tip);
+                app.hit.add(hit, i as u64, entry.rect);
+                if entry.clicked() {
+                    chosen = Some(Chosen::Domain { block, sender: sender.clone() });
+                    ui.close();
+                }
+            }
+        });
+    });
+    chosen
 }
 
 /// The cards, in a window over the page while they are open: each sender with « Accepter », « Accepter @domaine » and « Bloquer ».
 fn cards(app: &mut MailApp, ui: &mut Ui, senders: &[NewSender]) {
-    if !ui.data(|d| d.get_temp::<bool>(open_id())).unwrap_or(false) {
-        return;
-    }
     let t = Tokens::get(ui.ctx());
     let ctx = ui.ctx().clone();
     let mut close = false;

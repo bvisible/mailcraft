@@ -678,6 +678,9 @@ fn hosted_app(accounts: &[crate::host::HostAccount], kept: Option<Mailbox>, inbo
             crate::host_menu::listen(ctx.clone());
         }
     }
+    // //// Neoffice — a page whose window has no title bar (host.rs `lights`): the window's top is ours but for its buttons' corner, and the page is told what of it moves the window (host_window.rs of the window).
+    services.window =
+        crate::host::lights().and_then(|lights| mailcraft_ui_egui::host_window::HostWindow::new(&lights, Box::new(crate::host_menu::tell)));
     if crate::host::share() {
         services.share = Some(mailcraft_ui_egui::host_share::Share {
             mailboxes: accounts.iter().map(|a| a.email.clone()).collect(),

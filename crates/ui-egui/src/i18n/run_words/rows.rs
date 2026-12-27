@@ -519,7 +519,6 @@ pub(super) static ROWS: &[Row] = &[
     row(KEPT_HERE, Line, run_word!("This page's rules run when you run them, not as mail arrives: a rule shows no desktop alert here"), &[]),
     // //// Neoffice — what of upstream's v0.16.0 a hosting page's tab doesn't offer (`kept_here`).
     row(KEPT_HERE, Line, run_word!("This page's contacts are those of your mailboxes' address books, where each one stays"), &[]),
-    row(KEPT_HERE, Line, run_word!("This page lists your Inboxes together in All Inboxes"), &[]),
     row(KEPT_HERE, Line, run_word!("This page has no dictionary of your language: your browser checks your spelling as you type"), &[]),
     row(
         KEPT_HERE,

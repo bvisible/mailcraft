@@ -107,7 +107,7 @@ fn see_the_plan_opens_her_pane_on_the_flow_and_its_home_has_sort_my_mailbox_and_
     h.run_steps(4);
     assert!(has(&h, "Sort my mailbox"));
     assert!(has(&h, "Nora files my mail"), "the switch");
-    assert!(has(&h, "Morning summary"), "the recipes stay");
+    assert!(has(&h, "More ideas"), "the recipes stay");
     assert!(h.state().hit.rect("noraAsk", 0).is_none() && h.state().hit.rect("noraHint", 0).is_none());
     h.state_mut().run("ui.noraAssistant", json!({"open": false})).unwrap();
     h.run_steps(4);

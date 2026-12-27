@@ -497,6 +497,10 @@ pub struct ViewState {
     // //// Neoffice — folder in view is the Inbox it was opened on (`Session::all_inboxes`). Not kept between sessions.
     #[serde(skip)]
     pub all_inboxes: Option<Id>,
+    // //// Neoffice — a list gathered from every mailbox (`view.gathered`), and the folder it was opened on (gathered.rs). Not kept
+    // //// Neoffice — between sessions.
+    #[serde(skip)]
+    pub gathered: Option<(crate::gathered::Gathered, Id)>,
     // //// Neoffice — « Afficher les traités » (`view.showDone`): an Inbox's list shows what was marked done too, its account's
     // //// Neoffice — Archive. Not kept between sessions.
     #[serde(skip)]
@@ -565,6 +569,7 @@ impl Default for ViewState {
             people_account: AccountChoice::All,
             // //// Neoffice — (see the fields.)
             all_inboxes: None,
+            gathered: None,
             show_done: false,
             people_folder: None,
             people_book: None,
@@ -700,6 +705,8 @@ pub(crate) struct ListOf {
     search: Option<(mailcraft_model::search::Query, Scope)>,
     // //// Neoffice — « Toutes les boîtes » and « Afficher les traités » are other lists of the same folder.
     all_inboxes: bool,
+    // //// Neoffice — as is what is gathered from every mailbox (gathered.rs).
+    gathered: Option<crate::gathered::Gathered>,
     show_done: bool,
     /// The day, the first day of the week and the zone, for a search with dates in it:
     /// `received:today` is other messages tomorrow (#329).
@@ -722,6 +729,7 @@ impl ListOf {
             gmail: view.gmail,
             search,
             all_inboxes,
+            gathered: view.gathered.filter(|(_, anchor)| *anchor == view.folder).map(|(gathered, _)| gathered),
             show_done: view.show_done,
             when,
         }
@@ -1902,6 +1910,8 @@ pub struct Session {
     // //// Neoffice — said by a window whose reading pane comes over the list (`Pane::Over`) while it is shut: a message stepped to
     // //// Neoffice — then is not on screen, and is not marked read. Upstream's panes are always there.
     pub pane_shut: bool,
+    // //// Neoffice — how many messages are flagged, at the change it was counted at (gathered.rs).
+    pub(crate) flagged_at: Option<(u64, usize)>,
     /// The unread message the reading pane shows, waiting for File › Options' seconds to pass
     /// before it is marked read ([`Session::read_waiting`], #1757).
     pub(crate) waiting_read: Option<(Id, u64)>,
@@ -2299,6 +2309,7 @@ impl Session {
             opened: None,
             // //// Neoffice — (see the field.)
             pane_shut: false,
+            flagged_at: None,
             waiting_read: None,
             read_waits: 0,
             read_wait_step: None,
@@ -3331,7 +3342,7 @@ impl Session {
         }
         format!(
             // //// Neoffice — and « Toutes les boîtes » and « Afficher les traités », not saved with the view either.
-            "{}|{}|{}|{}|{}|{}|{}|{}:{:x}|{:?}|{:?}|{}|{}",
+            "{}|{}|{}|{}|{}|{}|{}|{}:{:x}|{:?}|{:?}|{:?}|{}|{}",
             self.rev,
             self.today().to_days(),
             // `received:"last week"` is other days for another first day of the week, and
@@ -3347,6 +3358,7 @@ impl Session {
             self.view.gmail,
             // //// Neoffice — (see the format.)
             self.view.all_inboxes,
+            self.view.gathered,
             self.view.show_done,
             serde_json::to_string(&self.view).unwrap_or_default()
         )
@@ -6326,7 +6338,14 @@ impl Session {
         // Last-resort guard (never-crash): a panic in a command becomes an error and the state is restored.
         let outer = self.swaps.replace(Swaps::default());
         let rev_at_run = self.rev;
-        let result = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| run(self, params)));
+        // //// Neoffice — and what it leaves flagged is what is pinned, in a hosting page's tab (gathered.rs, `one_pin`).
+        let result = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+            let done = run(self, params);
+            if done.is_ok() && !spec.reads {
+                self.one_pin();
+            }
+            done
+        }));
         // Content the command brought in or let go of is in the state it started from too: it
         // is no change to undo, and a command that fails keeps it (and what is counted of it).
         let swaps = std::mem::replace(&mut self.swaps, outer).unwrap_or_default();

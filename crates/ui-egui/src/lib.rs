@@ -258,6 +258,8 @@ mod host_mark;
 pub mod host_menu;
 // //// Neoffice — modules a hosting page draws itself, beside the window's own (Synk, in Neodesk's NeoMail window).
 pub mod host_modules;
+// //// Neoffice — the window's top, left to NeoMail by a hosting page.
+pub mod host_window;
 // //// Neoffice — a hosting page that takes a message to share in its team chat (Synk, in Neoffice's desk).
 #[cfg(test)]
 mod group_heading_tests;
@@ -305,6 +307,8 @@ mod left_out;
 mod left_out_tests;
 // //// Neoffice — Mail in a hosting page's tab without the rows over the list.
 mod light_chrome;
+// //// Neoffice — the heads of the calendar and of the contacts there.
+mod light_heads;
 #[cfg(test)]
 mod list_keys_tests;
 #[cfg(test)]
@@ -716,6 +720,10 @@ pub struct Services {
     /// Web, in a hosting page that draws modules of its own (`modules`, Neodesk's Synk): their buttons in the module
     /// bar after Calendar, the one in view, their badges ([`host_modules`]). Absent everywhere else.
     pub modules: Option<host_modules::Modules>,
+    // //// Neoffice — the window's top, where a hosting page leaves it to NeoMail (Neodesk's on a Mac): host_window.rs.
+    /// Web, in a hosting page whose window has its buttons over the page (`lights: {width, height}`): the room they take, and how
+    /// the page is told what moves the window. Absent everywhere else.
+    pub window: Option<host_window::HostWindow>,
     /// Desktop: search a Microsoft mailbox on its server, one page, on a background thread
     /// (R6.2: More results on the server, only on the owner's click).
     pub graph_search: Option<Box<dyn Fn(server_search::GraphSearchJob) -> Receiver<mailcraft_model::sync::GraphSearchResult>>>,
@@ -1583,6 +1591,8 @@ pub struct UiState {
     /// Trusted local paths, scoped to the mailbox and named signature, never imported with mail.
     pub signature_files: std::collections::HashMap<String, signature_files::Setting>,
     pub folder_pane_width: f32,
+    // //// Neoffice — how wide the one menu at the left is where the hosting page has none (side_menu.rs).
+    pub side_menu_width: f32,
     pub list_width: f32,
     /// The message list's height with the reading pane at the bottom, as the owner dragged it
     /// (#1372; 0: a share of the window's height).
@@ -1764,6 +1774,8 @@ impl Default for UiState {
             people_account_address: String::new(),
             signature_files: Default::default(),
             folder_pane_width: 230.0,
+            // //// Neoffice — (see the field.)
+            side_menu_width: 264.0,
             list_width: 380.0,
             list_height: 0.0,
             sync_panel_width: sync_panel::WIDTH,
@@ -2032,6 +2044,13 @@ pub const UI_COMMANDS: &[(&str, &str, &str, &str)] = &[
         "Ask Nora",
         "Home › Respond",
         r#"{"open"?: bool (default: the other way round)} — opens or closes Nora's pane at the right of the window, a conversation with her: she reads the message or conversation being read and the message being written, and writes into that message only (at its top, after or over the owner's text, into the reply she opens or a new message); nothing she writes is sent. Only where the hosting page reaches her conversation. Answers {"open": bool}"#,
+    ),
+    // //// Neoffice — what the message being read says, asked in Nora's pane (nora/flow.rs).
+    (
+        "ui.noraSummarize",
+        "Summarize with Nora",
+        "Message › Nora",
+        r#"{"message"?: number (default: the selected message), "as"?: "short"|"detailed"|"actions" (default: "short")} — asks Nora, in her pane, what the message says: in three lines, in detail, or what there is to do. She reads the message herself, and nothing is written or sent. Only where the hosting page reaches her conversation. Answers {"asked": "short"}"#,
     ),
     // //// Neoffice — Nora's questions in her pane (nora/assist.rs): her badge's click and the first entry of her menus.
     (
@@ -2647,9 +2666,15 @@ pub struct MailApp {
     pub status_msg: Option<(String, f64)>,
     /// macOS: the window has no title bar; leave room for the traffic lights.
     pub integrated_titlebar: bool,
+    // //// Neoffice — what of the window's top is free this frame, for the hosting page to move the window by (host_window.rs).
+    pub(crate) window_drag: Vec<egui::Rect>,
     /// The search box's text while it is being typed.
     pub(crate) search_text: String,
     pub(crate) search_focus: bool,
+    // //// Neoffice — the search has the list's place, typed in or not (mail_view/search_page.rs).
+    pub(crate) search_page: bool,
+    // //// Neoffice — the page was left by a command: the keyboard leaves its box at the next frame (light_chrome.rs, `searching`).
+    pub(crate) search_left: bool,
     /// Advanced Search, while its panel is open under the search box (#329).
     pub(crate) advanced_search: Option<advanced_search::Panel>,
     /// The panel put aside while Save as a favorite asks for a name. Cancel puts it back.
@@ -3238,8 +3263,13 @@ impl MailApp {
             people_picked: Vec::new(),
             status_msg: None,
             integrated_titlebar: false,
+            // //// Neoffice — (see the field.)
+            window_drag: Vec::new(),
             search_text: String::new(),
             search_focus: false,
+            // //// Neoffice — (see the field.)
+            search_page: false,
+            search_left: false,
             advanced_search: None,
             advanced_search_held: None,
             search_box_shown: false,
@@ -3542,6 +3572,8 @@ impl MailApp {
         self.ui.tab = "Home".into();
         self.ui.backstage_page = "info".into();
         self.ui.folder_pane_width = if self.ui.folder_pane_width.is_finite() { self.ui.folder_pane_width.clamp(150.0, 500.0) } else { 230.0 };
+        // //// Neoffice — (side_menu.rs)
+        self.ui.side_menu_width = if self.ui.side_menu_width.is_finite() { self.ui.side_menu_width.clamp(216.0, 380.0) } else { 264.0 };
         self.ui.list_width = if self.ui.list_width.is_finite() { self.ui.list_width.clamp(240.0, 900.0) } else { 380.0 };
         self.ui.list_height =
             if self.ui.list_height.is_finite() && self.ui.list_height > 0.0 { self.ui.list_height.clamp(120.0, 4000.0) } else { 0.0 };
@@ -4116,6 +4148,8 @@ impl MailApp {
         self.session.jmap_runs = self.services.can_run(mailcraft_model::AccountKind::Jmap);
         // //// Neoffice — a command that opens a message opens the pane over the list, one that only moves in the list doesn't.
         mail_view::reading_over::before(self, id, &params);
+        // //// Neoffice — a folder chosen leaves the search's page.
+        mail_view::search_page::before(self, id);
         // A refusal belongs to the command running now. One left by an earlier command must not
         // be shown for this one, in a dialog or in the status bar.
         self.last_error = None;
@@ -8414,6 +8448,11 @@ impl MailApp {
             // //// Neoffice — Mail in a hosting page's tab goes without the title row, the ribbon and the status bar (light_chrome.rs):
             // //// Neoffice — the list's header has the search and a menu, and the status bar comes back when it has something to say.
             let light = light_chrome::on(self);
+            // //// Neoffice — the one menu, first of all: down the whole of the window's left side, nothing over it (side_menu.rs).
+            let side_menu = nav::side_menu::on(self);
+            if side_menu {
+                nav::side_menu::show(self, ui);
+            }
             if !light {
                 chrome::title_bar(self, ui);
             }
@@ -8434,7 +8473,8 @@ impl MailApp {
             // Undo Send's wait is running: "Sending in 5 s · Undo".
             send_later::undo_bar(self, ui);
             // //// Neoffice — none where a hosting page draws the modules in its own menu (host_menu.rs); their shortcuts stay.
-            if self.services.host_menu.is_none() {
+            // //// Neoffice — nor where the side menu has them.
+            if self.services.host_menu.is_none() && !side_menu {
                 nav::module_bar(self, ui);
             }
             // //// Neoffice — a module of the hosting page's in view: no ribbon, its place left empty for the page to draw it (host_modules.rs).
@@ -8451,7 +8491,8 @@ impl MailApp {
                 nora::assist::side(self, ui);
                 // //// Neoffice — the Échanges pane at the right of the window, while it is open; Nora's and it never stand together (exchanges_pane.rs).
                 exchanges_pane::side(self, ui);
-                egui::CentralPanel::default().frame(egui::Frame::NONE.fill(t.canvas)).show(ui, |ui| match self.session.view.module {
+                // //// Neoffice — (what it takes is kept, for Nora's pill over it.)
+                let center = egui::CentralPanel::default().frame(egui::Frame::NONE.fill(t.canvas)).show(ui, |ui| match self.session.view.module {
                     mailcraft_engine::Module::Mail => mail_view::show(self, ui),
                     mailcraft_engine::Module::Calendar => calendar_view::show(self, ui),
                     mailcraft_engine::Module::People => people_view::show(self, ui),
@@ -8459,6 +8500,10 @@ impl MailApp {
                     // //// Neoffice — Notes' module (notes_view.rs).
                     mailcraft_engine::Module::Notes => notes_view::show(self, ui),
                 });
+                // //// Neoffice — Nora's pill at the foot of the other modules; Mail draws its own over its list or its page (nora/ask_bar.rs).
+                if side_menu && self.session.view.module != mailcraft_engine::Module::Mail {
+                    nora::ask_bar::float(self, &ctx, center.response.rect);
+                }
             }
         }
         windows::compose_window::back(self, fronted);
@@ -8487,6 +8532,8 @@ impl MailApp {
         agent_gate::show(self, &ctx);
         // //// Neoffice — the hosting page told where to draw its module in view, or that something of the window's stands over it (host_modules.rs).
         host_modules::settle(self, &ctx);
+        // //// Neoffice — and what of the window's top moves the window (host_window.rs).
+        host_window::settle(self, &ctx);
         // While messages are dragged: the pointer for what is under it (#430).
         drag_pointer::apply(&ctx);
         self.by_hand = false;

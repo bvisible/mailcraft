@@ -33,6 +33,8 @@ mod bundle;
 // //// Neoffice — « Prioritaire » at the head of Principal, and « Nouveaux expéditeurs » over it (variant D).
 pub(crate) mod new_senders;
 pub(crate) mod priority;
+// //// Neoffice — the page of a search before anything is typed, as Spark has it (light_chrome.rs).
+pub(crate) mod search_page;
 // //// Neoffice — the reading pane as a panel that comes over the list (`Pane::Over`).
 pub(crate) mod reading_over;
 // //// Neoffice — the buttons of the cards over the list, as the design system draws them (new senders, what was marked done).
@@ -51,11 +53,29 @@ const D_GROUP_H: f32 = 36.0;
 const D_GROUP_TEXT: f32 = 13.0;
 // //// Neoffice — and the room a conversation's arrow takes after the lead column.
 const D_ARROW: f32 = 18.0;
-// //// Neoffice — a row of variant D is one line, this high, where the list is at least this wide.
-const D_ONE_LINE_H: f32 = 48.0;
+// //// Neoffice — a row of variant D is one line, this high, where the list is at least this wide; its picture's radius there, and
+// //// Neoffice — the room such a list leaves at each of its sides (as Spark: its rows have air round them, and no line between them).
+const D_ONE_LINE_H: f32 = 42.0;
 const D_ONE_LINE_MIN: f32 = 720.0;
+const D_ONE_LINE_RADIUS: f32 = 13.0;
+const D_SIDE_ROOM: f32 = 12.0;
+// //// Neoffice — a chosen row, or the one under the pointer, is a rounded fill without an edge (variant D).
+const D_ROW_CORNER: f32 = 8.0;
+
+// //// Neoffice — the radius of a row's picture: smaller in variant D's single line.
+fn picture_radius(d: bool, one: bool) -> f32 {
+    if d && one { D_ONE_LINE_RADIUS } else { AVATAR_RADIUS }
+}
+
+// //// Neoffice — the room at each side of variant D's list in `width` (`D_SIDE_ROOM`): its header keeps it too.
+pub(super) fn side_room(width: f32) -> f32 {
+    if width >= D_ONE_LINE_MIN { D_SIDE_ROOM } else { 0.0 }
+}
 // //// Neoffice — the subject and the preview of that line.
 const D_ONE_LINE_TEXT: f32 = 14.0;
+// //// Neoffice — the sender's name in variant D, and the time.
+const D_SENDER_TEXT: f32 = 14.0;
+const D_DATE_TEXT: f32 = 12.5;
 
 // //// Neoffice — the rows are one line (variant D: where the list is wide enough): said by the list, read by its rows.
 fn say_one_line(ui: &Ui, one: bool) {
@@ -263,7 +283,9 @@ pub fn show(app: &mut MailApp, ui: &mut Ui) {
     let pane = app.session.view.reading_pane;
     // //// Neoffice — the room the message beside the list keeps (`message_room`); the list over it (Bottom) takes nothing
     // of its width.
-    let shown_folders = (app.services.host_menu.is_none() && app.session.view.folder_pane).then_some(app.ui.folder_pane_width);
+    // //// Neoffice — (none where the side menu has the folders: side_menu.rs.)
+    let own_pane = app.services.host_menu.is_none() && !crate::nav::side_menu::on(app);
+    let shown_folders = (own_pane && app.session.view.folder_pane).then_some(app.ui.folder_pane_width);
     let beside = match (pane, composing) {
         (Pane::Bottom, _) => Beside::Nothing,
         // //// Neoffice — over the list, a message written takes the place one read has: the list keeps its width (reading_over.rs).
@@ -279,13 +301,13 @@ pub fn show(app: &mut MailApp, ui: &mut Ui) {
     // //// Neoffice — neither the pane nor its strip where a hosting page lists the folders in its own menu: the list starts at the window's left edge (host_menu.rs).
     // //// Neoffice — nor, while the message beside the list needs the room (`message_room`), the pane.
     // (The Folders view, #2727, is the pane: it shows even where the pane was hidden.)
-    if app.services.host_menu.is_none() && ((app.session.view.folder_pane && room.folders) || app.session.view.folder_list) {
+    if own_pane && ((app.session.view.folder_pane && room.folders) || app.session.view.folder_list) {
         // //// Neoffice — where it was drawn, for the tests of what stands beside what (`folderPane`).
         let before = ui.available_rect_before_wrap();
         crate::nav::folder_pane(app, ui);
         let after = ui.available_rect_before_wrap();
         app.hit.add("folderPane", 0, Rect::from_min_max(before.min, pos2(after.min.x, before.max.y)));
-    } else if app.services.host_menu.is_none() && !app.session.view.folder_pane {
+    } else if own_pane && !app.session.view.folder_pane {
         // Hidden: a narrow strip stays, with the button that brings the pane back.
         crate::nav::folder_pane_strip(app, ui);
     }
@@ -848,6 +870,12 @@ fn search_bar(app: &mut MailApp, ui: &mut Ui, found: usize) {
     };
     let (r, resp) = ui.allocate_exact_size(vec2(ui.available_width() - lane_width(app), 30.0), Sense::hover());
     resp.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Label, true, &said));
+    // //// Neoffice — words alone where the search has its way back beside the field (search_page.rs): no band, no ✕.
+    if crate::light_chrome::on(app) && spark_list(app) {
+        let x = r.min.x + side_room(r.width()) + if r.width() >= 480.0 { done::D_LEAD } else { 16.0 };
+        crate::theme::paint_clipped(ui.painter(), pos2(x, r.center().y), r.max.x - x - 16.0, &said, regular(D_GROUP_TEXT), t.text_dim);
+        return;
+    }
     let fill = t.selection.gamma_multiply(shown);
     ui.painter().rect_filled(r.shrink2(vec2(6.0, 3.0)), 4.0, fill);
     let close = Rect::from_center_size(pos2(r.max.x - 22.0, r.center().y), vec2(22.0, 22.0));
@@ -875,7 +903,7 @@ fn list(app: &mut MailApp, ui: &mut Ui) {
     list_rows(app, ui);
     // //// Neoffice — (not over a message being written at the list's right.)
     if spark_list(app) && !(composing_in_pane(app) && app.session.view.reading_pane == Pane::Over) {
-        crate::nora::ask_bar::show(app, ui, room, room.max.x - lane_width(app));
+        crate::nora::ask_bar::show(app, ui, room);
     }
 }
 
@@ -891,6 +919,11 @@ fn list_rows(app: &mut MailApp, ui: &mut Ui) {
         header::show(app, ui);
     } else {
         list_header(app, ui, streams.as_ref());
+    }
+    // //// Neoffice — a search with nothing typed yet has the list's place (search_page.rs).
+    if d && search_page::shown(app) {
+        search_page::show(app, ui);
+        return;
     }
     // //// Neoffice — and where the header has no room for the tabs, they have a row of their own; in variant D there are none: Principal
     // //// Neoffice — has its groups, which open as the tabs did (bundle.rs).
@@ -934,8 +967,8 @@ fn list_notices(app: &mut MailApp, ui: &mut Ui, tabbed: bool, d: bool) {
     // //// Neoffice — « Marqués comme traités (N) »: what was marked done in this session (done.rs); in variant D its rows joined by a rail.
     if d {
         done::panel(app, ui);
-        // //// Neoffice — « Nouveaux expéditeurs (N) › » (new_senders.rs).
-        new_senders::band(app, ui);
+        // //// Neoffice — the windows of « Nouveaux expéditeurs » (new_senders.rs), whose cards are over the rows (`list_body`).
+        new_senders::windows(app, ui);
     } else {
         done::section(app, ui);
     }
@@ -1067,7 +1100,11 @@ fn list_body(app: &mut MailApp, ui: &mut Ui, in_columns: bool) {
     } else {
         Vec::new()
     };
-    let head = priority::height(ui, &waiting, row_h);
+    // //// Neoffice — and over it « Nouveaux expéditeurs » (new_senders.rs): both go up with the rows, as Spark's.
+    let senders = if d { new_senders::over_list(app, ui) } else { None };
+    let senders_h = senders.as_ref().map_or(0.0, |_| new_senders::HEIGHT);
+    let head = senders_h + priority::height(ui, &waiting, row_h);
+    let side = if d { side_room(ui.available_width()) } else { 0.0 };
     // Where each row starts: rows are the same height, group headings add theirs. With View ›
     // Shade Alternate Rows, which of them wear the band: every other one, the first under each
     // heading plain (#1657).
@@ -1131,10 +1168,12 @@ fn list_body(app: &mut MailApp, ui: &mut Ui, in_columns: bool) {
         // The bar's looks are the bar's alone.
         ui.set_style(plain);
         let (area, _) = ui.allocate_exact_size(vec2(ui.available_width(), total), Sense::hover());
-        let origin = area.min;
+        // //// Neoffice — (`side`: the room at each side of variant D's list.)
+        let origin = area.min + vec2(side, 0.0);
         // Rows end where the scroll bar's lane starts, whether the list scrolls or not (at the
         // list's right edge where the bar floats over them).
-        let width = (area.width() - lane_w).max(0.0);
+        // //// Neoffice — (`side`.)
+        let width = (area.width() - lane_w - 2.0 * side).max(0.0);
         // After a move from the keyboard, the row with the focus comes into view, however far it
         // is (End, Page Down), with its group's heading when it starts one.
         if reveal
@@ -1148,9 +1187,13 @@ fn list_body(app: &mut MailApp, ui: &mut Ui, in_columns: bool) {
             let rect = Rect::from_min_max(pos2(origin.x, origin.y + top - above), pos2(origin.x + width, origin.y + top + below + bottom));
             ui.scroll_to_rect(rect, centered.then_some(egui::Align::Center));
         }
-        // //// Neoffice — « Prioritaire », where it is in view.
-        if head > 0.0 && viewport.min.y < head {
-            priority::show(app, ui, Rect::from_min_size(origin, vec2(width, head)), &waiting, row_h, &drawn, focus);
+        // //// Neoffice — « Nouveaux expéditeurs » and « Prioritaire », where they are in view.
+        if let Some(senders) = senders.as_ref().filter(|_| viewport.min.y < senders_h) {
+            new_senders::strip(app, ui, Rect::from_min_size(origin, vec2(width, senders_h)), senders);
+        }
+        if head > senders_h && viewport.min.y < head {
+            let at = Rect::from_min_size(origin + vec2(0.0, senders_h), vec2(width, head - senders_h));
+            priority::show(app, ui, at, &waiting, row_h, &drawn, focus);
         }
         // Only the rows in view are laid out.
         let first = tops.partition_point(|top| top + row_h < viewport.min.y).saturating_sub(1);
@@ -1173,7 +1216,7 @@ fn list_body(app: &mut MailApp, ui: &mut Ui, in_columns: bool) {
                 let gr = Rect::from_min_max(pos2(origin.x, origin.y + top - group_h), pos2(origin.x + width, origin.y + top));
                 let y = gr.max.y - 6.0 - D_GROUP_TEXT / 2.0;
                 let x = gr.min.x + done::D_LEAD;
-                paint_clipped(ui.painter(), pos2(x, y), gr.max.x - x - 10.0, group_name(group, row.category), semibold(D_GROUP_TEXT), t.group_label);
+                paint_clipped(ui.painter(), pos2(x, y), gr.max.x - x - 10.0, group_name(group, row.category), regular(D_GROUP_TEXT), t.text_dim);
                 if done::offered(app) && !done::group_ids(&rows, i).is_empty() {
                     done::group_round(app, ui, gr, done::round_at(gr.min.x, y, true), false, &rows, i);
                 }
@@ -1203,6 +1246,10 @@ fn list_body(app: &mut MailApp, ui: &mut Ui, in_columns: bool) {
             server_rows::show(app, ui, &local, origin.x, origin.y + rows_end, width, server_h, viewport.translate(origin.to_vec2()), in_columns);
         }
     });
+    // //// Neoffice — the header has a hairline under it only once the list is scrolled (variant D, as Spark).
+    if d && out.state.clamped_offset().y > 1.0 {
+        ui.painter().hline(outer.x_range(), outer.min.y + 0.5, Stroke::new(1.0, t.rule));
+    }
     if arrows {
         scroll_arrows(app, ui, lane, &out, row_h);
     }
@@ -1302,7 +1349,8 @@ fn shows_folder(s: &mailcraft_engine::Session) -> bool {
 // //// Neoffice — and « Toutes les boîtes » (`Session::all_inboxes`), with more than one Inbox.
 fn mixes_accounts(s: &mailcraft_engine::Session) -> bool {
     // (Or every account's folder of a kind, #625.)
-    if mailcraft_engine::unified::of(s).is_some() {
+    // //// Neoffice — (or a list gathered from every mailbox, with more than one: `Session::gathered`.)
+    if mailcraft_engine::unified::of(s).is_some() || (s.gathered().is_some() && s.mailbox.accounts.len() > 1) {
         return true;
     }
     // //// Neoffice — (with « Toutes les boîtes », below.)
@@ -1555,6 +1603,7 @@ fn message_row_content(app: &mut MailApp, ui: &mut Ui, row: &Row, rect: Rect, lo
     let strip = if d {
         Rect::from_min_max(rect.min, pos2(rect.min.x + done::D_LEAD, rect.max.y))
     } else {
+        // //// Neoffice — (`lead`: see above.)
         Rect::from_min_max(pos2(rect.min.x + lead, rect.min.y), pos2(strip_end, rect.max.y))
     };
     let read_resp = (!d || !(done || listed_done)).then(|| {
@@ -1668,7 +1717,8 @@ fn message_row_content(app: &mut MailApp, ui: &mut Ui, row: &Row, rect: Rect, lo
     // The row is what is above the line under it; its content starts a little in from the list's edge.
     let body = Rect::from_min_max(pos2(rect.min.x + ROW_INSET, rect.min.y), pos2(rect.max.x, rect.max.y - 1.0));
     let follow_up = FollowUp::of(&m, &app.session);
-    let flag_tint = matches!(follow_up, FollowUp::Flagged | FollowUp::Overdue);
+    // //// Neoffice — (no tint in variant D: a flagged message wears its flag.)
+    let flag_tint = !d && matches!(follow_up, FollowUp::Flagged | FollowUp::Overdue);
     // //// Neoffice — or Spark's quick actions are up (done.rs). (`read_hovered`: no read switch in variant D's lead column where the
     // //// Neoffice — round is.)
     let hovered = resp.hovered() || read_hovered || arrow.as_ref().is_some_and(egui::Response::hovered) || quick.is_some() || spark.is_some();
@@ -1688,6 +1738,8 @@ fn message_row_content(app: &mut MailApp, ui: &mut Ui, row: &Row, rect: Rect, lo
     // (With a bar in the accent instead of the outline, #1203, the card runs to the list's edge.)
     let card = if t.row_bar { body.shrink2(vec2(0.0, 1.0)) } else { body.shrink2(vec2(ROW_CARD_INSET, 1.0)) };
     let corner = f32::from(t.control_radius);
+    // //// Neoffice — in variant D the whole row, rounded, with no edge.
+    let (card, corner) = if d { (Rect::from_min_max(rect.min, pos2(rect.max.x, rect.max.y - 1.0)), D_ROW_CORNER) } else { (card, corner) };
     if let Some(tint) = layers.flag {
         p.rect_filled(card, corner, tint);
         if !selected {
@@ -1703,7 +1755,8 @@ fn message_row_content(app: &mut MailApp, ui: &mut Ui, row: &Row, rect: Rect, lo
             let bar = Rect::from_min_max(pos2(left, card.min.y), pos2(left + ROW_BAR_W, card.max.y));
             p.rect_filled(bar, corner.min(ROW_BAR_W / 2.0), edge);
             app.hit.add("messageSelectionBar", row.id, bar);
-        } else {
+        // //// Neoffice — (no edge in variant D.)
+        } else if !d {
             p.rect_stroke(card, corner, Stroke::new(1.0, edge), egui::StrokeKind::Inside);
         }
     }
@@ -1747,7 +1800,8 @@ fn message_row_content(app: &mut MailApp, ui: &mut Ui, row: &Row, rect: Rect, lo
     } else if read_hovered {
         p.circle_stroke(dot, dot_radius - 0.5, Stroke::new(1.2, t.selection_edge_unfocused));
     }
-    if !selected {
+    // //// Neoffice — (no line between the rows of variant D.)
+    if !selected && !d {
         p.line_segment([pos2(body.min.x + 12.0, rect.max.y - 0.5), pos2(rect.max.x - 10.0, rect.max.y - 0.5)], Stroke::new(1.0, t.rule));
     }
     // Where mail of several accounts is listed together, a stripe of its account's colour down
@@ -1759,6 +1813,7 @@ fn message_row_content(app: &mut MailApp, ui: &mut Ui, row: &Row, rect: Rect, lo
     // //// Neoffice — (Measured without the step of a message under its open conversation: the rows of a conversation all have it or not.)
     let d_text_left = done::D_LEAD + if app.session.view.conversations { D_ARROW } else { 0.0 };
     let round_fits = !d || one || rect.max.x - TEXT_RIGHT - (rect.min.x + d_text_left + 2.0 * AVATAR_RADIUS + AVATAR_GAP) >= D_ROUND_TEXT_MIN;
+    // //// Neoffice — (its radius: `picture_radius`, in `row_lines`.)
     let rounds = ((d && crate::sender_images::hosted(app)) || app.ui.sender_images) && round_fits;
     let ringed = d && rounds;
     if let Some(color) = stripe_color.filter(|_| !ringed) {
@@ -1971,6 +2026,7 @@ fn row_lines(app: &mut MailApp, ui: &mut Ui, m: Arc<Message>, row: &Row, rect: R
     // The picture (or the initials) of who wrote it, or of who it went to.
     // //// Neoffice — in variant D in a single line too, at its middle (`d`).
     let pictured = rounds && (!one || d);
+    let radius = picture_radius(d, one);
     // A message under its open conversation starts a step further in (#503).
     // //// Neoffice — after the round of « Traité » where it is offered (`lead`); in variant D after the lead column, and the arrow of a
     // //// Neoffice — conversation where conversations are shown.
@@ -1979,17 +2035,19 @@ fn row_lines(app: &mut MailApp, ui: &mut Ui, m: Arc<Message>, row: &Row, rect: R
     if pictured {
         let pictured_who = if outgoing(&app.session, &m, row.under.is_some()) { m.to.first().unwrap_or(&m.from) } else { &m.from };
         // //// Neoffice — (`one`: variant D's single line, its picture at its middle.)
-        let center = pos2(rect.min.x + text_left + AVATAR_RADIUS, if one { rect.center().y } else { rect.min.y + AVATAR_Y });
-        crate::sender_images::avatar(app, ui, center, AVATAR_RADIUS, &m, pictured_who);
+        // //// Neoffice — (`radius`.)
+        let center = pos2(rect.min.x + text_left + radius, if one { rect.center().y } else { rect.min.y + AVATAR_Y });
+        crate::sender_images::avatar(app, ui, center, radius, &m, pictured_who);
         // //// Neoffice — where the round is (variant D: clear of the lead column's one mark, `done::D_LEAD`).
-        app.hit.add("messageRound", row.id, Rect::from_center_size(center, vec2(2.0 * AVATAR_RADIUS, 2.0 * AVATAR_RADIUS)));
+        app.hit.add("messageRound", row.id, Rect::from_center_size(center, vec2(2.0 * radius, 2.0 * radius)));
         // //// Neoffice — the ring of its account's colour, where mail of several accounts is listed together (variant D).
         if let Some(color) = account_stripe(&app.session, &m).filter(|_| ringed) {
-            ui.painter().circle_stroke(center, AVATAR_RADIUS + 1.0, Stroke::new(2.0, crate::theme::c32(color)));
-            app.hit.add("messageAccountColor", row.id, Rect::from_center_size(center, vec2(2.0 * AVATAR_RADIUS + 4.0, 2.0 * AVATAR_RADIUS + 4.0)));
+            ui.painter().circle_stroke(center, radius + 1.0, Stroke::new(2.0, crate::theme::c32(color)));
+            app.hit.add("messageAccountColor", row.id, Rect::from_center_size(center, vec2(2.0 * radius + 4.0, 2.0 * radius + 4.0)));
         }
     }
-    let left = rect.min.x + text_left + if pictured { 2.0 * AVATAR_RADIUS + AVATAR_GAP } else { 0.0 };
+    // //// Neoffice — (`radius`.)
+    let left = rect.min.x + text_left + if pictured { 2.0 * radius + AVATAR_GAP } else { 0.0 };
     // Where the time ends, and where the text of every line does.
     let time_end = rect.max.x - TIME_RIGHT;
     let text_end = rect.max.x - TEXT_RIGHT;
@@ -1997,7 +2055,9 @@ fn row_lines(app: &mut MailApp, ui: &mut Ui, m: Arc<Message>, row: &Row, rect: R
     // The sender's line. On its right, the marks: the flag in its own column at the row's end
     // (the quick actions take that place while the pointer is over the row), the others before it.
     let flag_mark = Rect::from_center_size(flag_target.center(), vec2(12.0, 12.0));
-    let sender_line_end = if m.flag == FlagStatus::None { time_end } else { time_end.min(flag_mark.min.x - 2.0) };
+    // //// Neoffice — in a hosting page's tab a flagged message wears its pin alone (`Session::one_pin`).
+    let flag = if m.flag == FlagStatus::Flagged && !app.session.keeps_local { FlagStatus::None } else { m.flag };
+    let sender_line_end = if flag == FlagStatus::None { time_end } else { time_end.min(flag_mark.min.x - 2.0) };
     let mut x = sender_line_end;
     let date = crate::dates::mail_label(&app.session, m.account, mailcraft_engine::list::when(&m));
     // //// Neoffice — a message waiting in « Plus tard » says when it comes back instead, where its server keeps it (snooze_hosted.rs).
@@ -2015,6 +2075,8 @@ fn row_lines(app: &mut MailApp, ui: &mut Ui, m: Arc<Message>, row: &Row, rect: R
         (true, true) => (semibold(d_text.min(13.0)), ink(t.overdue)),
         (false, _) => (regular(d_text.min(13.0)), if overdue { ink(t.overdue) } else { t.text }),
     };
+    // //// Neoffice — in variant D the time is small and quiet on every row: what is unread has its dot.
+    let (date_font, date_color) = if d { (regular(D_DATE_TEXT), if overdue { date_color } else { t.text_dim }) } else { (date_font, date_color) };
     if let Some((delete, flag)) = &quick {
         for (resp, at, icon, color) in [
             (delete, delete_rect, "delete", t.text_dim),
@@ -2032,7 +2094,8 @@ fn row_lines(app: &mut MailApp, ui: &mut Ui, m: Arc<Message>, row: &Row, rect: R
         done::paint_bar(ui, &t, bar, row, &m);
         x = bar.left - QUICK_GAP;
     } else {
-        match m.flag {
+        // //// Neoffice — (`flag`: see above.)
+        match flag {
             FlagStatus::Flagged => icons::paint(p, flag_mark, "flag", t.icon, t.accent),
             FlagStatus::Complete => icons::paint(p, flag_mark, "complete", t.icon, t.accent),
             FlagStatus::None => {}
@@ -2078,7 +2141,8 @@ fn row_lines(app: &mut MailApp, ui: &mut Ui, m: Arc<Message>, row: &Row, rect: R
     if let Some(meeting) = meeting {
         marker(meeting, t.icon);
     }
-    if files {
+    // //// Neoffice — (in variant D's single line the paper clip is after the subject: below.)
+    if files && !(d && one) {
         marker("attach", t.text_dim);
     }
     match m.importance {
@@ -2114,15 +2178,24 @@ fn row_lines(app: &mut MailApp, ui: &mut Ui, m: Arc<Message>, row: &Row, rect: R
         + if row.conversation() { row.size().to_string().len() as f32 * 6.5 + 15.0 } else { 0.0 };
     let one_tags =
         if one { plan_tags(p, &labels, labels_more, x - 4.0 - size_room - tail_after - (left + ONE_LINE_SENDER_MIN)) } else { TagPlan::default() };
-    let who_font = if unread { semibold(SENDER_TEXT) } else { regular(SENDER_TEXT) };
+    // //// Neoffice — (in variant D every sender is heavier, read or not, as Spark's: what is unread has its dot.)
+    let who_font = if unread || d { semibold(if d { D_SENDER_TEXT } else { SENDER_TEXT }) } else { regular(SENDER_TEXT) };
     // //// Neoffice — in variant D's single line the sender's column is wider (`d_sender_width`).
     let sender_w = if d { d_sender_width(time_end - left) } else { one_line_sender_width(time_end - left) };
     let who_end = if one { (left + sender_w).min(x - 4.0 - size_room - one_tags.width) } else { text_end.min(x - 4.0) };
     let mut who_x = left;
     if m.draft {
-        let w = paint_clipped(p, pos2(left, line1), (who_end - left).max(0.0), tl!("[Draft]"), regular(SENDER_TEXT), ink(t.red));
-        who_x += w + 5.0;
+        // //// Neoffice — (in variant D the word alone, at the sender's size and in the accent's text colour, as Spark has it.)
+        let (said, font, color) = if d {
+            (tl!("[Draft]").trim_matches(['[', ']']), who_font.clone(), t.accent_text)
+        } else {
+            (tl!("[Draft]"), regular(SENDER_TEXT), t.red)
+        };
+        let w = paint_clipped(p, pos2(left, line1), (who_end - left).max(0.0), said, font, ink(color));
+        who_x += w + if d { 8.0 } else { 5.0 };
     }
+    // //// Neoffice — (a draft to nobody yet says that it is a draft, and no more.)
+    let who = if d && m.draft && m.to.is_empty() { String::new() } else { who };
     // An unread sender is in the accent's text colour as well as heavier, so that unread mail
     // stands out from read mail down the list (#1657).
     // //// Neoffice — not in variant D (the design system's list): there the dot is the signal, the sender heavier and in ink.
@@ -2190,7 +2263,8 @@ fn row_lines(app: &mut MailApp, ui: &mut Ui, m: Arc<Message>, row: &Row, rect: R
         sx -= 13.0;
     }
     // How many messages the conversation has, in every folder: what opens under it (#503).
-    if row.conversation() {
+    // //// Neoffice — (after the subject in variant D's single line: below.)
+    if row.conversation() && !(d && one) {
         let n = row.size().to_string();
         let w = n.len() as f32 * 6.5 + 10.0;
         let br = Rect::from_min_max(pos2(sx - w, tail_y - 7.0), pos2(sx, tail_y + 7.0));
@@ -2208,7 +2282,15 @@ fn row_lines(app: &mut MailApp, ui: &mut Ui, m: Arc<Message>, row: &Row, rect: R
         (true, true) => (semibold(d_text), ink(t.overdue)),
         (false, _) => (regular(d_text), if overdue { ink(t.overdue) } else { t.text }),
     };
+    // //// Neoffice — (variant D: the subject plain on every row, as Spark's.)
+    let sfont = if d { regular(d_text) } else { sfont };
     let subject_x = if one { who_end + 10.0 } else { left };
+    // //// Neoffice — in variant D's single line how many messages the conversation has and the paper clip are after the subject:
+    // //// Neoffice — their room.
+    let count = (d && one && row.conversation()).then(|| row.size().to_string());
+    let clip = d && one && files;
+    let after_subject = count.as_ref().map_or(0.0, |n| n.len() as f32 * 6.5 + 10.0 + 8.0) + if clip { 20.0 } else { 0.0 };
+    let subject_end = if one && d { subject_end - after_subject } else { subject_end };
     // The words of the search in view, tinted in the subject and the preview (#2086).
     // Not "(no subject)": that is the window's own words, not the message's.
     let found = |field| crate::search_marks::Found::in_view(app, ui.ctx(), field);
@@ -2228,7 +2310,18 @@ fn row_lines(app: &mut MailApp, ui: &mut Ui, m: Arc<Message>, row: &Row, rect: R
     );
     // //// Neoffice — in variant D's single line, the preview after the subject, as far as the line goes.
     if one && d {
-        let from = subject_x + subject_w + 10.0;
+        let mut from = subject_x + subject_w + 8.0;
+        if let Some(n) = count {
+            let at = Rect::from_min_size(pos2(from, line2 - 8.0), vec2(n.len() as f32 * 6.5 + 10.0, 16.0));
+            p.rect_filled(at, 4.0, t.pill_quiet);
+            p.text(at.center(), Align2::CENTER_CENTER, n, regular(11.0), t.text_dim);
+            from = at.max.x + 8.0;
+        }
+        if clip {
+            icons::paint(p, Rect::from_center_size(pos2(from + 6.0, line2), vec2(12.0, 12.0)), "attach", t.text_dim, t.accent);
+            from += 20.0;
+        }
+        let subject_end = subject_end + after_subject;
         if subject_end - from > 24.0 {
             let said = preview(ui, &m, 200, |m, n| mailcraft_engine::list::row_preview(&app.session, m, n));
             paint_clipped(p, pos2(from, line2), subject_end - from, &said, regular(d_text), t.text_dim);
@@ -2332,13 +2425,16 @@ fn message_menu(app: &mut MailApp, ui: &mut Ui, id: Id, m: &Message) {
             if read { "mail.markUnread" } else { "mail.markRead" },
             json!({}),
         );
-        mi(
-            ui,
-            app,
-            if flagged { tl_later!("Clear Flag") } else { tl_later!("Follow Up") },
-            if flagged { "mail.clearFlag" } else { "mail.flag" },
-            json!({}),
-        );
+        // //// Neoffice — (in a hosting page's tab the pin is the flag: « Pin » alone, below.)
+        if app.session.keeps_local {
+            mi(
+                ui,
+                app,
+                if flagged { tl_later!("Clear Flag") } else { tl_later!("Follow Up") },
+                if flagged { "mail.clearFlag" } else { "mail.flag" },
+                json!({}),
+            );
+        }
         crate::ribbon::follow_up_items(ui, app);
         mi(ui, app, if pinned { tl_later!("Unpin") } else { tl_later!("Pin") }, "mail.pin", json!({}));
         ui.menu_button(tl!("Categorize"), |ui| {
@@ -2440,7 +2536,9 @@ mod quick_inside_card_tests;
 mod readability_tests;
 #[cfg(test)]
 mod reading_over_tests;
-// //// Neoffice — tests of the inbox's tabs by kind of sender.
+// //// Neoffice — tests of the page of a search, and of the inbox's tabs by kind of sender.
+#[cfg(test)]
+mod search_page_tests;
 #[cfg(test)]
 mod stream_tabs_tests;
 // //// Neoffice — tests of the list of variant D in a hosting page's tab.

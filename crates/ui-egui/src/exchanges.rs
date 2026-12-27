@@ -318,7 +318,9 @@ pub(crate) fn toggle(app: &mut MailApp, p: &Value) -> Result<Value, String> {
 /// Whether a window `room` wide (what the panes at its right and the mail share) holds the folder pane where it is shown, the
 /// list at its width, the pane at its own and the message being read at [`READING_COMFORT`].
 pub(crate) fn room_for_it(app: &MailApp, room: f32) -> bool {
-    let folders = if app.services.host_menu.is_none() && app.session.view.folder_pane { app.ui.folder_pane_width } else { 0.0 };
+    // //// Neoffice — (the side menu is beside the room this is given: side_menu.rs.)
+    let own_pane = app.services.host_menu.is_none() && !crate::nav::side_menu::on(app);
+    let folders = if own_pane && app.session.view.folder_pane { app.ui.folder_pane_width } else { 0.0 };
     let list = app.ui.list_width.max(crate::mail_view::LIST_MIN);
     let pane = if app.exchanges.width >= 240.0 { app.exchanges.width } else { WIDTH };
     // //// Neoffice — over the list (`Pane::Over`) the pane stands inside the panel that covers it, which keeps the room the message
@@ -543,6 +545,11 @@ pub(crate) fn strip(app: &mut MailApp, ui: &mut Ui, m: &Message, place: Place) {
         (None, None) => String::new(),
     };
     let on = !line.is_empty();
+    // (In the message's page the bar has the button of the exchanges: a line for who the sender is in Neoffice, nothing else.)
+    let page = crate::mail_view::reading_over::page(app) && crate::mail_view::reading_over::up(app);
+    if page && !on {
+        return;
+    }
     // //// Neoffice — (the strip's line in `strip_line`: nothing of it drawn over another part in a narrow pane.)
     let said = (count > 0).then(|| match &latest {
         Some(when) => {
@@ -551,7 +558,8 @@ pub(crate) fn strip(app: &mut MailApp, ui: &mut Ui, m: &Message, place: Place) {
         None => tln!(count, "{n} exchange", "{n} exchanges"),
     });
     let shown = egui::Frame::NONE.inner_margin(Margin { left: 20, right: 12, top: 6, bottom: 6 }).show(ui, |ui| {
-        egui::Frame::NONE.fill(t.panel).stroke(Stroke::new(1.0, t.border)).corner_radius(4.0).inner_margin(Margin::symmetric(8, 5)).show(ui, |ui| {
+        let (edge, round) = if page { (Stroke::NONE, 10.0) } else { (Stroke::new(1.0, t.border), 4.0) };
+        egui::Frame::NONE.fill(t.panel).stroke(edge).corner_radius(round).inner_margin(Margin::symmetric(8, 5)).show(ui, |ui| {
             ui.set_width(ui.available_width());
             strip_line(ui, &t, on.then_some((line.as_str(), fill, ink)), said.as_deref());
         });

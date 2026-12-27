@@ -24,6 +24,8 @@ const LINK_PAD: f32 = 4.0;
 pub(super) enum Kind {
     /// The action that carries on: ink on the paper. One by card.
     Main,
+    /// The action that carries on where many cards stand side by side: a neutral fill, so that none shouts.
+    Soft,
     /// Any other: a hairline, no fill.
     Quiet,
     /// What sends away (to Junk E-mail): the red, a tint under the pointer.
@@ -59,6 +61,7 @@ pub(super) fn button(ui: &mut Ui, t: &Tokens, kind: Kind, label: &str) -> Respon
             };
             (fill, Stroke::NONE, t.surface)
         }
+        Kind::Soft => (if hovered { t.pressed } else { t.pill_quiet }, Stroke::NONE, t.text),
         Kind::Quiet => (if hovered { t.hover } else { Color32::TRANSPARENT }, Stroke::new(1.0, t.border_strong), t.text),
         Kind::Danger => (if hovered { t.red.gamma_multiply(0.12) } else { Color32::TRANSPARENT }, Stroke::NONE, t.red),
         Kind::Link => (Color32::TRANSPARENT, Stroke::NONE, t.text),

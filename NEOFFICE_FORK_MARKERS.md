@@ -861,6 +861,19 @@ A file this fork adds says so in its first lines. `.github/workflows/neoffice-ma
   and its tests, `Services::modules`, the layout's and `run`'s hunks in `lib.rs`, the button's in `nav.rs`). The
   browser's part: `apps/mailcraft-web/src/host.rs` (`modules`, the contract in its comment), `web.rs`, and
   `host_menu.rs` (the page's messages heard). Without `modules` nothing changes.
+- Mail, the calendar and the contacts without a row over them in a tab whose mailboxes a hosting page handed over
+  (`Session::keeps_local` false): no title row, tabs, ribbon nor status bar (`crates/ui-egui/src/light_chrome.rs`; `ui.fullChrome`
+  brings them back, remembered), a head for each (`mail_view/header.rs`, `light_heads.rs`), the search as a page with the last
+  searches and what can be typed (`mail_view/search_page.rs`), and, where the page draws no menu of its own, one menu at the left
+  in place of the module bar and the folder pane (`side_menu.rs`): every mailbox's Inboxes, Sent and so on together (upstream's
+  All Accounts, `crates/engine/src/unified.rs`) and the flagged and put away mail of them all (`crates/engine/src/gathered.rs`,
+  `view.gathered`), which a run of each account reads (`folders_beside`, `jmap_job.rs`). Nora is a pill at the foot of what is
+  in view, her pane floats over it, and an empty conversation offers questions about what is open (`nora/ask_bar.rs`,
+  `nora/assist.rs`, `nora/starters.rs`; `ui.noraSummarize`). A page whose window has no title bar hands the room its buttons take
+  (`lights`) and is told what of the window's top is free, to move it by (`host_window.rs`, `mailcraft:window`; the browser's part:
+  `apps/mailcraft-web/src/host.rs`, the contract in its comment, and `web.rs`). One pin there: a message pinned is flagged, which
+  its server keeps, and the flag is shown as the pin (`Session::one_pin` in `gathered.rs`; what was pinned in the browser alone
+  is flagged as its copy is read, `apps/mailcraft-web/src/hosted/cache.rs`). The program that keeps its mail has none of it.
 - No Copy Diagnostics and no Report a Problem in a tab whose mailboxes a hosting page handed over (Neoffice's desk at
   `/app/neomail`, Neodesk's NeoMail window, `Services::jmap_host_credentials`): the two pills at the right of the title
   bar, beside the account picture, and the two buttons of the Help tab are for testers' problem reports to MailCraft's

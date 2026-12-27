@@ -18,8 +18,6 @@ use super::done;
 use crate::MailApp;
 use crate::theme::{Tokens, paint_clipped, regular, semibold};
 
-/// The group's mark: its round, its icon in it.
-const MARK: f32 = 15.0;
 /// A sender's chip: its picture, and the gap after a chip.
 const CHIP_PICTURE: f32 = 10.0;
 const CHIP_GAP: f32 = 18.0;
@@ -95,11 +93,10 @@ pub(super) fn row(app: &mut MailApp, ui: &mut Ui, row: &Row, rect: Rect, one: bo
     app.hit.add("bundle", hit_of(stream), rect);
     let over = ui.rect_contains_pointer(rect);
     let p = ui.painter().clone();
-    let card = Rect::from_min_max(pos2(rect.min.x + 2.0, rect.min.y + 1.0), pos2(rect.max.x, rect.max.y - 2.0)).shrink2(vec2(4.0, 0.0));
+    let card = Rect::from_min_max(rect.min, pos2(rect.max.x, rect.max.y - 1.0));
     if over {
-        p.rect_filled(card, 6.0, t.hover_subtle);
+        p.rect_filled(card, super::D_ROW_CORNER, t.hover_subtle);
     }
-    p.line_segment([pos2(rect.min.x + 14.0, rect.max.y - 0.5), pos2(rect.max.x - 10.0, rect.max.y - 0.5)], Stroke::new(1.0, t.border_faint));
     let line1 = if one { rect.center().y } else { rect.min.y + 21.0 };
     let line2 = rect.min.y + 41.0;
     // The lead column: the unread dot, the round of « Traité » under the pointer (the whole group done).
@@ -110,9 +107,10 @@ pub(super) fn row(app: &mut MailApp, ui: &mut Ui, row: &Row, rect: Rect, one: bo
         app.hit.add("bundleDot", hit_of(stream), Rect::from_center_size(round.0, vec2(8.0, 8.0)));
     }
     // The group's mark, where a message's picture is.
-    let mark = pos2(rect.min.x + done::D_LEAD + MARK, if one { rect.center().y } else { rect.min.y + 29.0 });
+    let radius = super::picture_radius(true, one);
+    let mark = pos2(rect.min.x + done::D_LEAD + radius, if one { rect.center().y } else { rect.min.y + 29.0 });
     let tint = tint(&t, stream);
-    p.circle_filled(mark, MARK, tint.gamma_multiply(0.18));
+    p.circle_filled(mark, radius, tint.gamma_multiply(0.18));
     crate::icons::paint(
         &p,
         Rect::from_center_size(mark, vec2(16.0, 16.0)),
@@ -120,10 +118,10 @@ pub(super) fn row(app: &mut MailApp, ui: &mut Ui, row: &Row, rect: Rect, one: bo
         tint,
         t.accent,
     );
-    let left = mark.x + MARK + 14.0;
+    let left = mark.x + radius + super::AVATAR_GAP;
     let chevron_x = rect.max.x - 22.0;
     // The name, and how many it holds: the count and the chevron keep their room, the name is cut short before them.
-    let font = if row.unread > 0 { semibold(15.0) } else { regular(15.0) };
+    let font = semibold(super::D_SENDER_TEXT);
     let count = row.members.len().to_string();
     let count_w = p.layout_no_wrap(count.clone(), regular(12.0), t.text_dim).size().x;
     let name_room = (chevron_x - 12.0 - count_w - 7.0 - left).max(0.0);

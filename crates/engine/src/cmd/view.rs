@@ -53,6 +53,10 @@ pub fn specs() -> Vec<CommandSpec> {
             .reads()
             .when(super::kept_here::hosted_refusal)
             .params("{} — the Inboxes of your own mailboxes listed together; picking a folder leaves it"),
+        CommandSpec::new("view.gathered", "Flagged or Put Away, of Every Mailbox", "Navigation", gathered)
+            .reads()
+            .when(super::kept_here::hosted_refusal)
+            .params(r#"{"value": "flagged"|"snoozed"} — the flagged messages of every mailbox, or what each has put away for later, in one list; picking a folder leaves it"#),
         CommandSpec::new("view.showDone", "Show Done", "View › Messages", show_done)
             .reads()
             .when(super::kept_here::hosted_refusal)
@@ -169,6 +173,8 @@ fn all_inboxes(s: &mut Session, _: &Value) -> CmdResult {
     s.view.folder = anchor;
     s.view.gmail = None;
     s.view.all_inboxes = Some(anchor);
+    s.view.gathered = None;
+    s.view.unified = None;
     s.view.search.clear();
     // The tabs by kind of sender, where an Inbox has them: the main one, as when an Inbox is picked.
     let streams = inboxes.iter().any(|f| s.mailbox.has_streams(*f));
@@ -181,6 +187,29 @@ fn all_inboxes(s: &mut Session, _: &Value) -> CmdResult {
     let unread: usize = inboxes.iter().map(|f| counts.unread(*f)).sum();
     let messages: usize = inboxes.iter().map(|f| counts.total(*f)).sum();
     Ok(json!({"folder": anchor, "inboxes": inboxes, "messages": messages, "unread": unread}))
+}
+
+// //// Neoffice — `view.gathered`: the flagged messages of every mailbox, or what each has put away for later (gathered.rs).
+fn gathered(s: &mut Session, v: &Value) -> CmdResult {
+    let gathered = crate::gathered::Gathered::parse(p::req_str(v, "value")?).ok_or_else(|| bad("`value` is flagged or snoozed"))?;
+    let anchor = s.anchor_of(gathered).ok_or_else(|| super::fail("none of your mailboxes has a folder for that"))?;
+    if s.gathered() != Some(gathered) {
+        s.sel.messages.clear();
+        s.view.open.clear();
+    }
+    s.view.module = Module::Mail;
+    s.view.folder = anchor;
+    s.view.gmail = None;
+    s.view.all_inboxes = None;
+    s.view.unified = None;
+    s.view.gathered = Some((gathered, anchor));
+    s.view.search.clear();
+    // (The tabs by kind of sender are an Inbox's.)
+    if s.view.filter.by_stream() {
+        s.view.filter = Filter::All;
+    }
+    let messages = s.gathered_count(gathered);
+    Ok(json!({"value": gathered.code(), "folder": anchor, "folders": s.folders_of(gathered), "messages": messages}))
 }
 
 // //// Neoffice — `view.showDone`: « Afficher les traités », an Inbox's list with what was marked done (its account's Archive).
@@ -222,7 +251,8 @@ fn all_accounts(s: &mut Session, v: &Value) -> CmdResult {
     let kind = match p::str(v, "kind") {
         None => mailcraft_model::FolderKind::Inbox,
         Some(code) => mailcraft_model::FolderKind::parse(code)
-            .filter(|k| crate::unified::KINDS.contains(k))
+            // //// Neoffice — and Junk Email's in a hosting page's tab, whose side menu gathers it too (side_menu.rs).
+            .filter(|k| crate::unified::KINDS.contains(k) || (!s.keeps_local && *k == mailcraft_model::FolderKind::Junk))
             .ok_or_else(|| bad("`kind` is inbox, drafts, sent, deleted or archive"))?,
     };
     let anchor = crate::unified::anchor(&s.mailbox, kind).ok_or_else(|| super::fail("no account has a folder of that kind"))?;
@@ -233,6 +263,11 @@ fn all_accounts(s: &mut Session, v: &Value) -> CmdResult {
         s.view.gmail = None;
         s.view.open.clear();
         s.sel.messages.clear();
+        // //// Neoffice — a tab by kind of sender is the Inbox's, as when a folder is picked; and no other gathered list is.
+        if s.view.filter.by_stream() {
+            s.view.filter = Filter::All;
+        }
+        (s.view.all_inboxes, s.view.gathered) = (None, None);
     }
     // A search belongs to the list it was typed in.
     s.view.search.clear();

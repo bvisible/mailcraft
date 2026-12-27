@@ -44,8 +44,20 @@ pub(crate) fn button(app: &mut MailApp, ui: &mut Ui, m: &Message) {
         return;
     }
     let t = Tokens::get(ui.ctx());
-    ui.add_space(6.0);
-    let pill = look::pill(ui, &t, tl!("Nora"), Mark::Orb, true, State::Live).on_hover_text(tl!("Nora, the Neoffice assistant"));
+    // In the bar of a message shown as a page, an icon among the others: her orb alone.
+    let pill = if crate::mail_view::reading_over::page(app) {
+        let words = tl!("Nora, the Neoffice assistant");
+        let (r, resp) = ui.allocate_exact_size(vec2(28.0, 25.0), Sense::click());
+        resp.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Button, true, words));
+        if resp.hovered() {
+            ui.painter().rect_filled(r, 4.0, t.hover);
+        }
+        look::orb(ui.painter(), egui::Rect::from_center_size(r.center(), vec2(18.0, 18.0)), look::tone(&t).orb);
+        resp.on_hover_text(words)
+    } else {
+        ui.add_space(6.0);
+        look::pill(ui, &t, tl!("Nora"), Mark::Orb, true, State::Live).on_hover_text(tl!("Nora, the Neoffice assistant"))
+    };
     app.hit.add("nora", m.id, pill.rect);
     let id = m.id;
     egui::Popup::menu(&pill).show(|ui| menu(ui, app, id));
@@ -71,6 +83,11 @@ pub(crate) fn menu(ui: &mut Ui, app: &mut MailApp, message: mailcraft_model::Id)
     // Her pane first, where the hosting page reaches her conversation: a conversation about this message, and more.
     if super::assist::available(app) {
         crate::widgets::mi(ui, app, "Ask Nora", "ui.noraAssistant", json!({"open": true}));
+        ui.separator();
+        // What it says, three ways: she answers in her pane.
+        crate::widgets::mi(ui, app, "Short Summary", "ui.noraSummarize", json!({"message": message, "as": "short"}));
+        crate::widgets::mi(ui, app, "Detailed Summary", "ui.noraSummarize", json!({"message": message, "as": "detailed"}));
+        crate::widgets::mi(ui, app, "Action Points", "ui.noraSummarize", json!({"message": message, "as": "actions"}));
         ui.separator();
     }
     crate::widgets::mi(ui, app, "Reply with Nora", "ui.noraReply", json!({"message": message}));

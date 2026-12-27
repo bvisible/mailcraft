@@ -214,13 +214,6 @@ pub const NO_FOLDERS_HERE: &str = "This page's contacts are those of your mailbo
 /// Upstream's commands of contacts folders (#1917): moving contacts between them, and People showing one of them alone.
 pub const CONTACT_FOLDERS: &[&str] = &["people.moveToFolder", "view.peopleFolder"];
 
-/// Why upstream's All Accounts (#625) isn't offered: a hosting page's Inboxes are listed together in « Toutes les boîtes »
-/// (`view.allInboxes`), first of its Favorites and in the page's own menu, and each mailbox's other folders are its own.
-pub const NO_ALL_ACCOUNTS_HERE: &str = "This page lists your Inboxes together in All Inboxes";
-
-/// Upstream's command that lists every account's folder of a kind together (#625).
-pub const ALL_ACCOUNTS: &str = "view.allAccounts";
-
 /// Why upstream's spelling (#1797) isn't offered: its one dictionary is US English, and a hosting page's people write in their
 /// own language, which the browser checks as they type.
 pub const NO_SPELLING_HERE: &str = "This page has no dictionary of your language: your browser checks your spelling as you type";
@@ -297,7 +290,7 @@ pub const V019_REFUSED: &[(&str, &str)] =
 
 /// Why the command `id` is refused whoever asks (a script, an agent, a call that names its messages), when it is one of [`LATER`],
 /// [`SUBSCRIBED`], [`ORDERED`], [`OWN_CALENDARS`] or [`OUTLOOK_FAVORITES`], [`SHADED`], or removes an account; or, since upstream's
-/// v0.16.0, one of [`CONTACT_FOLDERS`], [`ALL_ACCOUNTS`] or [`SPELLING`]; since v0.18.0, one of [`V018_REFUSED`]; since v0.19.0, one of [`V019_REFUSED`].
+/// v0.16.0, one of [`CONTACT_FOLDERS`] or [`SPELLING`]; since v0.18.0, one of [`V018_REFUSED`]; since v0.19.0, one of [`V019_REFUSED`].
 pub fn later_refusal_of(s: &Session, id: &str) -> Option<&'static str> {
     if s.keeps_local {
         return None;
@@ -307,9 +300,6 @@ pub fn later_refusal_of(s: &Session, id: &str) -> Option<&'static str> {
     }
     if CONTACT_FOLDERS.contains(&id) {
         return Some(NO_FOLDERS_HERE);
-    }
-    if id == ALL_ACCOUNTS {
-        return Some(NO_ALL_ACCOUNTS_HERE);
     }
     if id == SPELLING {
         return Some(NO_SPELLING_HERE);

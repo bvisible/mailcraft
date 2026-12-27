@@ -56,7 +56,7 @@ use mailcraft_model::Id;
 use mailcraft_model::RichText as MailText;
 use serde_json::{Value, json};
 
-use super::{CHAT_METHODS, DEADLINE_MS, DICTATION, MAX_REPLY, NoraAnswer, NoraCall, look, observe, own_text, recipes, sorting, sorting_view};
+use super::{CHAT_METHODS, DEADLINE_MS, DICTATION, MAX_REPLY, NoraAnswer, NoraCall, look, observe, own_text, sorting, sorting_view};
 use crate::i18n::fmt;
 use crate::theme::{Tokens, semibold};
 use crate::{MailApp, now_ms};
@@ -151,7 +151,10 @@ pub(crate) struct Assist {
 /// How long her pane says she has no more questions before her conversation comes back, in milliseconds.
 pub(crate) const QUESTIONS_DONE_MS: f64 = 3_000.0;
 /// The pane's width until the person sets one.
-pub(crate) const WIDTH: f32 = 330.0;
+pub(crate) const WIDTH: f32 = 380.0;
+/// The room round it, on the mail's own ground: it floats at the window's right, its corners round, as Spark's.
+const INSET: Margin = Margin { left: 4, right: 12, top: 12, bottom: 12 };
+const CORNER: u8 = 16;
 
 /// A write of Nora's into a message of a mailbox shared with the person, held until they answer the card that names
 /// the mailbox: the conversation's action, the mailbox's address, where the write was to go when she asked, and since
@@ -433,7 +436,11 @@ pub(crate) fn side(app: &mut MailApp, ui: &mut Ui) {
         egui::Panel::right("nora_assistant").default_size(app.nora.assist.width).size_range(240.0..=widest).resizable(true)
     };
     // No margin: the panel paints its own canvas and head; the side panel's line is the only one between it and the mail.
-    let drawn = panel.frame(egui::Frame::NONE.fill(t.panel)).show(ui, |ui| {
+    let starters = super::starters::of(app);
+    let greeting = super::starters::greeting(app);
+    let drawn = panel.show_separator_line(false).frame(egui::Frame::NONE.fill(t.surface).inner_margin(INSET)).show(ui, |ui| {
+        let whole = ui.max_rect();
+        ui.painter().rect_filled(whole, 0.0, t.panel);
         if let Some(mailbox) = &held {
             egui::Frame::NONE.inner_margin(Margin::same(10)).show(ui, |ui| answered = shared_card(ui, &t, mailbox));
         }
@@ -446,6 +453,7 @@ pub(crate) fn side(app: &mut MailApp, ui: &mut Ui) {
             let (assist, sorting) = (&mut app.nora.assist, &mut app.nora.sorting);
             assist.panel.labels = labels();
             assist.panel.pane_words = pane_words();
+            assist.panel.pane_words.greeting.clone_from(&greeting);
             assist.panel.activity_words = activity_words();
             assist.panel.voice_words = voice_words();
             assist.panel.resume_words = resume_words();
@@ -506,7 +514,7 @@ pub(crate) fn side(app: &mut MailApp, ui: &mut Ui) {
                                 sorted = Some(asked);
                             }
                         };
-                        let asked = recipes::show(ui, &t, hint, &mut first);
+                        let asked = super::starters::show(ui, &t, hint, &starters, &mut first);
                         if let Some(asked) = shown.as_ref().and_then(|home| sorting_view::home_switch(ui, home)) {
                             sorted = Some(asked);
                         }
@@ -526,6 +534,9 @@ pub(crate) fn side(app: &mut MailApp, ui: &mut Ui) {
             let focused = ui.ctx().memory(|m| m.focused());
             typing = focused.is_some_and(|id| id == input || ui.ctx().read_response(id).is_some_and(|r| pane.contains_rect(r.rect)));
         });
+        // (The panel paints to its corners: rounded over it, in the colour round it.)
+        round_corners(ui.painter(), whole, f32::from(CORNER), t.surface);
+        ui.painter().rect_stroke(whole, egui::CornerRadius::same(CORNER), egui::Stroke::new(1.0, t.border), egui::StrokeKind::Inside);
     });
     app.hit.add("noraPane", 0, drawn.response.rect);
     if !narrowed {
@@ -556,7 +567,7 @@ pub(crate) fn side(app: &mut MailApp, ui: &mut Ui) {
         actions
     };
     // New conversation, from her conversation's head or her questions': her questions, the flow and her conversation are left,
-    // and the pane shows a new one, empty (its recipes, « Trier ma boîte », her questions under them).
+    // and the pane shows a new one, empty (its three questions, « Trier ma boîte », hers under them).
     if fresh {
         actions.push(PanelAction::NewConversation);
     }
@@ -569,6 +580,24 @@ pub(crate) fn side(app: &mut MailApp, ui: &mut Ui) {
     if let Some(yes) = answered {
         answer_held(app, yes);
     }
+}
+
+/// What of `r` is outside its corners rounded at `radius`, in `color`.
+fn round_corners(p: &egui::Painter, r: egui::Rect, radius: f32, color: egui::Color32) {
+    const STEPS: u32 = 10;
+    let mut mesh = egui::Mesh::default();
+    for (corner, sx, sy) in [(r.left_top(), 1.0, 1.0), (r.right_top(), -1.0, 1.0), (r.left_bottom(), 1.0, -1.0), (r.right_bottom(), -1.0, -1.0)] {
+        let first = mesh.vertices.len() as u32;
+        mesh.colored_vertex(corner, color);
+        for k in 0..=STEPS {
+            let a = std::f32::consts::FRAC_PI_2 * k as f32 / STEPS as f32;
+            mesh.colored_vertex(corner + egui::vec2(sx * radius * (1.0 - a.sin()), sy * radius * (1.0 - a.cos())), color);
+        }
+        for k in 0..STEPS {
+            mesh.add_triangle(first, first + 1 + k, first + 2 + k);
+        }
+    }
+    p.add(egui::Shape::mesh(mesh));
 }
 
 /// What the person did in the panel, for the conversation: what it asks next.
@@ -734,7 +763,7 @@ fn labels() -> NoraLabels {
 }
 
 /// The panel's close button, its greeting on an empty conversation and the button under what Nora changed, in the interface's
-/// language. No ready requests of the panel's: the recipes stand in their place ([`recipes::show`]).
+/// language. No ready requests of the panel's: hers stand in their place ([`super::starters`]).
 fn pane_words() -> PaneWords {
     PaneWords {
         close: tl!("Close").into(),

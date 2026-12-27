@@ -101,8 +101,9 @@ fn refused_since_018(id: &str) -> bool {
 /// says there is none), only left out of Search Commands.
 pub(crate) const MICROSOFT_ONLY: [&str; 3] = ["category.addToOutlook", "account.graphSwitch", "account.thinOffline"];
 
-/// Upstream's commands of v0.16.0 that a hosting page's tab doesn't offer: contacts folders (#1917), All Accounts (#625) and the
-/// spelling of its one US English dictionary (#1797), which the engine refuses there (`kept_here`), and what a host is to tell a
+/// Upstream's commands of v0.16.0 that a hosting page's tab doesn't offer: contacts folders (#1917) and the spelling of its one US
+/// English dictionary (#1797), which the engine refuses there (`kept_here`); All Accounts (#625), which the side menu's entries
+/// run (side_menu.rs), one for each kind of folder, beside All Inboxes; and what a host is to tell a
 /// server of upstream's contacts folders (`sync.contactChanges`, a host's side: none here); Replace Subject Text, which
 /// only that spelling runs; an Exchange server account's online archive (#1818), which no page hands over; and the window's own
 /// of the mailbox kept in the browser (GHSA-v5j8: Replace and Download the Stored Mailbox, which a hosting page's tab has none
