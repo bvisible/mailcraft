@@ -20,7 +20,7 @@ const SAID_MS: f64 = 6000.0;
 
 /// Whether the window goes without those rows now.
 pub(crate) fn on(app: &MailApp) -> bool {
-    !app.session.keeps_local && !app.ui.full_chrome && !crate::host_modules::shown(app)
+    !app.session.keeps_local && !app.ui.full_chrome
 }
 
 /// The status bar has something the person must see or answer: a problem, a sign-in, mail that waits, automatic replies.

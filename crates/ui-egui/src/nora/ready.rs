@@ -250,9 +250,12 @@ fn land(app: &mut MailApp, what: Asking, result: Result<Value, String>) {
                     Shown::Nothing
                 }
                 Ok((Answered::Skip(_), _)) => Shown::Nothing,
-                // Asking came to nothing: the card stays out of the way (the person reads their mail as before).
+                // Asking came to nothing: the card stays out of the way (the person reads their mail as before). The status bar
+                // has a word on it; where there is none, that word would come over the message, about something nobody asked for.
                 Err(why) => {
-                    app.status(why);
+                    if !crate::light_chrome::on(app) {
+                        app.status(why);
+                    }
                     Shown::Nothing
                 }
             };
@@ -467,6 +470,7 @@ pub(crate) fn card(app: &mut MailApp, ui: &mut Ui, m: &Message, place: Place) {
             }
             _ => {
                 ui.horizontal(|ui| {
+                    ui.spacing_mut().item_spacing.x = 8.0;
                     let (mark, _) = ui.allocate_exact_size(vec2(16.0, 16.0), Sense::hover());
                     egui::Spinner::new().size(14.0).color(tone.text).paint_at(ui, mark);
                     ui.label(RichText::new(tl!("Nora is preparing a reply in your style…")).font(semibold(12.0)).color(tone.text));

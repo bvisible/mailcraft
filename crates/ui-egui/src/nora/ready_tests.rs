@@ -174,10 +174,18 @@ fn what_the_guard_held_back_is_said_and_a_failure_shows_nothing() {
     app.poll_nora();
     assert_eq!(app.nora.ready.shown, Some(Shown::Blocked(REFUSED.to_string())));
 
-    let (mut app, calls) = asked();
-    calls.answer(500, json!({"exception": "Traceback ... LLM service error"}));
-    app.poll_nora();
-    assert_eq!(app.nora.ready.shown, Some(Shown::Nothing), "the person reads their mail as before");
+    // (A word in the status bar, and none over the message where there is no status bar.)
+    for full in [true, false] {
+        let (mut app, calls) = asked();
+        app.session.keeps_local = false;
+        app.run("ui.fullChrome", json!({"value": full})).unwrap();
+        let before = app.status_msg.clone();
+        calls.answer(500, json!({"exception": "Traceback ... LLM service error"}));
+        app.poll_nora();
+        assert_eq!(app.nora.ready.shown, Some(Shown::Nothing), "the person reads their mail as before");
+        assert_eq!(app.status_msg != before, !crate::light_chrome::on(&app), "{:?}", app.status_msg);
+        assert_eq!(crate::light_chrome::on(&app), !full);
+    }
 }
 
 #[test]

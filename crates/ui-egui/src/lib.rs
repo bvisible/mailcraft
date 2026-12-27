@@ -3973,8 +3973,8 @@ impl MailApp {
         let place = self.windows.place.take().or_else(|| windows::compose_window::hint(self, id));
         // Check for Updates pressed by the owner checks whether the daily check is on or not.
         // So are Restart to update and Go back, which are the owner's clicks alone.
-        // //// Neoffice — a module of the window's own brings it back in place of the hosting page's (host_modules.rs).
-        if id.starts_with("view.") {
+        // //// Neoffice — what shows something of the window's own brings it back in place of the hosting page's module (host_modules.rs).
+        if host_modules::left_by(id) {
             host_modules::leave(self);
         }
         // //// Neoffice — what a hosting page's tab archives is marked done, whatever archives it (the round, Backspace, the
@@ -8481,7 +8481,8 @@ impl MailApp {
             // //// Neoffice — (upstream: always.)
             if !light || light_chrome::status_wanted(self, ui.ctx()) {
                 chrome::status_bar(self, ui);
-            } else {
+            } else if !host_modules::shown(self) {
+                // //// Neoffice — (not over a module the page draws: it takes its drawing away from under anything that floats.)
                 light_chrome::said(self, ui.ctx());
             }
             // The question about checking for new versions, at the first starts: above the status bar.
@@ -8500,6 +8501,10 @@ impl MailApp {
             }
             // //// Neoffice — a module of the hosting page's in view: no ribbon, its place left empty for the page to draw it (host_modules.rs).
             if host_modules::shown(self) {
+                // //// Neoffice — (Nora's pane beside it: the side menu has her button there too.)
+                if side_menu {
+                    nora::assist::side(self, ui);
+                }
                 host_modules::place(self, ui);
             } else {
                 // //// Neoffice — (without the ribbon: a message being written has its actions at its foot, compose/light.rs.)

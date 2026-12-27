@@ -116,6 +116,16 @@ pub fn show(app: &mut MailApp, id: &str) -> bool {
     true
 }
 
+/// Whether the command `id` brings the window's own back in place of the page's module: a module, a folder of the menu, a message
+/// opened or begun, the search. Hiding the menu beside it doesn't.
+pub(crate) fn left_by(id: &str) -> bool {
+    match id {
+        "view.folderPane" => false,
+        "folder.select" | "mail.select" | "mail.new" | "mail.reply" | "mail.replyAll" | "mail.forward" | "mail.editDraft" | "ui.focusSearch" => true,
+        _ => id.starts_with("view."),
+    }
+}
+
 /// The window's own module back: the page is told it has nothing to draw.
 pub fn leave(app: &mut MailApp) {
     let Some(modules) = app.services.modules.as_mut() else { return };

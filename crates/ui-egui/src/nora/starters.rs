@@ -40,6 +40,10 @@ fn plain(words: &str) -> Starter {
 
 /// The three questions, from what is open.
 pub(crate) fn of(app: &MailApp) -> Vec<Starter> {
+    // A module of the hosting page's in view: what is behind it is not what is looked at.
+    if crate::host_modules::shown(app) {
+        return of_the_mailbox();
+    }
     // A message with nothing in it yet: what she could write in it.
     if let Some(c) = app.session.compose.as_ref().filter(|c| super::own_text::own_text(c.body.text()).text.trim().is_empty()) {
         return match c.mode {
@@ -77,10 +81,23 @@ pub(crate) fn of(app: &MailApp) -> Vec<Starter> {
         }
         _ => {}
     }
-    // The mailbox: three of the recipes, in the person's words.
+    of_the_mailbox()
+}
+
+/// The mailbox: three of the recipes, in the person's words.
+fn of_the_mailbox() -> Vec<Starter> {
     let titles = [tl!("What came in since yesterday?"), tl!("Who is waiting for my reply?"), tl!("Who hasn't answered me yet?")];
     let requests = [recipes::morning(), recipes::needs_reply(), recipes::unanswered()];
     titles.into_iter().zip(requests).map(|(title, request)| Starter { title: title.to_string(), request }).collect()
+}
+
+/// Whether a message has the window: written, or opened over the list. What can be asked is about it, and the mailbox's sorting waits
+/// for the list.
+pub(crate) fn on_a_message(app: &MailApp) -> bool {
+    if crate::host_modules::shown(app) {
+        return false;
+    }
+    app.session.compose.is_some() || (app.session.view.module == Module::Mail && crate::mail_view::reading_over::up(app))
 }
 
 /// Whether a message is being read: one is selected, and shown.
@@ -137,19 +154,20 @@ fn bare(word: &str) -> String {
 }
 
 /// The panel keeps its conversation's area at its end, where a reply comes: an empty one taller than the pane opened on its last
-/// lines, the greeting out of sight. As it comes up (and while its height settles) the pane is brought to its top; then the person
-/// moves it as they like.
-fn at_top(ui: &mut Ui) {
+/// lines, the greeting out of sight. As it comes up, and as its questions become others (a message opened, a reply left), while its
+/// height settles, the pane is brought to its top; then the person moves it as they like.
+fn at_top(ui: &mut Ui, given: &[Starter]) {
     const SETTLES: u8 = 3;
     let (id, pass) = (egui::Id::unique("nora_home_top"), ui.ctx().cumulative_pass_nr());
-    let (last, left) = ui.data(|d| d.get_temp::<(u64, u8)>(id)).unwrap_or((0, 0));
-    let left = if pass > last.saturating_add(1) || last == 0 { SETTLES } else { left };
+    let these = egui::Id::unique(given.iter().map(|s| s.title.as_str()).collect::<Vec<_>>());
+    let (last, left, known) = ui.data(|d| d.get_temp::<(u64, u8, egui::Id)>(id)).unwrap_or((0, 0, these));
+    let left = if pass > last.saturating_add(1) || last == 0 || known != these { SETTLES } else { left };
     if left > 0 {
         let above = egui::Rect::from_min_size(ui.cursor().min - vec2(0.0, 2000.0), vec2(1.0, 1.0));
         ui.scroll_to_rect_animation(above, Some(egui::Align::TOP), egui::style::ScrollAnimation::none());
         ui.ctx().request_repaint();
     }
-    ui.data_mut(|d| d.insert_temp(id, (pass, left.saturating_sub(1))));
+    ui.data_mut(|d| d.insert_temp(id, (pass, left.saturating_sub(1), these)));
 }
 
 /// Under the greeting: the hint, « Try asking me: » and the questions of `given`, what `first` draws (« Sort my mailbox »), and the
@@ -162,7 +180,7 @@ pub(crate) fn show(
     given: &[Starter],
     first: &mut dyn FnMut(&mut Ui),
 ) -> Option<String> {
-    at_top(ui);
+    at_top(ui, given);
     let ds = Ds::of(t.dark);
     let sized =
         |style: TextStyle, size: f32| FontId::new(size, ui.style().text_styles.get(&style).map_or(FontFamily::Proportional, |f| f.family.clone()));

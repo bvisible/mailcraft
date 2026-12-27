@@ -214,3 +214,50 @@ fn a_hosting_page_s_tab_has_no_greyed_notes_or_journal_of_a_pst_file() {
         assert!(h.state().hit.rect("module", Module::Calendar as u64).is_some(), "keeps_local {keeps_local}");
     }
 }
+
+/// Neodesk's window: the one menu at the left, and nothing over what it shows.
+#[test]
+fn beside_the_side_menu_it_has_the_window_s_whole_height_and_a_folder_leaves_it() {
+    let (mut app, told) = window(synk());
+    app.session.keeps_local = false;
+    let mut h = drawn(app);
+    let button = h.state().hit.rect("hostModule", 0).unwrap();
+    click(&mut h, button.center());
+    assert!(shown(h.state()));
+    let place = |told: &Told| told.borrow().last().map(|m| m["rect"].clone()).unwrap();
+    let rect = place(&told);
+    // (The harness keeps egui's margin of 8 at each side.)
+    assert_eq!((rect["y"].as_f64(), rect["height"].as_f64()), (Some(8.0), Some(844.0)), "no row over it, nor under it");
+    // What the window says floats over its foot: not over the page's drawing, which would go from under it
+    h.state_mut().status("Said");
+    h.run_steps(4);
+    assert_eq!(place(&told), rect);
+    // The menu hidden beside it leaves it more room
+    h.state_mut().run("view.folderPane", json!({"value": false})).unwrap();
+    h.run_steps(4);
+    assert!(shown(h.state()));
+    assert!(place(&told)["x"].as_f64() < rect["x"].as_f64());
+    // A folder of the menu brings the mail back
+    let inbox = h.state().session.mailbox.folders.iter().find(|f| f.kind == mailcraft_model::FolderKind::Inbox).map(|f| f.id).unwrap();
+    h.state_mut().run("folder.select", json!({"id": inbox})).unwrap();
+    h.run_steps(4);
+    assert!(!shown(h.state()));
+    assert!(place(&told).is_null());
+}
+
+/// What is behind the page's module is not what the person looks at.
+#[test]
+fn no_key_reaches_the_messages_behind_it() {
+    let (mut app, _) = window(synk());
+    app.session = Session::at(mailcraft_engine::sample::mailbox(NOW, 0), NOW, 0);
+    let id = app.session.reading().or_else(|| app.session.mailbox.messages.keys().next().copied()).unwrap();
+    app.execute("mail.select", json!({"id": id})).unwrap();
+    assert!(crate::keys::resolve(&app, "Delete").is_some_and(|id| id.starts_with("mail.")));
+    assert!(show(&mut app, "synk"));
+    for key in ["Delete", "Shift+Delete", "Mod+R", "Down"] {
+        assert_eq!(crate::keys::resolve(&app, key), None, "{key}");
+    }
+    assert_eq!(crate::keys::resolve(&app, "Mod+N"), Some("mail.new"));
+    app.run("mail.new", json!({})).unwrap();
+    assert!(!shown(&app), "the message begun is there to be written");
+}

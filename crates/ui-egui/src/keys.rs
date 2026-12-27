@@ -737,6 +737,11 @@ pub fn window_command(app: &MailApp, id: &'static str) -> Option<&'static str> {
     if module_of(id).is_some_and(|m| m != app.session.view.module) {
         return None;
     }
+    // //// Neoffice — a module of the hosting page's in front (host_modules.rs): Delete there never deletes the message still selected
+    // behind it. A new message may be begun.
+    if module_of(id).is_some() && id != "mail.new" && crate::host_modules::shown(app) {
+        return None;
+    }
     Some(match id {
         "sync.request" => "ui.sync",
         "view.search" => "ui.focusSearch",
@@ -760,6 +765,10 @@ pub fn resolve(app: &MailApp, key: &str) -> Option<&'static str> {
 /// The same key in the other modules: Delete on a selected event (or a set of them), contact or
 /// task.
 fn module_delete(app: &MailApp) -> Option<&'static str> {
+    // //// Neoffice — nothing of the window's while a module of the hosting page's is in front (host_modules.rs).
+    if crate::host_modules::shown(app) {
+        return None;
+    }
     match app.session.view.module {
         Module::Calendar if app.session.sel.event.is_some() || !app.session.sel.events.is_empty() => Some("calendar.delete"),
         Module::People if app.session.sel.contact.is_some() => Some("people.delete"),

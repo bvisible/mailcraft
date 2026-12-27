@@ -8,6 +8,9 @@
 //! nothing overlapping at 1024, 1100, 1280 or 1440. And (`--ignored`, with `NORA_PANE_SHOTS=<folder>`) those screens in French,
 //! light and dark.
 
+use std::cell::RefCell;
+use std::rc::Rc;
+
 use egui::{Event, Key, Modifiers, Rect, vec2};
 use egui_kittest::kittest::{NodeT as _, Queryable as _};
 use serde_json::{Value, json};
@@ -398,4 +401,55 @@ fn pane_screens_in_french() {
             h.render().expect("drawn").save(dir.join(format!("35-volet-a-{width}-{tone}.png"))).expect("saved");
         }
     }
+}
+
+// ---- her pane's home, from one thing to the next ----
+
+/// The mailbox's sorting is offered beside the list, not beside a message being written; and the pane is at its top again when a
+/// message is left, whatever it was moved to.
+#[test]
+fn her_panes_home_is_about_what_is_open_and_starts_at_its_top_each_time() {
+    let (mut app, _calls) = hosted(sorting::tests::state(false, "validated", true));
+    app.execute("view.readingPane", json!({"value": "over"})).unwrap();
+    app.execute("mail.select", json!({"ids": []})).unwrap();
+    // (High enough for the questions about a message, which leaves the pane at its end; not for what the mailbox has under them.)
+    let mut h = window(app, (1280.0 + EDGE, 640.0));
+    h.state_mut().run("ui.noraAssistant", json!({"open": true})).unwrap();
+    h.run_steps(8);
+    let greeting = super::super::starters::greeting(h.state());
+    let on_top = |h: &Window| {
+        let (pane, at) = (pane(h), h.get_by_label(&greeting).rect());
+        assert!(at.min.y > pane.min.y + 150.0 && at.max.y < pane.center().y, "the greeting is under her orb: {at:?} in {pane:?}");
+    };
+    on_top(&h);
+    assert!(h.query_by_label("Sort my mailbox").is_some(), "beside the list");
+    h.state_mut().run("mail.new", json!({})).unwrap();
+    h.run_steps(8);
+    on_top(&h);
+    assert!(h.query_by_label("Write a polite reminder.").is_some() && h.query_by_label("Sort my mailbox").is_none(), "about the message");
+    h.state_mut().run("compose.discard", json!({})).unwrap();
+    h.run_steps(8);
+    on_top(&h);
+    assert!(h.query_by_label("Sort my mailbox").is_some(), "the list again");
+}
+
+/// Synk, which Neodesk's page draws in NeoMail's window: the side menu's Nora opens her pane beside it.
+#[test]
+fn her_pane_stands_beside_a_module_the_page_draws() {
+    let (mut app, _calls) = hosted(sorting::tests::state(false, "validated", true));
+    let told: Rc<RefCell<Vec<Value>>> = Rc::default();
+    let kept = told.clone();
+    let post = Box::new(move |m: &Value| kept.borrow_mut().push(m.clone()));
+    app.services.modules = Some(crate::host_modules::Modules::new(&[json!({"id": "synk", "title": "Synk"})], post));
+    assert!(crate::host_modules::show(&mut app, "synk"));
+    let mut h = window(app, (1280.0 + EDGE, 800.0));
+    let right = |told: &Rc<RefCell<Vec<Value>>>| {
+        let last = told.borrow().last().cloned().unwrap();
+        last["rect"]["x"].as_f64().unwrap() + last["rect"]["width"].as_f64().unwrap()
+    };
+    assert_eq!(right(&told), 1288.0);
+    h.state_mut().run("ui.noraAssistant", json!({"open": true})).unwrap();
+    h.run_steps(8);
+    assert!(h.query_by_label("Who is waiting for my reply?").is_some(), "the mailbox's questions");
+    assert!(crate::host_modules::shown(h.state()) && right(&told) <= pane(&h).min.x as f64 + 1.0, "{} {:?}", right(&told), pane(&h));
 }
