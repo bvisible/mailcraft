@@ -2235,19 +2235,19 @@ msgid "Always add a Digital signature to messages from this account"
 msgstr "Bu hesaptan gönderilen iletilere her zaman Dijital imza ekle"
 
 #. interface
-#: crates/ui-egui/src/reading/remote.rs
+#: crates/ui-egui/src/reading/pictures_line.rs crates/ui-egui/src/reading/remote.rs
 #, fuzzy
 msgid "Always download pictures from everybody whose address ends this way. Remembered in the settings; File › Options lists the domains and takes them off again."
 msgstr "Adresi bu şekilde biten herkesten gelen resimleri her zaman indir. Ayarlarda saklanır; Dosya › Seçenekler etki alanlarını listeler ve buradan tekrar kaldırabilirsiniz."
 
 #. android, interface
-#: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/PicturesBanner.kt crates/ui-egui/src/reading/remote.rs
+#: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/PicturesBanner.kt crates/ui-egui/src/reading/pictures_line.rs crates/ui-egui/src/reading/remote.rs
 #, fuzzy
 msgid "Always download pictures from {sender}"
 msgstr "{sender} göndereninden gelen resimleri her zaman indir"
 
 #. android, interface
-#: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/PicturesBanner.kt crates/ui-egui/src/reading/remote.rs
+#: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/PicturesBanner.kt crates/ui-egui/src/reading/pictures_line.rs crates/ui-egui/src/reading/remote.rs
 #, fuzzy
 msgid "Always from @{domain}"
 msgstr "Her zaman @{domain} etki alanından"
@@ -6929,19 +6929,19 @@ msgid "Download messages in full:"
 msgstr "İletileri tam olarak indir:"
 
 #. android, interface
-#: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/PicturesBanner.kt crates/ui-egui/src/reading/remote.rs
+#: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/PicturesBanner.kt crates/ui-egui/src/reading/pictures_line.rs crates/ui-egui/src/reading/remote.rs
 #, fuzzy
 msgid "Download pictures"
 msgstr "Resimleri indir"
 
 #. interface
-#: crates/ui-egui/src/reading/remote.rs
+#: crates/ui-egui/src/reading/pictures_line.rs crates/ui-egui/src/reading/remote.rs
 #, fuzzy
 msgid "Download pictures in all mail"
 msgstr "Tüm e-postalarda resimleri indir"
 
 #. interface
-#: crates/ui-egui/src/reading/remote.rs
+#: crates/ui-egui/src/reading/pictures_line.rs crates/ui-egui/src/reading/remote.rs
 #, fuzzy
 msgid "Download pictures in every message without asking, except in Junk E-mail. It asks first; File › Options turns it off again."
 msgstr "Gereksiz E-posta dışındaki her iletide resimleri sormadan indirir. Gereksiz E-posta'da önce sorar; Dosya › Seçenekler ayarı yeniden kapatır."
@@ -17563,8 +17563,8 @@ msgstr "Metnin yanında resim"
 msgid "Picture size"
 msgstr "Resim boyutu"
 
-#. android, command label, ribbon
-#: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/Navigation.kt crates/engine/src/cmd/picture.rs crates/ui-egui/src/ribbon.rs
+#. android, command label, interface, ribbon
+#: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/Navigation.kt crates/engine/src/cmd/picture.rs crates/ui-egui/src/reading/pictures_line.rs crates/ui-egui/src/ribbon.rs
 #, fuzzy
 msgid "Pictures"
 msgstr "Resimler"
@@ -18521,7 +18521,7 @@ msgid "Remember passwords and sign-ins on this computer"
 msgstr "Bu bilgisayarda parolaları ve oturum açma bilgilerini hatırla"
 
 #. interface
-#: crates/ui-egui/src/reading/remote.rs
+#: crates/ui-egui/src/reading/pictures_line.rs crates/ui-egui/src/reading/remote.rs
 #, fuzzy
 msgid "Remembered in the settings; File › Options lists the senders and takes them off again."
 msgstr "Ayarlarda hatırlanır; Dosya › Seçenekler gönderenleri listeler ve listeden yeniden çıkarabilir."
@@ -21630,7 +21630,7 @@ msgid "Show the whole original"
 msgstr "Orijinalinin tamamını göster"
 
 #. interface
-#: crates/ui-egui/src/reading/remote.rs
+#: crates/ui-egui/src/reading/pictures_line.rs crates/ui-egui/src/reading/remote.rs
 #, fuzzy
 msgid "Show this message's pictures, this once. Whoever sent it can then tell that you opened it."
 msgstr "Bu iletinin resimlerini yalnızca bu seferlik göster. Gönderen kişi, iletiyi açtığınızı anlayabilir."
@@ -30435,7 +30435,7 @@ msgid "Your mail server checked where this message came from, and the check fail
 msgstr "Posta sunucunuz bu iletinin nereden geldiğini denetledi ve denetim başarısız oldu: gönderen adresi sahte olabilir."
 
 #. interface
-#: crates/ui-egui/src/reading/remote.rs
+#: crates/ui-egui/src/reading/pictures_line.rs crates/ui-egui/src/reading/remote.rs
 #, fuzzy
 msgid "Your mail server didn't confirm that this message came from {sender}, so MailCraft won't remember them: a sender's address can be faked."
 msgstr "Posta sunucunuz bu iletinin {sender} tarafından gönderildiğini doğrulamadığı için MailCraft bu göndereni kaydetmeyecek: gönderen adresi taklit edilebilir."

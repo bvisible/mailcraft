@@ -2234,19 +2234,19 @@ msgid "Always add a Digital signature to messages from this account"
 msgstr "Mindig legyen digitális aláírás az ebből a fiókból küldött üzeneteken"
 
 #. interface
-#: crates/ui-egui/src/reading/remote.rs
+#: crates/ui-egui/src/reading/pictures_line.rs crates/ui-egui/src/reading/remote.rs
 #, fuzzy
 msgid "Always download pictures from everybody whose address ends this way. Remembered in the settings; File › Options lists the domains and takes them off again."
 msgstr "Mindenkinek a képeit mindig letölti, akinek a címe így végződik. A beállításokban megjegyezzük; a Fájl › Beállítások felsorolja a tartományokat, és újra eltávolíthatja őket."
 
 #. android, interface
-#: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/PicturesBanner.kt crates/ui-egui/src/reading/remote.rs
+#: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/PicturesBanner.kt crates/ui-egui/src/reading/pictures_line.rs crates/ui-egui/src/reading/remote.rs
 #, fuzzy
 msgid "Always download pictures from {sender}"
 msgstr "Mindig töltsd le a képeket a {sender}-ról"
 
 #. android, interface
-#: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/PicturesBanner.kt crates/ui-egui/src/reading/remote.rs
+#: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/PicturesBanner.kt crates/ui-egui/src/reading/pictures_line.rs crates/ui-egui/src/reading/remote.rs
 #, fuzzy
 msgid "Always from @{domain}"
 msgstr "Mindig a @{domain}-tól"
@@ -6917,19 +6917,19 @@ msgid "Download messages in full:"
 msgstr "Teljes üzenetek letöltése:"
 
 #. android, interface
-#: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/PicturesBanner.kt crates/ui-egui/src/reading/remote.rs
+#: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/PicturesBanner.kt crates/ui-egui/src/reading/pictures_line.rs crates/ui-egui/src/reading/remote.rs
 #, fuzzy
 msgid "Download pictures"
 msgstr "Képek letöltése"
 
 #. interface
-#: crates/ui-egui/src/reading/remote.rs
+#: crates/ui-egui/src/reading/pictures_line.rs crates/ui-egui/src/reading/remote.rs
 #, fuzzy
 msgid "Download pictures in all mail"
 msgstr "Képek letöltése minden levélben"
 
 #. interface
-#: crates/ui-egui/src/reading/remote.rs
+#: crates/ui-egui/src/reading/pictures_line.rs crates/ui-egui/src/reading/remote.rs
 #, fuzzy
 msgid "Download pictures in every message without asking, except in Junk E-mail. It asks first; File › Options turns it off again."
 msgstr "Minden üzenet képeit megkérdezés nélkül letölti, a Levélszemét mappa kivételével. Bekapcsoláskor először rákérdez; a Fájl › Beállítások újra kikapcsolja."
@@ -17537,8 +17537,8 @@ msgstr "Kép a szöveg mellett"
 msgid "Picture size"
 msgstr "Képméret"
 
-#. android, command label, ribbon
-#: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/Navigation.kt crates/engine/src/cmd/picture.rs crates/ui-egui/src/ribbon.rs
+#. android, command label, interface, ribbon
+#: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/Navigation.kt crates/engine/src/cmd/picture.rs crates/ui-egui/src/reading/pictures_line.rs crates/ui-egui/src/ribbon.rs
 #, fuzzy
 msgid "Pictures"
 msgstr "Képek"
@@ -18493,7 +18493,7 @@ msgid "Remember passwords and sign-ins on this computer"
 msgstr "Jelszavak és bejelentkezések megjegyzése ezen a számítógépen"
 
 #. interface
-#: crates/ui-egui/src/reading/remote.rs
+#: crates/ui-egui/src/reading/pictures_line.rs crates/ui-egui/src/reading/remote.rs
 #, fuzzy
 msgid "Remembered in the settings; File › Options lists the senders and takes them off again."
 msgstr "A beállításokban emlékezve; Fájl › A beállítások a feladókat jelölik meg és újra leveszik őket."
@@ -21593,7 +21593,7 @@ msgid "Show the whole original"
 msgstr "A teljes eredeti megjelenítése"
 
 #. interface
-#: crates/ui-egui/src/reading/remote.rs
+#: crates/ui-egui/src/reading/pictures_line.rs crates/ui-egui/src/reading/remote.rs
 #, fuzzy
 msgid "Show this message's pictures, this once. Whoever sent it can then tell that you opened it."
 msgstr "Az üzenet képeinek megjelenítése, csak most. A feladó ezután megtudhatja, hogy megnyitotta."
@@ -30393,7 +30393,7 @@ msgid "Your mail server checked where this message came from, and the check fail
 msgstr "A postaszervered ellenőrizte, honnan jött ez az üzenet, és a csekk nem sikerült: a feladó címe hamisítható."
 
 #. interface
-#: crates/ui-egui/src/reading/remote.rs
+#: crates/ui-egui/src/reading/pictures_line.rs crates/ui-egui/src/reading/remote.rs
 #, fuzzy
 msgid "Your mail server didn't confirm that this message came from {sender}, so MailCraft won't remember them: a sender's address can be faked."
 msgstr "A levelezési kiszolgáló nem igazolta, hogy az üzenet ettől a feladótól érkezett: {sender}. A MailCraft ezért nem jegyzi meg a feladót, akinek a címe hamisítható."

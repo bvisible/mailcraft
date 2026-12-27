@@ -2229,19 +2229,19 @@ msgid "Always add a Digital signature to messages from this account"
 msgstr "このアカウントのメッセージに常にデジタル署名を付ける"
 
 #. interface
-#: crates/ui-egui/src/reading/remote.rs
+#: crates/ui-egui/src/reading/pictures_line.rs crates/ui-egui/src/reading/remote.rs
 #, fuzzy
 msgid "Always download pictures from everybody whose address ends this way. Remembered in the settings; File › Options lists the domains and takes them off again."
 msgstr "このように終わるアドレスのすべての差出人から、常に画像をダウンロードします。設定に記憶され、ファイル › オプションでドメインを確認でき、解除もできます。"
 
 #. android, interface
-#: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/PicturesBanner.kt crates/ui-egui/src/reading/remote.rs
+#: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/PicturesBanner.kt crates/ui-egui/src/reading/pictures_line.rs crates/ui-egui/src/reading/remote.rs
 #, fuzzy
 msgid "Always download pictures from {sender}"
 msgstr "常に{sender}の画像をダウンロード"
 
 #. android, interface
-#: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/PicturesBanner.kt crates/ui-egui/src/reading/remote.rs
+#: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/PicturesBanner.kt crates/ui-egui/src/reading/pictures_line.rs crates/ui-egui/src/reading/remote.rs
 #, fuzzy
 msgid "Always from @{domain}"
 msgstr "常に @{domain}から"
@@ -6919,19 +6919,19 @@ msgid "Download messages in full:"
 msgstr "メッセージ全体をダウンロード:"
 
 #. android, interface
-#: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/PicturesBanner.kt crates/ui-egui/src/reading/remote.rs
+#: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/PicturesBanner.kt crates/ui-egui/src/reading/pictures_line.rs crates/ui-egui/src/reading/remote.rs
 #, fuzzy
 msgid "Download pictures"
 msgstr "画像をダウンロード"
 
 #. interface
-#: crates/ui-egui/src/reading/remote.rs
+#: crates/ui-egui/src/reading/pictures_line.rs crates/ui-egui/src/reading/remote.rs
 #, fuzzy
 msgid "Download pictures in all mail"
 msgstr "すべてのメールで画像をダウンロード"
 
 #. interface
-#: crates/ui-egui/src/reading/remote.rs
+#: crates/ui-egui/src/reading/pictures_line.rs crates/ui-egui/src/reading/remote.rs
 #, fuzzy
 msgid "Download pictures in every message without asking, except in Junk E-mail. It asks first; File › Options turns it off again."
 msgstr "迷惑メールを除き、すべてのメッセージで確認せずに画像をダウンロードします。先に確認が表示されます。ファイル › オプションでオフに戻せます。"
@@ -17527,8 +17527,8 @@ msgstr "画像を文章の横に配置"
 msgid "Picture size"
 msgstr "画像のサイズ"
 
-#. android, command label, ribbon
-#: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/Navigation.kt crates/engine/src/cmd/picture.rs crates/ui-egui/src/ribbon.rs
+#. android, command label, interface, ribbon
+#: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/Navigation.kt crates/engine/src/cmd/picture.rs crates/ui-egui/src/reading/pictures_line.rs crates/ui-egui/src/ribbon.rs
 #, fuzzy
 msgid "Pictures"
 msgstr "画像"
@@ -18484,7 +18484,7 @@ msgid "Remember passwords and sign-ins on this computer"
 msgstr "このコンピューターにパスワードとサインインを記憶する"
 
 #. interface
-#: crates/ui-egui/src/reading/remote.rs
+#: crates/ui-egui/src/reading/pictures_line.rs crates/ui-egui/src/reading/remote.rs
 #, fuzzy
 msgid "Remembered in the settings; File › Options lists the senders and takes them off again."
 msgstr "設定に記憶されます。ファイル › オプションで差出人の一覧を表示し、解除できます。"
@@ -21587,7 +21587,7 @@ msgid "Show the whole original"
 msgstr "元のメッセージ全体を表示"
 
 #. interface
-#: crates/ui-egui/src/reading/remote.rs
+#: crates/ui-egui/src/reading/pictures_line.rs crates/ui-egui/src/reading/remote.rs
 #, fuzzy
 msgid "Show this message's pictures, this once. Whoever sent it can then tell that you opened it."
 msgstr "このメッセージの画像を今回に限り表示します。表示すると、差出人はメッセージが開かれたことを知ることができます。"
@@ -30358,7 +30358,7 @@ msgid "Your mail server checked where this message came from, and the check fail
 msgstr "メール サーバーがこのメッセージの送信元を確認しましたが、確認に失敗しました。差出人のアドレスが偽装されている可能性があります。"
 
 #. interface
-#: crates/ui-egui/src/reading/remote.rs
+#: crates/ui-egui/src/reading/pictures_line.rs crates/ui-egui/src/reading/remote.rs
 #, fuzzy
 msgid "Your mail server didn't confirm that this message came from {sender}, so MailCraft won't remember them: a sender's address can be faked."
 msgstr "メール サーバーでこのメッセージが{sender}から届いたことを確認できなかったため、MailCraft は差出人を記憶しません。差出人のアドレスは偽装される場合があります。"

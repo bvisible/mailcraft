@@ -2233,19 +2233,19 @@ msgid "Always add a Digital signature to messages from this account"
 msgstr "ამ ანგარიშიდან გაგზავნილ წერილებს ყოველთვის დაემატოს ციფრული ხელმოწერა"
 
 #. interface
-#: crates/ui-egui/src/reading/remote.rs
+#: crates/ui-egui/src/reading/pictures_line.rs crates/ui-egui/src/reading/remote.rs
 #, fuzzy
 msgid "Always download pictures from everybody whose address ends this way. Remembered in the settings; File › Options lists the domains and takes them off again."
 msgstr "სურათების ყოველთვის ჩამოტვირთვა ყველასგან, ვისი მისამართიც ასე მთავრდება. ინახება პარამეტრებში; ფაილი › პარამეტრები დომენებს ჩამოთვლის და მათი მოხსნაც იქ შეიძლება."
 
 #. android, interface
-#: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/PicturesBanner.kt crates/ui-egui/src/reading/remote.rs
+#: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/PicturesBanner.kt crates/ui-egui/src/reading/pictures_line.rs crates/ui-egui/src/reading/remote.rs
 #, fuzzy
 msgid "Always download pictures from {sender}"
 msgstr "სურათების ყოველთვის ჩამოტვირთვა გამგზავნისგან {sender}"
 
 #. android, interface
-#: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/PicturesBanner.kt crates/ui-egui/src/reading/remote.rs
+#: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/PicturesBanner.kt crates/ui-egui/src/reading/pictures_line.rs crates/ui-egui/src/reading/remote.rs
 #, fuzzy
 msgid "Always from @{domain}"
 msgstr "ყოველთვის დომენიდან @{domain}"
@@ -6926,19 +6926,19 @@ msgid "Download messages in full:"
 msgstr "წერილების სრულად ჩამოტვირთვა:"
 
 #. android, interface
-#: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/PicturesBanner.kt crates/ui-egui/src/reading/remote.rs
+#: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/PicturesBanner.kt crates/ui-egui/src/reading/pictures_line.rs crates/ui-egui/src/reading/remote.rs
 #, fuzzy
 msgid "Download pictures"
 msgstr "სურათების ჩამოტვირთვა"
 
 #. interface
-#: crates/ui-egui/src/reading/remote.rs
+#: crates/ui-egui/src/reading/pictures_line.rs crates/ui-egui/src/reading/remote.rs
 #, fuzzy
 msgid "Download pictures in all mail"
 msgstr "სურათების ჩამოტვირთვა მთელ ფოსტაში"
 
 #. interface
-#: crates/ui-egui/src/reading/remote.rs
+#: crates/ui-egui/src/reading/pictures_line.rs crates/ui-egui/src/reading/remote.rs
 #, fuzzy
 msgid "Download pictures in every message without asking, except in Junk E-mail. It asks first; File › Options turns it off again."
 msgstr "სურათების ჩამოტვირთვა ყველა წერილში უკითხავად, არასასურველი ფოსტის გარდა. ჯერ დაგეკითხებათ; ფაილი › პარამეტრები ისევ გამორთავს."
@@ -17560,8 +17560,8 @@ msgstr "სურათი ტექსტის გვერდით"
 msgid "Picture size"
 msgstr "სურათის ზომა"
 
-#. android, command label, ribbon
-#: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/Navigation.kt crates/engine/src/cmd/picture.rs crates/ui-egui/src/ribbon.rs
+#. android, command label, interface, ribbon
+#: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/Navigation.kt crates/engine/src/cmd/picture.rs crates/ui-egui/src/reading/pictures_line.rs crates/ui-egui/src/ribbon.rs
 #, fuzzy
 msgid "Pictures"
 msgstr "სურათები"
@@ -18518,7 +18518,7 @@ msgid "Remember passwords and sign-ins on this computer"
 msgstr "პაროლებისა და შესვლების დამახსოვრება ამ კომპიუტერზე"
 
 #. interface
-#: crates/ui-egui/src/reading/remote.rs
+#: crates/ui-egui/src/reading/pictures_line.rs crates/ui-egui/src/reading/remote.rs
 #, fuzzy
 msgid "Remembered in the settings; File › Options lists the senders and takes them off again."
 msgstr "დამახსოვრებულია პარამეტრებში; „ფაილი › პარამეტრები“ გამგზავნებს ჩამოთვლის და იქიდან ამოშლის."
@@ -21626,7 +21626,7 @@ msgid "Show the whole original"
 msgstr "მთელი საწყისი წერილის ჩვენება"
 
 #. interface
-#: crates/ui-egui/src/reading/remote.rs
+#: crates/ui-egui/src/reading/pictures_line.rs crates/ui-egui/src/reading/remote.rs
 #, fuzzy
 msgid "Show this message's pictures, this once. Whoever sent it can then tell that you opened it."
 msgstr "ამ წერილის სურათების ჩვენება, ამჯერად. გამგზავნი შეძლებს გაიგოს, რომ ის გახსენით."
@@ -30433,7 +30433,7 @@ msgid "Your mail server checked where this message came from, and the check fail
 msgstr "თქვენმა საფოსტო სერვერმა შეამოწმა, საიდან მოვიდა ეს წერილი, და შემოწმება ვერ გაიარა: გამგზავნის მისამართი შესაძლოა გაყალბებული იყოს."
 
 #. interface
-#: crates/ui-egui/src/reading/remote.rs
+#: crates/ui-egui/src/reading/pictures_line.rs crates/ui-egui/src/reading/remote.rs
 #, fuzzy
 msgid "Your mail server didn't confirm that this message came from {sender}, so MailCraft won't remember them: a sender's address can be faked."
 msgstr "თქვენმა საფოსტო სერვერმა არ დაადასტურა, რომ ამ წერილის გამგზავნია {sender}, ამიტომ MailCraft მას არ დაიმახსოვრებს: გამგზავნის მისამართის გაყალბება შესაძლებელია."

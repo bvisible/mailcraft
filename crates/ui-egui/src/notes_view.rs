@@ -237,7 +237,7 @@ fn head(app: &mut MailApp, ui: &mut Ui, filter: &mut Filter) {
     let new = more.translate(vec2(-BUTTON, 0.0));
     let refused = notes::not_offered(&app.session);
     let words = refused.map_or_else(|| tl!("New Note").to_string(), |why| crate::i18n::run_words::refusal(why, &app.session.mailbox).to_string());
-    if button(app, ui, &t, new, "notesNew", &words, "notes").clicked() && refused.is_none() {
+    if button(app, ui, &t, new, "notesNew", &words, "plus").clicked() && refused.is_none() {
         new_note(app, ui, filter);
     }
     let x = r.min.x + GAP + 4.0;

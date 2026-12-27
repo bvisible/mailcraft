@@ -2241,19 +2241,19 @@ msgid "Always add a Digital signature to messages from this account"
 msgstr "Vedno dodaj digitalni podpis sporočilom s tega računa"
 
 #. interface
-#: crates/ui-egui/src/reading/remote.rs
+#: crates/ui-egui/src/reading/pictures_line.rs crates/ui-egui/src/reading/remote.rs
 #, fuzzy
 msgid "Always download pictures from everybody whose address ends this way. Remembered in the settings; File › Options lists the domains and takes them off again."
 msgstr "Vedno prenesite slike od vseh, katerih naslov se konča tako. Zapomnjeno je v nastavitvah; Datoteka › Možnosti navede domene in jih znova odstrani."
 
 #. android, interface
-#: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/PicturesBanner.kt crates/ui-egui/src/reading/remote.rs
+#: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/PicturesBanner.kt crates/ui-egui/src/reading/pictures_line.rs crates/ui-egui/src/reading/remote.rs
 #, fuzzy
 msgid "Always download pictures from {sender}"
 msgstr "Vedno prenesi slike od {sender}"
 
 #. android, interface
-#: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/PicturesBanner.kt crates/ui-egui/src/reading/remote.rs
+#: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/PicturesBanner.kt crates/ui-egui/src/reading/pictures_line.rs crates/ui-egui/src/reading/remote.rs
 #, fuzzy
 msgid "Always from @{domain}"
 msgstr "Vedno od @{domain}"
@@ -6943,19 +6943,19 @@ msgid "Download messages in full:"
 msgstr "Prenašaj sporočila v celoti:"
 
 #. android, interface
-#: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/PicturesBanner.kt crates/ui-egui/src/reading/remote.rs
+#: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/PicturesBanner.kt crates/ui-egui/src/reading/pictures_line.rs crates/ui-egui/src/reading/remote.rs
 #, fuzzy
 msgid "Download pictures"
 msgstr "Prenesi slike"
 
 #. interface
-#: crates/ui-egui/src/reading/remote.rs
+#: crates/ui-egui/src/reading/pictures_line.rs crates/ui-egui/src/reading/remote.rs
 #, fuzzy
 msgid "Download pictures in all mail"
 msgstr "Prenašaj slike v vsej pošti"
 
 #. interface
-#: crates/ui-egui/src/reading/remote.rs
+#: crates/ui-egui/src/reading/pictures_line.rs crates/ui-egui/src/reading/remote.rs
 #, fuzzy
 msgid "Download pictures in every message without asking, except in Junk E-mail. It asks first; File › Options turns it off again."
 msgstr "Slike se prenesejo v vsakem sporočilu brez vprašanja, razen v Neželeni pošti. Najprej vpraša; Datoteka › Možnosti to znova izklopi."
@@ -17629,8 +17629,8 @@ msgstr "Slika ob besedilu"
 msgid "Picture size"
 msgstr "Velikost slike"
 
-#. android, command label, ribbon
-#: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/Navigation.kt crates/engine/src/cmd/picture.rs crates/ui-egui/src/ribbon.rs
+#. android, command label, interface, ribbon
+#: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/Navigation.kt crates/engine/src/cmd/picture.rs crates/ui-egui/src/reading/pictures_line.rs crates/ui-egui/src/ribbon.rs
 #, fuzzy
 msgid "Pictures"
 msgstr "Slike"
@@ -18589,7 +18589,7 @@ msgid "Remember passwords and sign-ins on this computer"
 msgstr "Zapomni si gesla in prijave na tem računalniku"
 
 #. interface
-#: crates/ui-egui/src/reading/remote.rs
+#: crates/ui-egui/src/reading/pictures_line.rs crates/ui-egui/src/reading/remote.rs
 #, fuzzy
 msgid "Remembered in the settings; File › Options lists the senders and takes them off again."
 msgstr "Zapomnjeno v nastavitvah; Datoteka › Možnosti navede pošiljatelje in jih znova odstrani."
@@ -21710,7 +21710,7 @@ msgid "Show the whole original"
 msgstr "Pokaži celotno izvirno"
 
 #. interface
-#: crates/ui-egui/src/reading/remote.rs
+#: crates/ui-egui/src/reading/pictures_line.rs crates/ui-egui/src/reading/remote.rs
 #, fuzzy
 msgid "Show this message's pictures, this once. Whoever sent it can then tell that you opened it."
 msgstr "Pokaži slike tega sporočila, samo tokrat. Pošiljatelj lahko nato ugotovi, da je bilo odprto."
@@ -30577,7 +30577,7 @@ msgid "Your mail server checked where this message came from, and the check fail
 msgstr "Vaš poštni strežnik je preveril, od kod je prišlo to sporočilo, in preverjanje ni uspelo: naslov pošiljatelja je morda ponarejen."
 
 #. interface
-#: crates/ui-egui/src/reading/remote.rs
+#: crates/ui-egui/src/reading/pictures_line.rs crates/ui-egui/src/reading/remote.rs
 #, fuzzy
 msgid "Your mail server didn't confirm that this message came from {sender}, so MailCraft won't remember them: a sender's address can be faked."
 msgstr "Vaš poštni strežnik ni potrdil, da je to sporočilo prišlo od {sender}, zato si ga MailCraft ne bo zapomnil: naslov pošiljatelja je mogoče ponarediti."

@@ -3445,7 +3445,9 @@ impl MailApp {
             graph_switch_tried: Default::default(),
             graph_switch_copy: None,
             graph_switch_waiting_shown: Default::default(),
-            overlay_scroll_bars: cfg!(target_os = "macos"),
+            // //// Neoffice — the web build too (upstream: a Mac's program only): in a hosting page's window the list had a lane with
+            // //// Neoffice — arrows at its right, where nothing else has one.
+            overlay_scroll_bars: cfg!(any(target_os = "macos", target_arch = "wasm32")),
             headless_shots: false,
             driven: false,
             fetch_driven: false,

@@ -390,7 +390,9 @@ pub(crate) fn side(app: &mut MailApp, ui: &mut Ui) {
     let carries_dictation = app.services.nora.as_ref().is_some_and(|host| host.dictation);
     // « Trier avec Nora »: what its flow and the pane's home need of the window, and what the person asked of it.
     let show_box = app.services.nora.as_ref().is_some_and(|host| host.mailboxes.len() > 1);
-    let home = Home { today: app.session.today(), changing: app.nora.sorting.changing(), shown: sorting_view::home_of(app), show_box };
+    // (Beside a message being written, what can be asked is about that message: the mailbox's sorting is not offered over it.)
+    let shown = if app.session.compose.is_some() { None } else { sorting_view::home_of(app) };
+    let home = Home { today: app.session.today(), changing: app.nora.sorting.changing(), shown, show_box };
     let mut sorted = None;
     let mut asks_shown = false;
     // Her questions in place of her conversation (`Assist::questions`), before « Trier avec Nora »'s flow; and the way back. Once

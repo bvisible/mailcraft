@@ -52,6 +52,10 @@ use crate::jmap_pictures::{JmapPictureJob, NoPicture};
 use crate::theme::{Tokens, regular, semibold};
 use crate::{MailApp, UiState, icons};
 
+// //// Neoffice — added: one line where the window goes without the rows over the list.
+#[path = "pictures_line.rs"]
+mod pictures_line;
+
 /// Most pictures asked for on behalf of one message while the program runs; the rest stay
 /// placeholders.
 pub const MAX_PER_MESSAGE: usize = 60;
@@ -750,6 +754,11 @@ pub fn line(app: &mut MailApp, ui: &mut Ui, m: &Message, doc: &Doc, access: Acce
             n => (count(tl!("{n} pictures couldn't be downloaded."), n), tl!("Point at one to see why.").to_string(), true),
         },
     };
+    // //// Neoffice — one line where the window goes without the rows over the list (an encrypted message keeps upstream's bar, and
+    // //// Neoffice — what it refuses).
+    if access == Access::Blocked && crate::light_chrome::on(app) && app.session.decrypted_authenticated(m.id).is_none() {
+        return pictures_line::show(app, ui, m, &lead, &rest, place, t);
+    }
     let hue = if trouble { t.orange } else { t.blue };
     notice(hue, t).show(ui, |ui| {
         ui.set_width(ui.available_width());

@@ -1984,19 +1984,19 @@ msgid "Always add a Digital signature to messages from this account"
 msgstr "Toujours ajouter une signature numérique aux messages de ce compte"
 
 #. interface
-#: crates/ui-egui/src/reading/remote.rs
+#: crates/ui-egui/src/reading/pictures_line.rs crates/ui-egui/src/reading/remote.rs
 #, fuzzy
 msgid "Always download pictures from everybody whose address ends this way. Remembered in the settings; File › Options lists the domains and takes them off again."
 msgstr "Toujours télécharger les images de toute personne dont l'adresse se termine ainsi. Mémorisé dans les paramètres ; Fichier › Options affiche la liste des domaines et permet de les retirer."
 
 #. android, interface
-#: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/PicturesBanner.kt crates/ui-egui/src/reading/remote.rs
+#: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/PicturesBanner.kt crates/ui-egui/src/reading/pictures_line.rs crates/ui-egui/src/reading/remote.rs
 #, fuzzy
 msgid "Always download pictures from {sender}"
 msgstr "Toujours télécharger les images de {sender}"
 
 #. android, interface
-#: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/PicturesBanner.kt crates/ui-egui/src/reading/remote.rs
+#: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/PicturesBanner.kt crates/ui-egui/src/reading/pictures_line.rs crates/ui-egui/src/reading/remote.rs
 msgid "Always from @{domain}"
 msgstr "Toujours de @{domain}"
 
@@ -6551,19 +6551,19 @@ msgid "Download messages in full:"
 msgstr "Télécharger les messages en entier :"
 
 #. android, interface
-#: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/PicturesBanner.kt crates/ui-egui/src/reading/remote.rs
+#: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/PicturesBanner.kt crates/ui-egui/src/reading/pictures_line.rs crates/ui-egui/src/reading/remote.rs
 #, fuzzy
 msgid "Download pictures"
 msgstr "Télécharger les images"
 
 #. interface
-#: crates/ui-egui/src/reading/remote.rs
+#: crates/ui-egui/src/reading/pictures_line.rs crates/ui-egui/src/reading/remote.rs
 #, fuzzy
 msgid "Download pictures in all mail"
 msgstr "Télécharger les images dans tous les courriers"
 
 #. interface
-#: crates/ui-egui/src/reading/remote.rs
+#: crates/ui-egui/src/reading/pictures_line.rs crates/ui-egui/src/reading/remote.rs
 #, fuzzy
 msgid "Download pictures in every message without asking, except in Junk E-mail. It asks first; File › Options turns it off again."
 msgstr "Télécharger les images de chaque message sans demander, sauf dans Courrier indésirable. Une question est posée d'abord ; Fichier › Options le désactive à nouveau."
@@ -17043,8 +17043,8 @@ msgstr "Image à côté du texte"
 msgid "Picture size"
 msgstr "Taille de l'image"
 
-#. android, command label, ribbon
-#: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/Navigation.kt crates/engine/src/cmd/picture.rs crates/ui-egui/src/ribbon.rs
+#. android, command label, interface, ribbon
+#: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/Navigation.kt crates/engine/src/cmd/picture.rs crates/ui-egui/src/reading/pictures_line.rs crates/ui-egui/src/ribbon.rs
 msgid "Pictures"
 msgstr "Images"
 
@@ -17980,7 +17980,7 @@ msgid "Remember passwords and sign-ins on this computer"
 msgstr "Mémoriser les mots de passe et les connexions sur cet ordinateur"
 
 #. interface
-#: crates/ui-egui/src/reading/remote.rs
+#: crates/ui-egui/src/reading/pictures_line.rs crates/ui-egui/src/reading/remote.rs
 #, fuzzy
 msgid "Remembered in the settings; File › Options lists the senders and takes them off again."
 msgstr "Mémorisé dans les paramètres ; Fichier › Options affiche la liste des expéditeurs et permet de les retirer."
@@ -21040,7 +21040,7 @@ msgid "Show the whole original"
 msgstr "Afficher tout l'original"
 
 #. interface
-#: crates/ui-egui/src/reading/remote.rs
+#: crates/ui-egui/src/reading/pictures_line.rs crates/ui-egui/src/reading/remote.rs
 #, fuzzy
 msgid "Show this message's pictures, this once. Whoever sent it can then tell that you opened it."
 msgstr "Afficher les images de ce message, cette fois seulement. Son expéditeur pourra alors savoir que vous l'avez ouvert."
@@ -29781,7 +29781,7 @@ msgid "Your mail server checked where this message came from, and the check fail
 msgstr "Votre serveur de messagerie a vérifié la provenance de ce message, et la vérification a échoué : l'adresse de l'expéditeur est peut-être falsifiée."
 
 #. interface
-#: crates/ui-egui/src/reading/remote.rs
+#: crates/ui-egui/src/reading/pictures_line.rs crates/ui-egui/src/reading/remote.rs
 #, fuzzy
 msgid "Your mail server didn't confirm that this message came from {sender}, so MailCraft won't remember them: a sender's address can be faked."
 msgstr "Votre serveur de messagerie n'a pas confirmé que ce message vient de {sender}, MailCraft ne le mémorisera donc pas : l'adresse d'un expéditeur peut être falsifiée."

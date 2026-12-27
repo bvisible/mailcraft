@@ -96,6 +96,34 @@ fn pointing_at_the_greyed_option_says_why() {
     assert!(says(&harness, why), "pointing at the words beside it says why");
 }
 
+// //// Neoffice — added: where the window goes without the rows over the list (pictures_line.rs).
+/// One line: that they are not downloaded, « Download pictures », and the other choices in « … », refused as on the bar.
+#[test]
+fn without_the_rows_over_the_list_it_is_one_line_and_a_menu() {
+    let mut unvouched = web_message(0, "news@shop.example", "Not vouched", &pictures());
+    unvouched.headers.clear();
+    let vouched = web_message(1, "news@shop.example", "Vouched", &pictures());
+    let (mut app, ids) = app_with(vec![unvouched, vouched]);
+    app.session.keeps_local = false;
+    let _host = Host::answering(&mut app, |_| Ok(png(40, 30)));
+    let mut harness = window(app, (1280.0, 800.0));
+    for (id, remembers) in [(ids[0], false), (ids[1], true)] {
+        select(&mut harness, id);
+        assert!(says(&harness, "Pictures not downloaded.") && !says(&harness, "Always"), "the choices wait in the menu");
+        let more = harness.state().hit.rect("picturesMore", id).expect("the menu");
+        let download = harness.state().hit.rect("downloadPictures", id).expect("the link");
+        assert!((more.center().y - download.center().y).abs() < 3.0, "one line: {more:?} {download:?}");
+        crate::people_view::testing::click(&mut harness, more.center(), egui::PointerButton::Primary, 1);
+        assert!(says(&harness, ALWAYS) && says(&harness, "Download pictures in all mail"));
+        assert_eq!(says(&harness, "Always from @shop.example"), remembers);
+        let at = harness.get_by_label(ALWAYS).rect().center();
+        crate::people_view::testing::click(&mut harness, at, egui::PointerButton::Primary, 1);
+        assert_eq!(harness.state().ui.picture_senders.len(), usize::from(remembers), "a sender the server didn't vouch for is not remembered");
+        harness.key_press(egui::Key::Escape);
+        harness.run_steps(3);
+    }
+}
+
 /// Rest the pointer on what says `label` for long enough for its tip to show.
 fn point_at(harness: &mut super::Window, label: &str) {
     let at = harness.get_by_label(label).rect().center();

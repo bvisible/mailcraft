@@ -379,6 +379,12 @@ pub(crate) struct Layout {
     /// except when it is made anew (the theme's text settings changed, or it was full): then the
     /// glyphs the galleys point at are gone, and everything is laid out again.
     atlas: f32,
+    // //// Neoffice — added: how full it is is told by whole rows of glyphs, so a texture made anew is often as full as the one
+    // //// Neoffice — before it (the theme changed while a message was written, a font came for Nora's pane), and the body was drawn
+    // //// Neoffice — with other letters' pieces. egui forgets every text it laid out with the texture: this one, asked for again
+    // //// Neoffice — at each sync, is another then.
+    /// A text egui remembers for as long as the font texture is the same.
+    probe: Option<Arc<Galley>>,
     /// How many paragraphs were laid out so far, for tests.
     laid: usize,
     /// How many times egui laid out a paragraph's text so far, for tests.
@@ -409,7 +415,11 @@ impl Layout {
         width: f32,
     ) -> bool {
         let atlas = ctx.fonts(|f| f.font_atlas_fill_ratio());
-        if self.key != Some(key) || atlas < self.atlas {
+        // //// Neoffice — (`probe`.)
+        let probe = ctx.fonts_mut(|f| f.layout_no_wrap("·".to_owned(), regular(12.0), egui::Color32::TRANSPARENT));
+        let anew = !self.probe.as_ref().is_some_and(|known| Arc::ptr_eq(known, &probe));
+        self.probe = Some(probe);
+        if self.key != Some(key) || atlas < self.atlas || anew {
             self.paras.clear();
             self.key = Some(key);
         }
@@ -2570,6 +2580,11 @@ mod light_page_tests;
 #[cfg(test)]
 #[path = "zoom_tests.rs"]
 mod zoom_tests;
+
+// //// Neoffice — added.
+#[cfg(test)]
+#[path = "stale_glyphs_tests.rs"]
+mod stale_glyphs_tests;
 
 /// The HTML is one picture and nothing else that reads (a browser's Copy Image, #1217). A table
 /// or a rule (whose words `Block::text` doesn't hold) or a second picture is more than the one
