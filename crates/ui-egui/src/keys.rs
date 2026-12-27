@@ -111,6 +111,9 @@ fn is_window(ctx: &egui::Context, layer: LayerId) -> bool {
     layer.order == Order::Middle
         && layer != crate::dialogs::scrim_layer()
         && layer != crate::reminders::embedded_layer()
+        // //// Neoffice — nor is Nora's bar over the list: as it came back with the list it was the window in front, and Enter
+        // //// Neoffice — on the message selected went to it (nora/ask_bar.rs). Typed in, it has its keys as any field.
+        && layer != crate::nora::ask_bar::layer()
         && ctx.memory(|m| m.areas().is_visible(&layer) && m.areas().parent_layer(layer).is_none())
 }
 

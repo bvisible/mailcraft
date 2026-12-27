@@ -326,3 +326,26 @@ fn ask_bar_screens_in_french() {
         }
     }
 }
+
+/// A message shut in the list's place (mail_view/reading_over.rs): the bar comes back with the list, and is no window to the keys,
+/// so Enter opens the message selected. Seen on a real tab on 2026-12-27: the bar had Enter, and nothing opened.
+#[test]
+fn enter_opens_the_message_selected_when_the_bar_comes_back_with_the_list() {
+    let (mut app, _) = hosted(answers::state(false, "", true), false);
+    app.execute("view.readingPane", json!({"value": "over"})).unwrap();
+    app.execute("mail.select", json!({"ids": []})).unwrap();
+    let mut h = window(app);
+    assert!(shown(&h, "noraAsk"));
+    h.state_mut().run("mail.next", json!({})).unwrap();
+    h.run_steps(3);
+    let id = h.state().session.reading().expect("one selected");
+    h.state_mut().run("mail.select", json!({"id": id})).unwrap();
+    h.run_steps(4);
+    assert!(shown(&h, "readingPane") && !shown(&h, "noraAsk"));
+    crate::people_view::testing::key(&mut h, Key::Escape);
+    h.run_steps(4);
+    assert!(!shown(&h, "readingPane") && shown(&h, "noraAsk"));
+    crate::people_view::testing::key(&mut h, Key::Enter);
+    h.run_steps(4);
+    assert!(shown(&h, "readingPane"), "Enter opens it");
+}

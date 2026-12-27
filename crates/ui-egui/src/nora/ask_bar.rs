@@ -206,6 +206,11 @@ fn opaque(under: egui::Color32, over: egui::Color32) -> egui::Color32 {
     under.lerp_to_gamma(egui::Color32::from_rgb(r, g, b), f32::from(a) / 255.0)
 }
 
+/// The layer the bar is drawn in, which is no window to the keys (keys.rs).
+pub(crate) fn layer() -> egui::LayerId {
+    egui::LayerId::new(egui::Order::Middle, EguiId::unique("nora_ask_bar"))
+}
+
 /// The bar and the line above it, over the list whose room is `room` (its rows ending at `rows_end`, where the scroll bar's lane
 /// starts), in a layer of their own above it, on a veil of the list's paper through which the rows under them still read (a fade
 /// above it). Only the line and the bar take the pointer: a row seen through the veil beside them is clicked as anywhere else.
@@ -230,7 +235,7 @@ pub(crate) fn show(app: &mut MailApp, ui: &mut Ui, room: Rect, rows_end: f32) {
     let mut hide = None;
     // What takes the pointer: the bar (the area is its own, from its corner), and the line (its own `nora_hint_line`), nothing
     // beside them.
-    egui::Area::new(EguiId::unique("nora_ask_bar")).order(egui::Order::Middle).fixed_pos(bar.min).show(ui.ctx(), |ui| {
+    egui::Area::new(layer().id).order(egui::Order::Middle).fixed_pos(bar.min).show(ui.ctx(), |ui| {
         let _ = ui.allocate_rect(bar, Sense::hover());
         app.hit.add("noraBackdrop", 0, block);
         // The veil: clear above, then a little of the paper, a little more down to the foot. (Drawn by the area's painter, it
