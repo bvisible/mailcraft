@@ -1037,6 +1037,40 @@ fn a_reply_is_written_where_the_message_was_and_the_list_keeps_its_width() {
     }
 }
 
+/// Found on a real tab on 2026-12-27: the menu went to the folder, and the reply hid it.
+#[test]
+fn a_folder_asked_for_while_a_reply_is_written_in_the_lists_place_shows_beside_it() {
+    let mut w = spark_window();
+    let ids = drawn(&mut w);
+    click(&mut w, "message", ids[0]);
+    w.run_steps(4);
+    w.state_mut().run("mail.reply", json!({})).unwrap();
+    w.run_steps(4);
+    assert!(!has(&w, "mailList", 0));
+    w.state_mut().run("folder.select", json!({"kind": "drafts"})).unwrap();
+    w.run_steps(4);
+    let (list, reply) = (w.state().hit.rect("mailList", 0).expect("the folder"), w.state().hit.rect("readingPane", 0).expect("the reply"));
+    assert!(w.state().session.compose.is_some() && reply.min.x > list.min.x + 100.0, "{list:?} {reply:?}");
+    // The next one written has the list's place again.
+    w.state_mut().execute("compose.discard", json!({"confirmed": true})).unwrap();
+    w.state_mut().run("mail.new", json!({})).unwrap();
+    w.run_steps(4);
+    assert!(!has(&w, "mailList", 0));
+}
+
+/// Found on a phone on 2026-12-27: « Réagir » went out of the window.
+#[test]
+fn the_buttons_under_a_message_stay_in_a_phones_window() {
+    let mut w = spark_window();
+    w.set_size(egui::vec2(390.0, 1400.0));
+    w.run_steps(4);
+    let ids = drawn(&mut w);
+    w.state_mut().run("mail.select", json!({"id": ids[0]})).unwrap();
+    w.run_steps(6);
+    let react = w.state().hit.rect("react", ids[0]).expect("React");
+    assert!(react.max.x <= 390.0, "{react:?}");
+}
+
 #[test]
 fn mail_in_a_hosted_tab_has_no_rows_over_the_list_until_they_are_asked_for() {
     let mut w = spark_window();

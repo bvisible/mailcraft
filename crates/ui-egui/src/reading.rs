@@ -632,6 +632,10 @@ fn foot(app: &mut MailApp, ui: &mut Ui, m: &Arc<Message>, stored: bool) {
                     let _ = app.run(id, json!({}));
                 }
             }
+            // (Its own scope doesn't wrap by itself: on a phone it went out of the window.)
+            if ui.available_size_before_wrap().x < crate::widgets::icon_text_width(ui, react::label()) {
+                ui.end_row();
+            }
             ui.push_id(("react", m.id), |ui| react::button(app, ui, m));
         });
     });

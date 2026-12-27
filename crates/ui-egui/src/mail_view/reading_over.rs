@@ -61,6 +61,9 @@ pub(crate) struct Over {
     pub(crate) once: bool,
     /// The selection being made opens nothing (a right click's).
     pub(crate) peek: bool,
+    /// The message being written that stands at the right of the list, a folder having been asked for meanwhile
+    /// (`Session::compose_id`).
+    aside: Option<u64>,
 }
 
 fn slide_id() -> egui::Id {
@@ -159,7 +162,11 @@ pub(crate) fn before(app: &mut MailApp, id: &str, params: &Value) {
     let on = |key: &str| params.get(key).and_then(Value::as_bool) == Some(true);
     match id {
         "mail.select" if params.get("id").is_some() && !app.over.peek && !on("extend") && !on("range") && !on("open") => app.over.open = true,
-        "folder.select" | "view.allInboxes" => shut(app),
+        "folder.select" | "view.allInboxes" => {
+            shut(app);
+            // The folder shows beside what is being written, which stays: in the list's place it hid the folder asked for.
+            app.over.aside = app.session.compose_id();
+        }
         "ui.focusSearch" if page(app) => shut(app),
         _ => {}
     }
@@ -290,7 +297,7 @@ fn column(ui: &mut Ui, add: impl FnOnce(&mut Ui)) {
 /// The message being written, where one read would be: in the list's place, or at its right over the rows, which keep their width.
 /// (Not in a layer of its own, as the panel is: the fields' keys and lists are the window's.)
 pub(super) fn writing(app: &mut MailApp, ui: &mut Ui, t: &Tokens) {
-    let full = page(app);
+    let full = page(app) && (app.over.aside.is_none() || app.over.aside != app.session.compose_id());
     let mut at = Rect::NOTHING;
     egui::CentralPanel::default().frame(Frame::NONE.fill(t.surface)).show(ui, |ui| {
         let room = ui.max_rect();
