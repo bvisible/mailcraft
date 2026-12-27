@@ -33,6 +33,11 @@ ignore = [
     { id = "RUSTSEC-2026-0370", reason = "zvariant merged into zbus 6; zbus 5 waits on accesskit/atspi and secret-service" },
     { id = "RUSTSEC-2026-0371", reason = "zbus_names merged into zbus 6; zbus 5 waits on accesskit/atspi and secret-service" },
     { id = "RUSTSEC-2026-0372", reason = "zvariant_derive merged into zbus 6; zbus 5 waits on accesskit/atspi and secret-service" },
+    # //// Neoffice — RUSTSEC-2026-0724 (published 2026-12-27): zbus 5 stops reading from D-Bus after a message with an
+    # unknown header field. Fixed in 6.9.0 only, and accesskit_unix/atspi and secret-service still ask for zbus 5. zbus is a
+    # Linux desktop dependency: `cargo tree --target wasm32-unknown-unknown -i zbus` finds nothing, and the browser build
+    # is the only one this fork ships. Remove when the chain moves to zbus 6.9, or when upstream settles it.
+    { id = "RUSTSEC-2026-0724", reason = "zbus 5 on Linux desktop only, absent from the browser build this fork ships; drop when accesskit/atspi move to zbus 6.9" },
     # 2026-11-09: rPGP 0.21 (`mailcraft-openpgp`, #30) brings rsa 0.9 and crypto-bigint 0.5. Both
     # advisories are timing leaks of a *private* key while it signs or decrypts.
     # 2026-12-10: MailCraft now signs and decrypts with keys it holds (`mailcraft-keylock`, #2336).

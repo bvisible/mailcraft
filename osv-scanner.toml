@@ -13,6 +13,12 @@ reason = "Unmaintained notice, not a vulnerability: zbus_names was merged into z
 id = "RUSTSEC-2026-0372"
 reason = "Unmaintained notice, not a vulnerability: zvariant_derive was merged into zbus 6; zbus 5 waits on accesskit/atspi and secret-service"
 
+# //// Neoffice — zbus 5 on Linux desktop only, absent from the browser build this fork ships (the reason is in deny.toml).
+# Remove with its twin there, when accesskit/atspi and secret-service move to zbus 6.9.
+[[IgnoredVulns]]
+id = "RUSTSEC-2026-0724"
+reason = "zbus 5 stops reading from D-Bus after an unknown header field; Linux desktop only, absent from the browser build this fork ships"
+
 [[IgnoredVulns]]
 id = "RUSTSEC-2023-0071"
 reason = "rsa Marvin attack: a timing leak of a private key while it decrypts or signs. rsa is reached only through rPGP 0.21, whose RSA code never runs on a key MailCraft holds: mailcraft-keylock's SecretKey is made only by make_key or check_secret_key, both of which hold it to SLH-DSA-SHAKE-256s and ML-KEM-1024+X448, and mailcraft-openpgp only verifies. This ignore must be justified again before MailCraft signs or decrypts with any other kind of key it holds (#30, #2336; kept in step with deny.toml)"
