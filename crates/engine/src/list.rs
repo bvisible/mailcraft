@@ -224,9 +224,15 @@ pub(crate) fn group_of(s: &Session, id: Id) -> Option<String> {
     heading(s, m, s.today()).map(|h| h.key(s.view.sort))
 }
 
+// //// Neoffice — the pinned messages of every mailbox as one list (gathered.rs) are all under Pinned, which is its name: by day there.
+fn pinned_apart(s: &Session) -> bool {
+    s.gathered() != Some(crate::gathered::Gathered::Flagged)
+}
+
 fn heading(s: &Session, m: &Message, today: Date) -> Option<Heading> {
     match s.view.sort {
-        _ if m.pinned => Some(Heading::Pinned),
+        // //// Neoffice — (`pinned_apart`)
+        _ if m.pinned && pinned_apart(s) => Some(Heading::Pinned),
         SortBy::Date => Some(Heading::Date(date_group(s, m, today))),
         _ => group_label(s, m).map(Heading::Words),
     }
@@ -246,7 +252,8 @@ impl<F: Fn(Timestamp) -> i32> Headings<'_, F> {
     fn of(&mut self, m: &Message) -> Option<Heading> {
         let s = self.s;
         match s.view.sort {
-            _ if m.pinned => Some(Heading::Pinned),
+            // //// Neoffice — (`pinned_apart`)
+            _ if m.pinned && pinned_apart(s) => Some(Heading::Pinned),
             SortBy::Date => {
                 let at = when(m);
                 let day = mailcraft_time::DateTime::from_timestamp(at, (self.offsets)(at)).date;

@@ -496,6 +496,7 @@ const SAFE: &[&str] = &[
     // //// Neoffice — how a hosted tab lays Mail out (the interface's reading_over.rs and light_chrome.rs).
     "ui.readingInPane",
     "ui.fullChrome",
+    "ui.composeFormat",
     "ui.ribbonMode",
     // Marks drawn over a message or a signature while it is edited. They are not part of it (#1278).
     "ui.showFormattingMarks",

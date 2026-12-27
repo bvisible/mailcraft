@@ -2563,6 +2563,11 @@ msgid "Answer Nora…"
 msgstr ""
 
 #. interface
+#: crates/ui-egui/src/nora/starters.rs
+msgid "Answer that I agree."
+msgstr ""
+
+#. interface
 #: crates/ui-egui/src/reading/invitation.rs
 #, fuzzy
 msgid "Answer the invitation in your calendar. The organizer can't be written to from this account."
@@ -2940,7 +2945,7 @@ msgid "Ask Nora about the message you are reading, or to write your reply. Nothi
 msgstr ""
 
 #. interface
-#: crates/ui-egui/src/nora/ask_bar.rs crates/ui-egui/src/nora/assist.rs
+#: crates/ui-egui/src/nora/ask_bar.rs crates/ui-egui/src/nora/assist.rs crates/ui-egui/src/nora/band.rs
 msgid "Ask Nora…"
 msgstr ""
 
@@ -3202,7 +3207,7 @@ msgid "At the time of the event"
 msgstr "Ob času dogodka"
 
 #. interface
-#: crates/ui-egui/src/compose.rs crates/ui-egui/src/pick_item.rs
+#: crates/ui-egui/src/compose.rs crates/ui-egui/src/compose/light.rs crates/ui-egui/src/pick_item.rs
 #, fuzzy
 msgid "Attach"
 msgstr "Priloži"
@@ -3555,7 +3560,7 @@ msgid "Back to the conversation"
 msgstr ""
 
 #. interface
-#: crates/ui-egui/src/mail_view/header.rs crates/ui-egui/src/mail_view/reading_over.rs
+#: crates/ui-egui/src/compose/light.rs crates/ui-egui/src/mail_view/header.rs crates/ui-egui/src/mail_view/reading_over.rs
 msgid "Back to the list"
 msgstr ""
 
@@ -4932,6 +4937,11 @@ msgid "Clear the flag"
 msgstr "Počisti zastavico"
 
 #. interface
+#: crates/ui-egui/src/reading.rs
+msgid "Click for what {name} can be opened with; double-click to open it"
+msgstr ""
+
+#. interface
 #: crates/ui-egui/src/compose.rs
 #, fuzzy
 msgid "Click here to choose the certificate or key to sign with, or turn Sign off"
@@ -4974,7 +4984,7 @@ msgid "Clock"
 msgstr "Ura"
 
 #. android, interface, ribbon
-#: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/AttachmentsView.kt apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/CalendarEditor.kt apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/IncomingLayers.kt crates/ui-egui/src/account_setup.rs crates/ui-egui/src/account_setup/exchange.rs crates/ui-egui/src/compose.rs crates/ui-egui/src/dialogs.rs crates/ui-egui/src/exchanges_pane.rs crates/ui-egui/src/find_replace.rs crates/ui-egui/src/folder_properties.rs crates/ui-egui/src/forms.rs crates/ui-egui/src/import_pst.rs crates/ui-egui/src/mail_view/done.rs crates/ui-egui/src/mail_view/new_senders.rs crates/ui-egui/src/mail_view/reading_over.rs crates/ui-egui/src/mailbox_encryption.rs crates/ui-egui/src/meeting_dialogs.rs crates/ui-egui/src/meeting_dialogs/share.rs crates/ui-egui/src/merge_contacts.rs crates/ui-egui/src/nora/ask_bar.rs crates/ui-egui/src/nora/assist.rs crates/ui-egui/src/nora/ready.rs crates/ui-egui/src/nora/sorting_view.rs crates/ui-egui/src/reminders.rs crates/ui-egui/src/report_problem.rs crates/ui-egui/src/ribbon.rs crates/ui-egui/src/senders.rs crates/ui-egui/src/spelling_dialog.rs crates/ui-egui/src/stream_correct.rs crates/ui-egui/src/symbol.rs crates/ui-egui/src/sync_panel.rs crates/ui-egui/src/tasks_view.rs crates/ui-egui/src/view_source.rs
+#: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/AttachmentsView.kt apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/CalendarEditor.kt apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/IncomingLayers.kt crates/ui-egui/src/account_setup.rs crates/ui-egui/src/account_setup/exchange.rs crates/ui-egui/src/compose.rs crates/ui-egui/src/compose/light.rs crates/ui-egui/src/dialogs.rs crates/ui-egui/src/exchanges_pane.rs crates/ui-egui/src/find_replace.rs crates/ui-egui/src/folder_properties.rs crates/ui-egui/src/forms.rs crates/ui-egui/src/import_pst.rs crates/ui-egui/src/mail_view/done.rs crates/ui-egui/src/mail_view/new_senders.rs crates/ui-egui/src/mail_view/reading_over.rs crates/ui-egui/src/mailbox_encryption.rs crates/ui-egui/src/meeting_dialogs.rs crates/ui-egui/src/meeting_dialogs/share.rs crates/ui-egui/src/merge_contacts.rs crates/ui-egui/src/nora/ask_bar.rs crates/ui-egui/src/nora/assist.rs crates/ui-egui/src/nora/ready.rs crates/ui-egui/src/nora/sorting_view.rs crates/ui-egui/src/reminders.rs crates/ui-egui/src/report_problem.rs crates/ui-egui/src/ribbon.rs crates/ui-egui/src/senders.rs crates/ui-egui/src/spelling_dialog.rs crates/ui-egui/src/stream_correct.rs crates/ui-egui/src/symbol.rs crates/ui-egui/src/sync_panel.rs crates/ui-egui/src/tasks_view.rs crates/ui-egui/src/view_source.rs
 #, fuzzy
 msgid "Close"
 msgstr "Zapri"
@@ -6151,6 +6161,11 @@ msgid "Decline and Tell the Organizer"
 msgstr "Zavrni in obvesti organizatorja"
 
 #. interface
+#: crates/ui-egui/src/nora/starters.rs
+msgid "Decline politely."
+msgstr ""
+
+#. interface
 #: crates/ui-egui/src/dialogs.rs
 #, fuzzy
 msgid "Decline the Others and Tell Their Organizers"
@@ -6227,7 +6242,7 @@ msgstr[2] "{n} odložena sporočila: naslednje se pošlje {when}"
 msgstr[3] "{n} odloženih sporočil: naslednje se pošlje {when}"
 
 #. interface
-#: crates/ui-egui/src/compose.rs
+#: crates/ui-egui/src/compose.rs crates/ui-egui/src/compose/light.rs
 #, fuzzy
 msgid "Delayed until {when}"
 msgstr "Odloženo do {when}"
@@ -6624,7 +6639,7 @@ msgid "Direct Replies To"
 msgstr "Usmeri odgovore na"
 
 #. android, command label, interface, ribbon
-#: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/ComposerScreen.kt crates/engine/src/cmd/compose.rs crates/ui-egui/src/compose.rs crates/ui-egui/src/dialogs.rs crates/ui-egui/src/ribbon.rs
+#: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/ComposerScreen.kt crates/engine/src/cmd/compose.rs crates/ui-egui/src/compose.rs crates/ui-egui/src/compose/light.rs crates/ui-egui/src/dialogs.rs crates/ui-egui/src/ribbon.rs
 #, fuzzy
 msgid "Discard"
 msgstr "Zavrzi"
@@ -7087,7 +7102,7 @@ msgid "Downloading {done} of {all} · {large} large messages download when opene
 msgstr "Prenašanje {done} od {all} · {large} velikih sporočil se prenese ob odprtju"
 
 #. interface, ribbon
-#: crates/ui-egui/src/compose.rs crates/ui-egui/src/ribbon.rs
+#: crates/ui-egui/src/compose.rs crates/ui-egui/src/compose/light.rs crates/ui-egui/src/ribbon.rs
 #, fuzzy
 msgid "Draft"
 msgstr "Osnutek"
@@ -8626,8 +8641,8 @@ msgstr "Oblika"
 msgid "Format Painter"
 msgstr "Preslikovalnik oblik"
 
-#. ribbon location
-#: crates/engine/src/cmd/edit.rs crates/engine/src/cmd/format.rs crates/ui-egui/src/lib.rs
+#. interface, ribbon location
+#: crates/engine/src/cmd/edit.rs crates/engine/src/cmd/format.rs crates/ui-egui/src/compose/light.rs crates/ui-egui/src/lib.rs
 #, fuzzy
 msgid "Format Text"
 msgstr "Oblikovanje besedila"
@@ -8656,7 +8671,7 @@ msgid "Forums"
 msgstr "Forumi"
 
 #. android, command label, interface, name, ribbon
-#: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/Reply.kt crates/engine/src/cmd/calendar/meeting.rs crates/engine/src/cmd/compose.rs crates/engine/src/cmd/view.rs crates/ui-egui/src/compose.rs crates/ui-egui/src/forms.rs crates/ui-egui/src/light_heads.rs crates/ui-egui/src/mail_view.rs crates/ui-egui/src/meeting_dialogs.rs crates/ui-egui/src/reading.rs crates/ui-egui/src/ribbon.rs
+#: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/Reply.kt crates/engine/src/cmd/calendar/meeting.rs crates/engine/src/cmd/compose.rs crates/engine/src/cmd/view.rs crates/ui-egui/src/compose.rs crates/ui-egui/src/compose/light.rs crates/ui-egui/src/forms.rs crates/ui-egui/src/light_heads.rs crates/ui-egui/src/mail_view.rs crates/ui-egui/src/meeting_dialogs.rs crates/ui-egui/src/reading.rs crates/ui-egui/src/ribbon.rs
 #, fuzzy
 msgid "Forward"
 msgstr "Posreduj"
@@ -10506,7 +10521,7 @@ msgid "Insert Link"
 msgstr "Vstavi povezavo"
 
 #. command label, interface, ribbon
-#: crates/engine/src/cmd/signature.rs crates/ui-egui/src/ribbon.rs crates/ui-egui/src/signatures.rs
+#: crates/engine/src/cmd/signature.rs crates/ui-egui/src/compose/light.rs crates/ui-egui/src/ribbon.rs crates/ui-egui/src/ribbon/compose_row.rs crates/ui-egui/src/signatures.rs
 #, fuzzy
 msgid "Insert Picture"
 msgstr "Vstavi sliko"
@@ -11660,7 +11675,7 @@ msgid "Lines deleted"
 msgstr "Izbrisane vrstice"
 
 #. android, command label, interface, ribbon
-#: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/ComposerScreen.kt crates/engine/src/cmd/format.rs crates/ui-egui/src/ribbon.rs crates/ui-egui/src/security.rs crates/ui-egui/src/signatures.rs
+#: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/ComposerScreen.kt crates/engine/src/cmd/format.rs crates/ui-egui/src/compose/light.rs crates/ui-egui/src/ribbon.rs crates/ui-egui/src/ribbon/compose_row.rs crates/ui-egui/src/security.rs crates/ui-egui/src/signatures.rs
 #, fuzzy
 msgid "Link"
 msgstr "Povezava"
@@ -13382,7 +13397,7 @@ msgid "Month"
 msgstr "Mesec"
 
 #. android, interface
-#: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/ComposerScreen.kt apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/MovePerson.kt apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/ReadingToolbar.kt crates/ui-egui/src/light_heads.rs crates/ui-egui/src/mail_view/header.rs crates/ui-egui/src/mail_view/reading_over.rs
+#: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/ComposerScreen.kt apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/MovePerson.kt apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/ReadingToolbar.kt crates/ui-egui/src/compose/light.rs crates/ui-egui/src/light_heads.rs crates/ui-egui/src/mail_view/header.rs crates/ui-egui/src/mail_view/reading_over.rs crates/ui-egui/src/notes_view.rs
 #, fuzzy
 msgid "More"
 msgstr "Več"
@@ -14218,7 +14233,7 @@ msgid "New mail only, Primary mail only"
 msgstr "Samo nova pošta, samo primarna pošta"
 
 #. android, interface, what a command says
-#: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/ComposerScreen.kt apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/Shell.kt crates/mobile/src/sync.rs crates/ui-egui/src/alerts.rs crates/ui-egui/src/compose.rs
+#: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/ComposerScreen.kt apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/Shell.kt crates/mobile/src/sync.rs crates/ui-egui/src/alerts.rs crates/ui-egui/src/compose.rs crates/ui-egui/src/compose/light.rs
 #, fuzzy
 msgid "New message"
 msgstr "Novo sporočilo"
@@ -15648,7 +15663,7 @@ msgid "Not read yet."
 msgstr "Še ni prebrano."
 
 #. interface
-#: crates/ui-egui/src/compose.rs crates/ui-egui/src/notes_view.rs
+#: crates/ui-egui/src/compose.rs crates/ui-egui/src/compose/light.rs crates/ui-egui/src/notes_view.rs
 #, fuzzy
 msgid "Not saved"
 msgstr "Ni shranjeno"
@@ -16828,12 +16843,12 @@ msgid "Open in a Window of Its Own"
 msgstr "Odpri v svojem oknu"
 
 #. interface
-#: crates/ui-egui/src/mail_view/reading_over.rs
+#: crates/ui-egui/src/compose/light.rs crates/ui-egui/src/mail_view/reading_over.rs
 msgid "Open in full page"
 msgstr ""
 
 #. interface
-#: crates/ui-egui/src/mail_view/reading_over.rs
+#: crates/ui-egui/src/compose/light.rs crates/ui-egui/src/mail_view/reading_over.rs
 msgid "Open in the side panel"
 msgstr ""
 
@@ -17771,7 +17786,7 @@ msgstr ""
 "v oknu"
 
 #. command label, interface
-#: crates/engine/src/cmd/compose.rs crates/ui-egui/src/compose.rs
+#: crates/engine/src/cmd/compose.rs crates/ui-egui/src/compose.rs crates/ui-egui/src/compose/light.rs
 #, fuzzy
 msgid "Pop Out"
 msgstr "Odpri v oknu"
@@ -19092,7 +19107,7 @@ msgid "Replies and forwards"
 msgstr "Odgovori in posredovanja"
 
 #. android, command label, interface, ribbon
-#: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/NoticeActions.kt apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/NoticeButtons.kt apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/Reply.kt apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/RowActionsSheet.kt crates/engine/src/cmd/compose.rs crates/ui-egui/src/compose.rs crates/ui-egui/src/mail_view.rs crates/ui-egui/src/reading.rs crates/ui-egui/src/ribbon.rs
+#: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/NoticeActions.kt apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/NoticeButtons.kt apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/Reply.kt apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/RowActionsSheet.kt crates/engine/src/cmd/compose.rs crates/ui-egui/src/compose.rs crates/ui-egui/src/compose/light.rs crates/ui-egui/src/mail_view.rs crates/ui-egui/src/reading.rs crates/ui-egui/src/ribbon.rs
 #, fuzzy
 msgid "Reply"
 msgstr "Odgovori"
@@ -19114,7 +19129,7 @@ msgid "Reply All"
 msgstr "Odgovori vsem"
 
 #. android, interface
-#: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/Reply.kt crates/ui-egui/src/compose.rs
+#: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/Reply.kt crates/ui-egui/src/compose.rs crates/ui-egui/src/compose/light.rs
 #, fuzzy
 msgid "Reply all"
 msgstr "Odgovori vsem"
@@ -19876,7 +19891,7 @@ msgid "Saved the message to {name}, written from what this computer keeps of it:
 msgstr "Sporočilo je shranjeno v {name}, zapisano iz tega, kar hrani ta računalnik: ne bajt za bajtom, kot je bilo prejeto"
 
 #. android, interface
-#: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/ComposerScreen.kt crates/ui-egui/src/compose.rs
+#: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/ComposerScreen.kt crates/ui-egui/src/compose.rs crates/ui-egui/src/compose/light.rs
 #, fuzzy
 msgid "Saved to Drafts"
 msgstr "Shranjeno v Osnutke"
@@ -20131,7 +20146,7 @@ msgid "Search by subject or sender"
 msgstr "Išči po zadevi ali pošiljatelju"
 
 #. interface
-#: crates/ui-egui/src/light_chrome.rs crates/ui-egui/src/mail_view/reading_over.rs crates/ui-egui/src/ribbon.rs
+#: crates/ui-egui/src/light_chrome.rs crates/ui-egui/src/mail_view/reading_over.rs crates/ui-egui/src/ribbon.rs crates/ui-egui/src/ribbon/compose_row.rs
 #, fuzzy
 msgid "Search commands"
 msgstr "Išči ukaze"
@@ -20400,7 +20415,7 @@ msgid "Selecting works in the message being written, and none is: Nora reads a m
 msgstr ""
 
 #. android, command label, interface, ribbon
-#: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/ComposerScreen.kt crates/engine/src/cmd/compose.rs crates/ui-egui/src/agent_gate.rs crates/ui-egui/src/compose.rs crates/ui-egui/src/dialogs.rs crates/ui-egui/src/forms.rs crates/ui-egui/src/meeting_dialogs.rs crates/ui-egui/src/nora/ready.rs crates/ui-egui/src/reading/unsubscribe.rs crates/ui-egui/src/ribbon.rs crates/ui-egui/src/send_later.rs
+#: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/ComposerScreen.kt crates/engine/src/cmd/compose.rs crates/ui-egui/src/agent_gate.rs crates/ui-egui/src/compose.rs crates/ui-egui/src/compose/light.rs crates/ui-egui/src/dialogs.rs crates/ui-egui/src/forms.rs crates/ui-egui/src/meeting_dialogs.rs crates/ui-egui/src/nora/ready.rs crates/ui-egui/src/reading/unsubscribe.rs crates/ui-egui/src/ribbon.rs crates/ui-egui/src/send_later.rs
 #, fuzzy
 msgid "Send"
 msgstr "Pošlji"
@@ -21627,6 +21642,11 @@ msgstr ""
 msgid "Show the Tabs and the Ribbon"
 msgstr ""
 
+#. command label
+#: crates/ui-egui/src/lib.rs
+msgid "Show the Text's Format"
+msgstr ""
+
 #. interface
 #: crates/ui-egui/src/calendar_view.rs
 #, fuzzy
@@ -22029,7 +22049,7 @@ msgid "Sign-ins in the system's credential store"
 msgstr "Prijave v shrambi poverilnic sistema"
 
 #. android, command label, interface, ribbon
-#: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/SettingsPages.kt crates/engine/src/cmd/compose.rs crates/ui-egui/src/ribbon.rs crates/ui-egui/src/signature_files.rs
+#: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/SettingsPages.kt crates/engine/src/cmd/compose.rs crates/ui-egui/src/compose/light.rs crates/ui-egui/src/ribbon.rs crates/ui-egui/src/signature_files.rs
 #, fuzzy
 msgid "Signature"
 msgstr "Podpis"
@@ -30115,6 +30135,21 @@ msgstr "Piši"
 #, fuzzy
 msgid "Write a Note with the Response…"
 msgstr "Napiši opombo z odgovorom…"
+
+#. interface
+#: crates/ui-egui/src/nora/starters.rs
+msgid "Write a message that proposes a meeting."
+msgstr ""
+
+#. interface
+#: crates/ui-egui/src/nora/starters.rs
+msgid "Write a polite reminder."
+msgstr ""
+
+#. interface
+#: crates/ui-egui/src/nora/starters.rs
+msgid "Write a thank-you message."
+msgstr ""
 
 #. interface
 #: crates/ui-egui/src/nora/assist.rs

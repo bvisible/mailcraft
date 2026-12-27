@@ -23,8 +23,10 @@ mod font_tests;
 #[cfg(test)]
 mod forwarded_logo_tests;
 pub(crate) mod from_list;
+// //// Neoffice — a message being written in a hosting page's tab without the rows over the content: its head and its foot.
 #[cfg(test)]
 mod from_list_tests;
+pub(crate) mod light;
 mod picture_size;
 // //// Neoffice — the body takes its own keys when a frame holds keys and a click (`crate::input_order`).
 #[cfg(test)]
@@ -268,6 +270,8 @@ impl Shown {
 
 /// The message being written in the reading pane.
 pub fn show(app: &mut MailApp, ui: &mut Ui) {
+    // //// Neoffice — (the row over it, where the ribbon isn't: compose/light.rs.)
+    light::head(app, ui, false);
     show_in(app, ui, None, true);
 }
 
@@ -304,7 +308,10 @@ pub(crate) fn show_in(app: &mut MailApp, ui: &mut Ui, window: Option<u64>, keybo
 
     // In the reading pane, what this is and the actions; a window of its own has them in its
     // ribbon, and Send beside the lines, as a message's window has it (#286).
-    if window.is_none() {
+    // //// Neoffice — or at its foot, where the ribbon isn't (compose/light.rs): laid out first, the message takes what is left.
+    if light::on(app, window) {
+        light::foot(app, ui);
+    } else if window.is_none() {
         action_bar(app, ui, &c, window);
     }
     // A message that just opened has the keyboard: To for a new one, the body for a reply. Not
@@ -663,7 +670,8 @@ fn header(app: &mut MailApp, ui: &mut Ui, c: &Shown, focus_to: bool) {
     // Ribbon tabs and menus are tools for the text being edited. Clicking through them should
     // leave the field and its selection in place until the chosen action runs.
     let ctx = ui.ctx().clone();
-    let keeps_focus = ctx.input(|i| i.pointer.interact_pos()).is_some_and(|pos| app.hit.contains(&["ribbonBand", "ribbonTab", "ribbonPopup"], pos));
+    let keeps_focus =
+        ctx.input(|i| i.pointer.interact_pos()).is_some_and(|pos| app.hit.contains(&["ribbonBand", "ribbonTab", "ribbonPopup", "composeFoot"], pos)); // //// Neoffice — the foot too (compose/light.rs)
     let was = ctx.options(|o| o.input_options.surrender_focus_on);
     if keeps_focus {
         ctx.options_mut(|o| o.input_options.surrender_focus_on = egui::SurrenderFocusOn::Never);
@@ -733,20 +741,28 @@ fn header_fields(app: &mut MailApp, ui: &mut Ui, c: &Shown, focus_to: bool) {
     // //// Neoffice — a hosting page's tab keeps the Cc line and a quiet Bcc link at the end of the To line, as before
     // //// Neoffice — upstream 0.17: what Options › Show Fields ticks isn't kept from one visit to the next there, so Cc starts
     // //// Neoffice — ticked (once a visit, the owner can still untick it).
-    let hosted = !app.session.keeps_local;
+    // //// Neoffice — Without the ribbon neither is there until it is asked for: the link names both (compose/light.rs).
+    let (hosted, light) = (!app.session.keeps_local, light::here(app));
     let seeded = egui::Id::unique("neoffice-show-cc-seeded");
-    if hosted && !ui.data(|d| d.get_temp::<bool>(seeded)).unwrap_or(false) {
+    if hosted && !light && !ui.data(|d| d.get_temp::<bool>(seeded)).unwrap_or(false) {
         app.ui.show_cc = true;
         ui.data_mut(|d| d.insert_temp(seeded, true));
     }
-    let show_cc = show_cc || app.ui.show_cc;
+    let cc_asked = egui::Id::unique("neoffice-cc-asked").with(compose);
+    let show_cc = show_cc || app.ui.show_cc || ui.data(|d| d.get_temp::<bool>(cc_asked)).unwrap_or(false);
     let bcc_asked = egui::Id::unique("neoffice-bcc-asked").with(compose);
     let show_bcc = app.ui.show_bcc
         || !c.bcc.is_empty()
         || ui.memory(|m| m.has_focus(header_id(compose, "bcc")))
         || ui.data(|d| d.get_temp::<bool>(bcc_asked)).unwrap_or(false);
-    let bcc_width = if hosted && !show_bcc {
-        let text = ui.painter().layout_no_wrap(bcc.to_string(), regular(11.5), egui::Color32::PLACEHOLDER).size().x;
+    let ask_cc = light && !show_cc;
+    let link = match (ask_cc, show_bcc) {
+        (true, false) => format!("{cc}  {bcc}"),
+        (true, true) => cc.to_string(),
+        (false, _) => bcc.to_string(),
+    };
+    let bcc_width = if hosted && (ask_cc || !show_bcc) {
+        let text = ui.painter().layout_no_wrap(link.clone(), regular(11.5), egui::Color32::PLACEHOLDER).size().x;
         (text + 12.0).max(40.0)
     } else {
         0.0
@@ -767,10 +783,14 @@ fn header_fields(app: &mut MailApp, ui: &mut Ui, c: &Shown, focus_to: bool) {
         let resp = ui.interact(br, ui.scope_id().with("show_bcc"), Sense::click());
         app.hit.add("composeBccLink", 0, br);
         let color = if resp.hovered() { t.accent_text } else { t.text_dim };
-        ui.painter().with_clip_rect(br).text(br.center(), egui::Align2::CENTER_CENTER, bcc, regular(11.5), color);
+        ui.painter().with_clip_rect(br).text(br.center(), egui::Align2::CENTER_CENTER, &link, regular(11.5), color);
+        resp.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Button, true, &link));
         if resp.clicked() {
             ui.data_mut(|d| d.insert_temp(bcc_asked, true));
-            ui.memory_mut(|m| m.request_focus(header_id(compose, "bcc")));
+            if ask_cc {
+                ui.data_mut(|d| d.insert_temp(cc_asked, true));
+            }
+            ui.memory_mut(|m| m.request_focus(header_id(compose, if ask_cc { "cc" } else { "bcc" })));
         }
     }
     // Shown once Direct Replies To sets it, and if the owner empties it while editing it.
@@ -778,8 +798,9 @@ fn header_fields(app: &mut MailApp, ui: &mut Ui, c: &Shown, focus_to: bool) {
         recipient_field(app, ui, "replyTo", reply_to, &c.reply_to, label_width, false, 0.0); // //// Neoffice — no room kept
     }
     subject_field(app, ui, subject, &c.subject, label_width);
-    // //// Neoffice — Nora's band under the subject, when a host reaches her: she corrects, improves or translates the owner's own text (nora/band.rs).
-    if app.services.nora.is_some() {
+    // //// Neoffice — Nora's band under the subject, when a host reaches her: she corrects, improves or translates the owner's own text (nora/band.rs);
+    // //// Neoffice — at the message's foot where its actions are there (compose/light.rs).
+    if app.services.nora.is_some() && !light::here(app) {
         crate::nora::band(app, ui, 16.0 + label_width);
     }
 }

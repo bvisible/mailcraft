@@ -1030,11 +1030,12 @@ fn a_windows_format_switched_while_a_signature_is_open_gives_the_keyboard_back_t
     assert_eq!(h.ctx.memory(|m| m.focused()), Some(crate::compose::editor::id_of(compose)), "the message has the keyboard");
 }
 
-// //// Neoffice — in a hosting page's tab the Cc line is there from the start, and a quiet link opens the Bcc one.
+// //// Neoffice — in a hosting page's tab with the ribbon the Cc line is there from the start, and a quiet link opens the Bcc one.
 #[test]
 fn a_hosting_pages_tab_shows_the_cc_line_and_offers_bcc() {
     let mut app = app();
     app.session.keeps_local = false;
+    app.ui.full_chrome = true;
     let mut h = window(app);
     let compose = owner(&mut h, "mail.new", json!({}))["compose"].as_u64().unwrap();
     let field = |key: &str| egui::Id::unique("mailcraft-compose-header").with((compose, key));

@@ -392,6 +392,7 @@ pub(crate) fn side(app: &mut MailApp, ui: &mut Ui) {
     let show_box = app.services.nora.as_ref().is_some_and(|host| host.mailboxes.len() > 1);
     let home = Home { today: app.session.today(), changing: app.nora.sorting.changing(), shown: sorting_view::home_of(app), show_box };
     let mut sorted = None;
+    let mut asks_shown = false;
     // Her questions in place of her conversation (`Assist::questions`), before « Trier avec Nora »'s flow; and the way back. Once
     // none is left, the pane says so a moment, then her conversation comes back.
     // What Nora noted of the last answer stays to be read (twice as long), and one with « Annuler » or an error stays until the
@@ -508,24 +509,32 @@ pub(crate) fn side(app: &mut MailApp, ui: &mut Ui) {
                     assist.panel.new_leaves_page = false;
                     let shown = home.shown.clone();
                     let questions = &mut sorting.questions;
+                    let mut noted = None;
                     let mut empty = |ui: &mut Ui, hint: &str| {
                         let mut first = |ui: &mut Ui| {
                             if let Some(asked) = shown.as_ref().and_then(|home| sorting_view::home_chip(ui, home)) {
                                 sorted = Some(asked);
                             }
                         };
-                        let asked = super::starters::show(ui, &t, hint, &starters, &mut first);
+                        // « Nora vous demande »: how many questions of hers wait, over what the person can ask; a click shows them, as
+                        // her badge does. What she noted of the last one answered is said here once none is left.
+                        let mut waiting = |ui: &mut Ui| {
+                            if questions.list.is_empty() {
+                                noted = sorting_view::questions(ui, questions, None, home.show_box, !home.changing, true);
+                            } else if sorting_view::waiting(ui, questions.list.len()) {
+                                asks_shown = true;
+                            }
+                        };
+                        let asked = super::starters::show(ui, &t, hint, &mut waiting, &starters, &mut first);
                         if let Some(asked) = shown.as_ref().and_then(|home| sorting_view::home_switch(ui, home)) {
-                            sorted = Some(asked);
-                        }
-                        // « Nora vous demande »: her questions of all the person's mailboxes, answered here. Last, where the pane
-                        // opens: the panel keeps its conversation's area at its end, so what is first above is out of sight.
-                        if let Some(asked) = sorting_view::questions(ui, questions, None, home.show_box, !home.changing, true) {
                             sorted = Some(asked);
                         }
                         asked
                     };
                     actions = assist.panel.show_with(ui, &assist.session, Some(&mut empty));
+                    if noted.is_some() {
+                        sorted = noted;
+                    }
                 }
             }
             closing = assist.panel.take_close_request() || shut;
@@ -550,6 +559,10 @@ pub(crate) fn side(app: &mut MailApp, ui: &mut Ui) {
     if back {
         app.nora.assist.questions = false;
         app.nora.assist.questions_done_at = None;
+    }
+    if asks_shown {
+        let _ = app.run("ui.noraQuestions", json!({}));
+        return;
     }
     if let Some(asked) = sorted {
         sorting::act(app, asked);

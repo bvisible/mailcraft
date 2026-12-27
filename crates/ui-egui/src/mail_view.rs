@@ -67,9 +67,16 @@ fn picture_radius(d: bool, one: bool) -> f32 {
     if d && one { D_ONE_LINE_RADIUS } else { AVATAR_RADIUS }
 }
 
-// //// Neoffice — the room at each side of variant D's list in `width` (`D_SIDE_ROOM`): its header keeps it too.
+// //// Neoffice — the room at each side of variant D's list in `width` (`D_SIDE_ROOM`): its header keeps it too. None in a list as
+// //// Neoffice — narrow as the one beside a message.
 pub(super) fn side_room(width: f32) -> f32 {
-    if width >= D_ONE_LINE_MIN { D_SIDE_ROOM } else { 0.0 }
+    if width >= D_SIDE_ROOM_MIN { D_SIDE_ROOM } else { 0.0 }
+}
+const D_SIDE_ROOM_MIN: f32 = 480.0;
+
+// //// Neoffice — where the words over the rows start in a list `width` wide: as the senders' names, under its title.
+fn words_at(width: f32) -> f32 {
+    side_room(width) + if width >= D_SIDE_ROOM_MIN { done::D_LEAD } else { 16.0 }
 }
 // //// Neoffice — the subject and the preview of that line.
 const D_ONE_LINE_TEXT: f32 = 14.0;
@@ -872,7 +879,7 @@ fn search_bar(app: &mut MailApp, ui: &mut Ui, found: usize) {
     resp.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Label, true, &said));
     // //// Neoffice — words alone where the search has its way back beside the field (search_page.rs): no band, no ✕.
     if crate::light_chrome::on(app) && spark_list(app) {
-        let x = r.min.x + side_room(r.width()) + if r.width() >= 480.0 { done::D_LEAD } else { 16.0 };
+        let x = r.min.x + words_at(r.width());
         crate::theme::paint_clipped(ui.painter(), pos2(x, r.center().y), r.max.x - x - 16.0, &said, regular(D_GROUP_TEXT), t.text_dim);
         return;
     }
@@ -981,7 +988,9 @@ fn list_notices(app: &mut MailApp, ui: &mut Ui, tabbed: bool, d: bool) {
                 tl!("{count} messages weren't searched in full: only their beginning is here until they download."),
                 &[("count", &partly.to_string())],
             );
-            egui::Frame::NONE.inner_margin(egui::Margin { left: 12, right: 12, top: 4, bottom: 4 }).show(ui, |ui| {
+            // //// Neoffice — (under the number of results where that line has no band.)
+            let left = if crate::light_chrome::on(app) && spark_list(app) { words_at(ui.available_width()) as i8 } else { 12 };
+            egui::Frame::NONE.inner_margin(egui::Margin { left, right: 12, top: 4, bottom: 4 }).show(ui, |ui| {
                 ui.set_width(ui.available_width());
                 ui.label(egui::RichText::new(said).font(regular(11.5)).color(t.text_dim));
             });

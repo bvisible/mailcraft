@@ -74,7 +74,7 @@ fn one_question() -> Questions {
 
 // ---- Enter sends a written answer ----
 
-/// Enter in « Répondre à Nora… » sends what is typed, as « Répondre » does: in her pane's home, and in her questions' pane.
+/// Enter in « Répondre à Nora… » sends what is typed, as « Répondre » does; her pane's home leads to the question in a click.
 #[test]
 fn enter_in_the_field_of_an_answer_sends_it_as_its_button_does() {
     for questions_pane in [false, true] {
@@ -89,6 +89,12 @@ fn enter_in_the_field_of_an_answer_sends_it_as_its_button_does() {
         // The field and its button never make the pane wider than the person left it (it grew frame after frame).
         h.run_steps(30);
         assert!((pane(&h).width() - super::WIDTH).abs() < 1.5, "the pane keeps its width: {:?}", pane(&h));
+        if !questions_pane {
+            let at = pane(&h);
+            let waiting = h.query_all_by_label("1 question from Nora").map(|node| node.rect().center()).find(|center| at.contains(*center));
+            let waiting = waiting.expect("how many wait, in her pane");
+            click_at(&mut h, waiting);
+        }
         let field = h.get_by_label("Answer Nora…").rect().center();
         click_at(&mut h, field);
         h.input_mut().events.push(Event::Text("They are my bank's own".into()));
@@ -103,7 +109,7 @@ fn enter_in_the_field_of_an_answer_sends_it_as_its_button_does() {
         // Enter in an empty field sends nothing.
         let (mut app, calls) = hosted(sorting::tests::state(false, "validated", true));
         app.nora.sorting.questions = one_question();
-        app.run("ui.noraAssistant", json!({"open": true})).unwrap();
+        app.run("ui.noraQuestions", json!({})).unwrap();
         let mut h = window(app, (1440.0, 900.0));
         let field = h.get_by_label("Answer Nora…").rect().center();
         click_at(&mut h, field);

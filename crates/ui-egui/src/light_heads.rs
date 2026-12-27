@@ -15,15 +15,15 @@ use crate::theme::{Tokens, medium, paint_clipped, regular, semibold};
 use crate::widgets::{mi, mi_check};
 
 /// The height of a head: the list's (`mail_view::header`).
-const HEIGHT: f32 = 64.0;
-const TITLE: f32 = 18.0;
-const BUTTON: f32 = 34.0;
+pub(crate) const HEIGHT: f32 = 64.0;
+pub(crate) const TITLE: f32 = 18.0;
+pub(crate) const BUTTON: f32 = 34.0;
 const GAP: f32 = 6.0;
 /// Below this width the calendar's head keeps its days and its buttons: how many days are shown is in « … ».
 const ROOMY: f32 = 560.0;
 
 /// An icon on the right of a head, a fill under the pointer.
-fn button(app: &mut MailApp, ui: &Ui, t: &Tokens, at: Rect, hit: &'static str, words: &str, icon: &str) -> Response {
+pub(crate) fn button(app: &mut MailApp, ui: &Ui, t: &Tokens, at: Rect, hit: &'static str, words: &str, icon: &str) -> Response {
     let resp = ui.interact(at, ui.scope_id().with(hit), Sense::click()).on_hover_cursor(CursorIcon::PointingHand).on_hover_text(words);
     resp.widget_info(|| WidgetInfo::labeled(Role::Button, true, words));
     app.hit.add(hit, 0, at);

@@ -23,12 +23,20 @@ pub const PAGES: &[(&str, &str, &str)] = &[
 pub fn show(app: &mut MailApp, ui: &mut Ui) {
     let t = Tokens::get(ui.ctx());
     let top = if app.integrated_titlebar { crate::chrome::MAC_TITLE_BAR } else { 0.0 };
+    // //// Neoffice — nor under the buttons of a hosting page's window that has no title bar (host_window.rs).
+    let lights = app.services.window.as_ref().map(|window| window.lights);
+    let top = lights.map_or(top, |room| top.max(room.y));
     // The column of pages: the accent with its ink on a light window; in the dark a neutral
     // column, where the accent only marks the page in view.
     let (column, ink) = (t.backstage_column, t.backstage_ink);
     let nav = if crate::rtl::is_rtl() { egui::Panel::right("backstage_nav") } else { egui::Panel::left("backstage_nav") };
     nav.exact_size(210.0).resizable(false).show_separator_line(false).frame(egui::Frame::NONE.fill(column)).show(ui, |ui| {
         ui.spacing_mut().item_spacing = vec2(0.0, 2.0);
+        // //// Neoffice — (that room moves the window, as over the menu.)
+        if let Some(room) = lights {
+            let r = Rect::from_min_size(ui.max_rect().min, vec2(ui.max_rect().width(), room.y));
+            crate::host_window::head(app, ui.ctx(), r, r.min.x + room.x, r.max.x);
+        }
         ui.add_space(top + 10.0);
         // Back to the mailbox.
         let (r, resp) = ui.allocate_exact_size(vec2(ui.available_width(), 40.0), Sense::click());

@@ -25,6 +25,8 @@ use fit::{Cell, Stage};
 mod view_menus;
 // //// Neoffice — Notes' Home tab.
 mod notes_home;
+// //// Neoffice — what a message being written keeps of it where there is no ribbon (compose/light.rs).
+pub(crate) mod compose_row;
 
 /// The height of the tab strip, and the size of the tabs' names (10 pt).
 const TAB_H: f32 = 30.0;
@@ -2855,13 +2857,14 @@ pub(crate) fn behind_more(ctx: &egui::Context) -> Vec<&'static str> {
 }
 
 /// The simplified layout: one row of `tab` in `area`, with `…` at its end for what doesn't fit.
-fn simplified(app: &mut MailApp, ui: &mut Ui, t: &Tokens, tab: &Tab, area: Rect) {
+// //// Neoffice — `bare`: by their icons alone, each saying its name under the pointer (compose_row.rs).
+fn simplified(app: &mut MailApp, ui: &mut Ui, t: &Tokens, tab: &Tab, area: Rect, bare: bool) {
     let buttons = row(tab);
     let sizes = Sizes::of(t);
     let names: Vec<f32> =
         buttons.iter().map(|b| ui.ctx().fonts_mut(|f| f.layout_no_wrap(b.item.name(), regular(sizes.label), t.text).size().x)).collect();
     let width = |i: usize, labelled: bool| match (buttons.get(i), names.get(i)) {
-        (Some(b), Some(text)) => button_width(b, labelled, *text, sizes),
+        (Some(b), Some(text)) => button_width(b, labelled && !bare, *text, sizes), // //// Neoffice — `bare`
         _ => 0.0,
     };
     let plan = plan(&buttons, &width, area.width());
@@ -2880,7 +2883,8 @@ fn simplified(app: &mut MailApp, ui: &mut Ui, t: &Tokens, tab: &Tab, area: Rect)
             }
         }
         let w = width(*i, *labelled);
-        simple_button(app, ui, t, b, *labelled, Rect::from_min_size(pos2(x, area.min.y), vec2(w, area.height())));
+        // //// Neoffice — `bare`: the icon alone.
+        simple_button(app, ui, t, b, *labelled && !bare, Rect::from_min_size(pos2(x, area.min.y), vec2(w, area.height())));
         x += w;
         before = Some(b.item.section);
     }
@@ -3168,12 +3172,9 @@ fn classic(app: &mut MailApp, ui: &mut Ui, t: &Tokens, tab: &Tab, available: f32
 
 pub fn show(app: &mut MailApp, ui: &mut Ui) {
     crate::attachment_preview::follow_message(app, 0, crate::attachment_preview::pane_message(app));
-    let mut tabs = tabs(app);
-    // //// Neoffice — in a hosted tab without the rows over the list, the message's own tabs alone (light_chrome.rs).
-    crate::light_chrome::keep_tabs(app, &mut tabs);
+    let tabs = tabs(app);
     if !tabs.contains(&app.ui.tab.as_str()) {
-        // //// Neoffice — (upstream: Home, which is always there.)
-        app.ui.tab = tabs.first().filter(|_| !tabs.contains(&"Home")).copied().unwrap_or("Home").into();
+        app.ui.tab = "Home".into();
     }
     let current = if app.ui.backstage { String::new() } else { app.ui.tab.clone() };
     // The tabs and the ribbon start beside the module bar, in line with the panes under them.
@@ -3346,7 +3347,7 @@ fn band(app: &mut MailApp, ui: &mut Ui, tab: &Tab, id: egui::Id, left_inset: i8)
                     });
                 }
                 Mode::Simplified => {
-                    simplified(app, ui, &t, tab, area);
+                    simplified(app, ui, &t, tab, area, false); // //// Neoffice — with its words
 
                     ui.allocate_rect(area, Sense::hover());
                 }

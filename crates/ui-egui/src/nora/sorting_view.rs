@@ -532,6 +532,26 @@ pub(crate) fn home_chip(ui: &mut Ui, home: &Home) -> Option<Intent> {
     response.clicked().then(|| Intent::Open { account: home.account.clone(), journal: false })
 }
 
+/// How many of her questions wait, over what the person can ask her: whether it was clicked (her questions show).
+pub(crate) fn waiting(ui: &mut Ui, count: usize) -> bool {
+    let ds = Ds::of(ui.visuals().dark_mode);
+    let label = questions_label(count);
+    let font = face(ui, TextStyle::Button, 14.0);
+    let (rect, response) = ui.allocate_exact_size(vec2(ui.available_width(), 40.0), Sense::click());
+    response.widget_info(|| WidgetInfo::labeled(Role::Button, true, &label));
+    let response = response.on_hover_cursor(CursorIcon::PointingHand);
+    if ui.is_rect_visible(rect) {
+        let painter = ui.painter();
+        let edge = if response.has_focus() { Stroke::new(1.5, ds.text) } else { Stroke::new(1.0, ds.border) };
+        painter.rect(rect, CornerRadius::same(14), ds.signal_soft, edge, egui::StrokeKind::Inside);
+        crate::theme::paint_clipped(painter, pos2(rect.min.x + 14.0, rect.center().y), (rect.width() - 44.0).max(0.0), &label, font, ds.text);
+        let chevron = egui::Rect::from_center_size(pos2(rect.max.x - 18.0, rect.center().y), vec2(10.0, 10.0));
+        crate::icons::paint(painter, chevron, "collapsed", ds.text, ds.text);
+    }
+    ui.add_space(8.0);
+    response.clicked()
+}
+
 /// « Nora range mon courrier », its rhythm and next reading, and the switch (only the person in charge of the box turns it).
 pub(crate) fn home_switch(ui: &mut Ui, home: &Home) -> Option<Intent> {
     let ds = Ds::of(ui.visuals().dark_mode);

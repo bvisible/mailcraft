@@ -55,6 +55,7 @@ fn the_flagged_mail_of_every_mailbox_is_one_list_without_what_was_thrown_away() 
         let f = folder(&s, account, kind);
         put(&mut s, f, subject, flagged);
     }
+    crate::gathered::pins_as_flags(&mut s.mailbox);
     s.view.filter = Filter::Main;
     let answer = s.run("view.gathered", &json!({"value": "flagged"})).unwrap();
     assert_eq!(answer["messages"], json!(2));
@@ -62,6 +63,9 @@ fn the_flagged_mail_of_every_mailbox_is_one_list_without_what_was_thrown_away() 
     assert_eq!((s.gathered(), s.view.filter), (Some(Gathered::Flagged), Filter::All));
     // The folder that stands in view is no Inbox: nothing of an Inbox's is offered over it.
     assert_ne!(s.mailbox.folder(s.view.folder).unwrap().kind, FolderKind::Inbox);
+    // Under their days, not all under one heading that says the list's name again: every one of them is pinned.
+    let headings: Vec<String> = s.rows().iter().filter_map(|r| r.group.clone()).collect();
+    assert_eq!(headings, ["Today"]);
     // Counted again when a flag goes.
     let gone = s.rows()[0].id;
     s.run("mail.clearFlag", &json!({"ids": [gone]})).unwrap();

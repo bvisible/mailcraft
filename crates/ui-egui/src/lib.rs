@@ -1525,6 +1525,8 @@ pub struct UiState {
     // //// Neoffice — and a hosting page's tab keeps upstream's rows over the list and its status bar (light_chrome.rs).
     pub reading_in_pane: bool,
     pub full_chrome: bool,
+    // //// Neoffice — the text's format in a row over the actions of the message being written (compose/light.rs).
+    pub compose_format: bool,
     /// A message's body on a light page in the light theme's colours, as its sender made it, also
     /// when the window is dark: the reading pane and a message's own window, not its header.
     pub light_messages: bool,
@@ -1751,6 +1753,7 @@ impl Default for UiState {
             // //// Neoffice — (see the fields.)
             reading_in_pane: false,
             full_chrome: false,
+            compose_format: false,
             light_messages: false,
             light_compose: false,
             check_spelling_as_you_type: true,
@@ -1890,6 +1893,13 @@ pub const UI_COMMANDS: &[(&str, &str, &str, &str)] = &[
         "Show the Tabs and the Ribbon",
         "View › Layout",
         r#"{"value"?: bool (default: toggle)} — in a hosting page's tab, the title row, the tabs, the ribbon and the status bar, which Mail does without there"#,
+    ),
+    // //// Neoffice — the text's format over the actions of the message being written (compose/light.rs).
+    (
+        "ui.composeFormat",
+        "Show the Text's Format",
+        "Message",
+        r#"{"value"?: bool (default: toggle)} — in a hosting page's tab, the font and the paragraphs in a row at the foot of the message being written"#,
     ),
     ("ui.ribbonMode", "Ribbon Layout", "View › Layout", r#"{"value": "simplified"|"classic"}"#),
     (
@@ -3805,6 +3815,11 @@ impl MailApp {
         let params = printing::with_labels(id, params);
         // A message being written isn't let go of without a word (#442).
         if dialogs::leaves_message(self, id, &params) {
+            // //// Neoffice — closed without the ribbon it is kept in Drafts, unasked: the way back says so (compose/light.rs).
+            if id == "compose.close" && params.get("compose").is_none() && compose::light::here(self) {
+                dialogs::leave_message(self, "save", id, params);
+                return Ok(json!({}));
+            }
             self.set_dialog(Some(dialogs::leaving(id, params)));
             return Ok(json!({"pending": "discardDraft"}));
         }
@@ -4547,6 +4562,10 @@ impl MailApp {
                 self.over.once = false;
                 Ok(json!({"value": value}))
             }
+            "ui.composeFormat" => match flip(&mut self.ui.compose_format, p) {
+                Ok(value) => Ok(value),
+                Err(e) => return Some(Err(e)),
+            },
             "ui.fullChrome" => match flip(&mut self.ui.full_chrome, p) {
                 Ok(value) => Ok(value),
                 Err(e) => return Some(Err(e)),
@@ -8481,8 +8500,8 @@ impl MailApp {
             if host_modules::shown(self) {
                 host_modules::place(self, ui);
             } else {
-                // //// Neoffice — (without the ribbon, but for what a message being written or a file being looked at has there.)
-                if !light || light_chrome::ribbon_wanted(self) {
+                // //// Neoffice — (without the ribbon: a message being written has its actions at its foot, compose/light.rs.)
+                if !light {
                     ribbon::show(self, ui);
                     // //// Neoffice — the number of Nora's questions to the person on her buttons of the ribbon (nora/sorting_view.rs).
                     nora::sorting_view::ribbon_badge(self, ui);

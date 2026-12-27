@@ -756,6 +756,10 @@ struct Hover {
     note: Option<String>,
 }
 
+// //// Neoffice — added: see `paint`.
+/// The most room a body has over it that is its own.
+const BODY_MARGIN: f32 = 12.0;
+
 /// Paint what is in view of a layout with what is selected in it, and follow the pointer: over
 /// its links, and through its text when it selects (`state` is the selection of the place the
 /// layout is shown in). Where its top left is, and what its menu was asked to do.
@@ -777,7 +781,10 @@ pub fn paint(
     let ctx = ui.ctx().clone();
     // The pointer is sensed over all of the body that is in view, its margins and the room under
     // a short message too: a drag that selects begins and ends wherever the pointer happens to be.
-    let response = ui.interact(clip, ui.scope_id().with("body"), select::sense(ui));
+    // //// Neoffice — but from the body's own top margin down: as a page (mail_view/reading_over.rs) the message's head scrolls in the
+    // //// Neoffice — same area as its body, and would lie under it, its attachments, recipients and bars deaf to a click.
+    let sensed = Rect::from_min_max(pos2(clip.min.x, clip.min.y.max(area.min.y - BODY_MARGIN)), clip.max);
+    let response = ui.interact(sensed, ui.scope_id().with("body"), select::sense(ui));
     if let Some(state) = state.as_deref_mut() {
         select::body(ui, &response, laid, area.min, state);
     }

@@ -5589,3 +5589,24 @@ msgstr "Chi non mi ha ancora risposto?"
 
 msgid "Who is waiting for my reply?"
 msgstr "Chi aspetta la mia risposta?"
+
+msgid "Answer that I agree."
+msgstr "Rispondi che sono d’accordo."
+
+msgid "Decline politely."
+msgstr "Rifiuta con garbo."
+
+msgid "Write a message that proposes a meeting."
+msgstr "Scrivi un messaggio che propone un appuntamento."
+
+msgid "Write a polite reminder."
+msgstr "Scrivi un sollecito gentile."
+
+msgid "Write a thank-you message."
+msgstr "Scrivi un messaggio di ringraziamento."
+
+msgid "Click for what {name} can be opened with; double-click to open it"
+msgstr "Clicchi per vedere con quale app aprire {name}; faccia doppio clic per aprirlo"
+
+msgid "Show the Text's Format"
+msgstr "Mostra la formattazione del testo"

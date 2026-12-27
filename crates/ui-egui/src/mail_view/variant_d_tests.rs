@@ -8,6 +8,7 @@
 //! upstream's list. And (`--ignored`, with `VARIANT_D_SHOTS=<folder>`) every state drawn in French, light and dark, to PNG files.
 
 use egui::PointerButton;
+use egui_kittest::kittest::Queryable as _;
 use mailcraft_model::{Account, AccountKind, Address, FolderKind, Id, Mailbox, Message, Rgb};
 use serde_json::json;
 
@@ -1617,4 +1618,24 @@ fn narrow_list_screens_in_french() {
             narrow_list(width, dark, false, Some(&dir.join(name)));
         }
     }
+}
+
+/// Where neither a preview nor the ribbon's tab Attachments follows it, a click on an attachment says what can be done with it:
+/// the head of a message read as a page gets the pointer, though it scrolls with the body.
+#[test]
+fn a_click_on_an_attachment_opens_its_menu() {
+    let mut w = spark_window();
+    let files = |app: &crate::MailApp, id: Id| app.session.mailbox.message(id).and_then(|m| m.attachments.iter().position(|a| !a.inline));
+    let id = drawn(&mut w).into_iter().find(|id| files(w.state(), *id).is_some()).expect("a message with a file");
+    let index = files(w.state(), id).unwrap();
+    w.state_mut().run("mail.select", json!({"id": id})).unwrap();
+    w.run_steps(6);
+    assert!(w.query_all_by_label_contains("Save As").next().is_none());
+    click(&mut w, "attachment", crate::reading::attachment_key(id, index));
+    w.run_steps(3);
+    assert!(w.query_all_by_label_contains("Save As").next().is_some(), "its menu");
+    // Again: it goes.
+    click(&mut w, "attachment", crate::reading::attachment_key(id, index));
+    w.run_steps(3);
+    assert!(w.query_all_by_label_contains("Save As").next().is_none());
 }

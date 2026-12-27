@@ -5,8 +5,8 @@
 //! Spark's window is a title, three icons and the mail. In a hosting page's tab the window goes without the title row, the tabs, the
 //! ribbon and the status bar (2026-12-27): the list's header has the search, which takes its place while it is used, and « … »,
 //! which has what those rows held and brings them back (`ui.fullChrome`, remembered); the calendar and the contacts have a head of
-//! their own (light_heads.rs). What a message being written needs of the ribbon is there while it is written, and the status bar
-//! while it has something the person must see. The program that keeps its mail has upstream's window.
+//! their own (light_heads.rs), as has a message being written, whose actions are at its foot (compose/light.rs). The status bar is
+//! there while it has something the person must see. The program that keeps its mail has upstream's window.
 
 use egui::{Context, Ui};
 use mailcraft_engine::Module;
@@ -21,23 +21,6 @@ const SAID_MS: f64 = 6000.0;
 /// Whether the window goes without those rows now.
 pub(crate) fn on(app: &MailApp) -> bool {
     !app.session.keeps_local && !app.ui.full_chrome && !crate::host_modules::shown(app)
-}
-
-fn writing(app: &MailApp) -> bool {
-    crate::windows::compose_window::pane_compose(app).is_some()
-}
-
-/// The ribbon is there all the same: a message is being written, or a file of one is looked at.
-pub(crate) fn ribbon_wanted(app: &MailApp) -> bool {
-    app.session.view.module == Module::Mail && (writing(app) || crate::attachment_preview::pane_target(app).is_some())
-}
-
-/// Of the ribbon's tabs, those of the message.
-pub(crate) fn keep_tabs(app: &MailApp, tabs: &mut Vec<&'static str>) {
-    if on(app) {
-        let writing = writing(app);
-        tabs.retain(|tab| !matches!(*tab, "File" | "Send / Receive" | "Folder" | "View" | "Help") && !(writing && *tab == "Home"));
-    }
 }
 
 /// The status bar has something the person must see or answer: a problem, a sign-in, mail that waits, automatic replies.

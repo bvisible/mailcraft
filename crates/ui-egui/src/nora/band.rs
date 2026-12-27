@@ -9,6 +9,9 @@
 //! as a script would. While she works, the pill that asked shows a spinner, the ones that can't run
 //! now are greyed and say why when pointed at, and the band says what she is doing; what came of it
 //! stays in the band for a while, as the status bar says it too.
+//!
+//! Where the message has its actions at its foot (compose/light.rs) the band is there, over them ([`at_foot`]): « Ask Nora… » comes
+//! first, which opens her pane with three questions about the message ready to be sent (`starters.rs`).
 
 use egui::{Margin, RichText, Sense, Stroke, Ui, pos2, vec2};
 use serde_json::json;
@@ -38,6 +41,18 @@ pub(crate) fn working(app: &MailApp) -> Option<&'static str> {
 
 /// Nora's band, its pills lined up with the text of the fields above it (`indent` from the left).
 pub(crate) fn band(app: &mut MailApp, ui: &mut Ui, indent: f32) {
+    let r = pills(app, ui, Margin { left: indent.clamp(0.0, 127.0) as i8, right: 12, top: 4, bottom: 4 }, false);
+    let t = Tokens::get(ui.ctx());
+    ui.painter().line_segment([pos2(r.min.x + 16.0, r.max.y), pos2(r.max.x - 12.0, r.max.y)], Stroke::new(1.0, t.border));
+}
+
+/// The band at the foot of the message, over its actions.
+pub(crate) fn at_foot(app: &mut MailApp, ui: &mut Ui) {
+    pills(app, ui, Margin { left: 0, right: 0, top: 6, bottom: 4 }, true);
+}
+
+/// The pills, in `margin`; `foot`: « Ask Nora… » in place of her name. Where they are.
+fn pills(app: &mut MailApp, ui: &mut Ui, margin: Margin, foot: bool) -> egui::Rect {
     let t = Tokens::get(ui.ctx());
     let tone = look::tone(&t);
     let now = crate::now_ms();
@@ -45,15 +60,21 @@ pub(crate) fn band(app: &mut MailApp, ui: &mut Ui, indent: f32) {
     let doing = working(app);
     let rewriting = app.nora.rewriting();
     let style = app.session.compose.as_ref().is_some_and(|c| page_mailbox(app, c.account).is_some());
-    let margin = Margin { left: indent.clamp(0.0, 127.0) as i8, right: 12, top: 4, bottom: 4 };
     let shown = egui::Frame::NONE.inner_margin(margin).show(ui, |ui| {
         // As wide as the fields above, whose lines its own line continues.
         ui.set_min_width(ui.available_width());
         ui.horizontal_wrapped(|ui| {
             ui.spacing_mut().item_spacing = vec2(6.0, 4.0);
-            let (mark, _) = ui.allocate_exact_size(vec2(16.0, look::PILL_H), Sense::hover());
-            look::orb(ui.painter(), mark.shrink2(vec2(0.0, 4.0)), tone.orb);
-            ui.label(RichText::new(tl!("Nora")).font(semibold(12.5)).color(tone.text));
+            if foot && super::assist::available(app) {
+                let ask = Pill { label: tl!("Ask Nora…"), mark: Mark::Orb, menu: false, kind: "noraAsk", command: "ui.noraAssistant" };
+                if ask.show(app, ui, &t, false, None, "") {
+                    let _ = app.run("ui.noraAssistant", json!({}));
+                }
+            } else {
+                let (mark, _) = ui.allocate_exact_size(vec2(16.0, look::PILL_H), Sense::hover());
+                look::orb(ui.painter(), mark.shrink2(vec2(0.0, 4.0)), tone.orb);
+                ui.label(RichText::new(tl!("Nora")).font(semibold(12.5)).color(tone.text));
+            }
             let correct = Pill { label: tl!("Correct"), mark: Mark::Check, menu: false, kind: "noraCorrect", command: "ui.noraCorrect" };
             if correct.show(app, ui, &t, rewriting == Some(Rewrite::Correct), doing, tl!("Spelling and grammar of your text")) {
                 let _ = app.run("ui.noraCorrect", json!({}));
@@ -95,13 +116,12 @@ pub(crate) fn band(app: &mut MailApp, ui: &mut Ui, indent: f32) {
             }
         });
     });
-    let r = shown.response.rect;
-    ui.painter().line_segment([pos2(r.min.x + 16.0, r.max.y), pos2(r.max.x - 12.0, r.max.y)], Stroke::new(1.0, t.border));
     // The line goes when its time is up, without waiting for the pointer to move.
     if let Some(said) = said {
         let left = (SAID_MS - (now - said.at)).clamp(0.0, SAID_MS);
         ui.ctx().request_repaint_after(std::time::Duration::from_millis(left as u64 + 50));
     }
+    shown.response.rect
 }
 
 /// A pill of the band: what it shows, what the hit map calls it, the command it runs.

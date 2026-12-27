@@ -171,8 +171,9 @@ pub(super) fn show(
     focus: Option<(Id, u16)>,
 ) {
     let t = Tokens::get(ui.ctx());
-    // (A little wider than the rows, whose columns its own keep.)
-    let card = Rect::from_min_max(pos2(rect.min.x - 4.0, rect.min.y + MARGIN), pos2(rect.max.x + 4.0, rect.max.y - MARGIN));
+    // (A little wider than the rows, whose columns its own keep; within them in a list that has no room at its sides.)
+    let out = if rect.width() >= super::D_SIDE_ROOM_MIN - 2.0 * super::D_SIDE_ROOM { 4.0 } else { -6.0 };
+    let card = Rect::from_min_max(pos2(rect.min.x - out, rect.min.y + MARGIN), pos2(rect.max.x + out, rect.max.y - MARGIN));
     app.hit.add("priority", 0, card);
     let tint = t.selection_edge;
     ui.painter().rect_filled(card, CornerRadius::same(14), tint.gamma_multiply(if t.dark { 0.10 } else { 0.07 }));

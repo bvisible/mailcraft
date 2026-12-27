@@ -1334,11 +1334,23 @@ fn file_item(
         drop.on_hover_text(why);
         return;
     }
-    let hint = tl!("Click to select {name}; double-click to open it");
+    // //// Neoffice — a click opens the menu of its `▾` where neither a preview nor the ribbon's tab Attachments follow it (light_chrome.rs).
+    let menu_at_click = crate::light_chrome::on(app) && app.services.attachment_preview.is_none();
+    let hint = if menu_at_click {
+        tl!("Click for what {name} can be opened with; double-click to open it")
+    } else {
+        tl!("Click to select {name}; double-click to open it")
+    };
     let resp = resp.on_hover_text(crate::i18n::fmt(hint, &[("name", shown)]));
     if resp.double_clicked() {
         crate::attachment_preview::cancel_click(app);
         let _ = app.run("mail.openAttachment", json!({"id": m.id, "index": index}));
+    } else if resp.clicked() && menu_at_click {
+        // //// Neoffice — (see `menu_at_click`; one already open goes at the click itself, and a frame laid out twice opens it once.)
+        let menu = egui::Popup::default_response_id(&drop);
+        if !egui::Popup::is_id_open(ui.ctx(), menu) {
+            egui::Popup::open_id(ui.ctx(), menu);
+        }
     } else if resp.clicked() {
         crate::attachment_preview::queue_click(app, ui.ctx(), m.id, index);
     }

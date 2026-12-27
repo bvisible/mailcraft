@@ -232,6 +232,9 @@ fn side_menu_screens_in_french() {
             "50-notes",
             "51-recherche",
             "52-trouves",
+            "53-ecrire",
+            "54-repondre",
+            "55-reglages",
         ] {
             if !wanted.is_empty() && !wanted.split(',').any(|w| screen.starts_with(w)) {
                 continue;
@@ -279,6 +282,15 @@ fn side_menu_screens_in_french() {
                 "50" => {
                     let _ = w.state_mut().run("view.notes", json!({}));
                 }
+                "53" => w.state_mut().run("mail.new", json!({"account": accounts[0]})).map(|_| ()).unwrap(),
+                "54" => {
+                    click(&mut w, "allInboxes", 0);
+                    let app = w.state_mut();
+                    let id = app.session.rows()[0].id;
+                    app.run("mail.reply", json!({"id": id})).unwrap();
+                    app.run("ui.composeFormat", json!({"value": true})).unwrap();
+                }
+                "55" => w.state_mut().run("ui.backstage", json!({"value": true, "page": "options"})).map(|_| ()).unwrap(),
                 _ => {}
             }
             w.run_steps(8);

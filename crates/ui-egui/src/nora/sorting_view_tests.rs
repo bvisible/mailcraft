@@ -261,10 +261,16 @@ fn her_questions_are_first_in_her_pane_and_their_number_is_on_her_button_of_the_
         assert!(button.intersects(badge), "{badge:?} on {button:?}");
         assert!(has(&h, label), "{label}");
         assert_eq!(badge_words(count), shown);
-        // Her pane's home: the questions first, each with its answers, a field and « Later ».
+        // Her pane's home: how many, before what can be asked; a click shows them, each with its answers, a field and « Later ».
         h.state_mut().run("ui.noraAssistant", json!({"open": true})).unwrap();
+        h.run_steps(6);
+        let pane = h.state().hit.rect("noraPane", 0).unwrap();
+        let row = h.query_all_by_label(label).map(|node| node.rect()).find(|rect| pane.contains_rect(*rect)).expect("in her pane");
+        assert!(row.max.y < h.get_by_label("Try asking me:").rect().min.y && !has(&h, "Yes, a task"));
+        click_at(&mut h, row.center());
         h.run_steps(4);
-        assert!(has(&h, "Nora asks you") && has(&h, "Yes, a task") && has(&h, "Later") && has(&h, "Send my answer"));
+        assert!(has(&h, &format!("Nora asks you ({count})")) && has(&h, "Yes, a task"));
+        assert!(contains(&h, "Later") && contains(&h, "Send my answer"));
         if count > 1 {
             assert!(has(&h, "team@example.org"), "which mailbox, where the person has several");
         }

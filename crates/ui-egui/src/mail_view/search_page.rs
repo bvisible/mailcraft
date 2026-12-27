@@ -91,7 +91,7 @@ fn heading(ui: &mut Ui, ds: &Ds, words: &str) -> Rect {
 pub(super) fn show(app: &mut MailApp, ui: &mut Ui) {
     let ds = Ds::of(Tokens::get(ui.ctx()).dark);
     let whole = ui.available_rect_before_wrap();
-    let side = super::side_room(whole.width()) + if whole.width() >= 480.0 { super::done::D_LEAD } else { 16.0 };
+    let side = super::words_at(whole.width());
     let room = Rect::from_min_max(pos2(whole.min.x + side, whole.min.y + 6.0), pos2((whole.max.x - side).max(whole.min.x + side), whole.max.y));
     ui.expand_to_include_rect(whole);
     let ui = &mut ui.new_child(egui::UiBuilder::new().max_rect(room));

@@ -6558,3 +6558,24 @@ msgstr "Qui ne m’a pas encore répondu ?"
 
 msgid "Who is waiting for my reply?"
 msgstr "Qui attend ma réponse ?"
+
+msgid "Answer that I agree."
+msgstr "Réponds que je suis d’accord."
+
+msgid "Decline politely."
+msgstr "Refuse poliment."
+
+msgid "Write a message that proposes a meeting."
+msgstr "Rédige un message qui propose un rendez-vous."
+
+msgid "Write a polite reminder."
+msgstr "Rédige une relance polie."
+
+msgid "Write a thank-you message."
+msgstr "Rédige un message de remerciement."
+
+msgid "Click for what {name} can be opened with; double-click to open it"
+msgstr "Cliquez pour voir avec quoi ouvrir {name} ; double-cliquez pour l’ouvrir"
+
+msgid "Show the Text's Format"
+msgstr "Afficher la mise en forme du texte"

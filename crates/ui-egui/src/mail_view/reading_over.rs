@@ -140,6 +140,12 @@ pub(crate) fn page(app: &MailApp) -> bool {
     !app.session.keeps_local && !app.ui.reading_in_pane && !app.over.once
 }
 
+/// The message being written goes to the list's place (`page`) or to the panel, as the ones read do from now on.
+pub(crate) fn write_in(app: &mut MailApp, page: bool) {
+    app.over.aside = None;
+    let _ = app.run("ui.readingInPane", json!({"value": !page}));
+}
+
 /// Whether a message is open over the list, or in its place.
 pub(crate) fn up(app: &MailApp) -> bool {
     app.session.view.module == Module::Mail && app.session.view.reading_pane == Pane::Over && shown(app).is_some()
@@ -389,9 +395,11 @@ pub(super) fn writing(app: &mut MailApp, ui: &mut Ui, t: &Tokens) {
         }
         ui.scope_builder(egui::UiBuilder::new().max_rect(at.shrink(1.0)), |ui| {
             ui.set_clip_rect(ui.clip_rect().intersect(at));
+            ui.spacing_mut().item_spacing = vec2(0.0, 0.0);
+            crate::compose::light::head(app, ui, full);
             let compose = app.session.compose_id();
             column(ui, |ui| {
-                ui.push_id(("compose", compose), |ui| crate::compose::show(app, ui));
+                ui.push_id(("compose", compose), |ui| crate::compose::show_in(app, ui, None, true));
             });
         });
     });

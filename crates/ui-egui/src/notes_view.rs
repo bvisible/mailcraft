@@ -4,7 +4,8 @@
 //! Notes: the mailbox's own and those of a server that keeps them (`mailcraft_engine::cmd::notes`), as cards.
 //!
 //! - **The pane** on the left: New Note, the two lists (the notes, the archived ones) with how many each holds, and a
-//!   search of their titles and words.
+//!   search of their titles and words. In a window without the rows over the content (light_chrome.rs) there is none: a head
+//!   over the cards, as the contacts have, holds all three.
 //! - **The cards** in the middle, the pinned first under their heading: a card shows the note's title (or "Untitled"),
 //!   its first words, when it was changed, and what is to know of it: pinned, shared by whom, formatted (its text is
 //!   changed where it was written), not saved yet, and where it is kept when notes are kept in more than one place.
@@ -187,10 +188,13 @@ pub fn show(app: &mut MailApp, ui: &mut Ui) {
     }
     let t = Tokens::get(ui.ctx());
     let mut filter: Filter = ui.data(|d| d.get_temp(egui::Id::unique(FILTER))).unwrap_or_default();
-    let frame = egui::Frame::NONE.fill(t.surface).stroke(Stroke::new(1.0, t.border));
-    egui::Panel::left("notes_pane").default_size(PANE_W).size_range(180.0..=320.0).resizable(true).frame(frame).show(ui, |ui| {
-        pane(app, ui, &mut filter);
-    });
+    let light = crate::light_chrome::on(app);
+    let frame = egui::Frame::NONE.fill(t.surface).stroke(if light { Stroke::NONE } else { Stroke::new(1.0, t.border) });
+    if !light {
+        egui::Panel::left("notes_pane").default_size(PANE_W).size_range(180.0..=320.0).resizable(true).frame(frame).show(ui, |ui| {
+            pane(app, ui, &mut filter);
+        });
+    }
     let selected = app.session.sel.note.and_then(|id| app.session.mailbox.notes.note(id)).cloned();
     if let Some(note) = &selected {
         let max = (ui.available_width() - CARD - 40.0).max(300.0);
@@ -200,8 +204,67 @@ pub fn show(app: &mut MailApp, ui: &mut Ui) {
     } else {
         flush(app, ui.ctx(), true);
     }
-    egui::CentralPanel::default().frame(egui::Frame::NONE.fill(t.canvas)).show(ui, |ui| cards(app, ui, &filter));
+    egui::CentralPanel::default().frame(egui::Frame::NONE.fill(if light { t.surface } else { t.canvas })).show(ui, |ui| {
+        if light {
+            head(app, ui, &mut filter);
+        }
+        cards(app, ui, &filter);
+    });
     ui.data_mut(|d| d.insert_temp(egui::Id::unique(FILTER), filter));
+}
+
+// ---- the head ----
+
+/// Over the cards: which list it is and how many it holds, the search, New Note, and « … » with the other list.
+fn head(app: &mut MailApp, ui: &mut Ui, filter: &mut Filter) {
+    use crate::light_heads::{BUTTON, HEIGHT, TITLE, button};
+    const SEARCH_W: f32 = 220.0;
+    let t = Tokens::get(ui.ctx());
+    let (r, _) = ui.allocate_exact_size(vec2(ui.available_width(), HEIGHT), Sense::hover());
+    let y = r.center().y;
+    let more = Rect::from_center_size(pos2(r.max.x - 8.0 - BUTTON / 2.0, y), vec2(BUTTON, BUTTON));
+    let resp = button(app, ui, &t, more, "notesMore", tl!("More"), "more");
+    egui::Popup::menu(&resp).show(|ui| {
+        for (archived, label) in [(false, tl!("Notes")), (true, tl!("Archived notes"))] {
+            if ui.add(egui::Button::selectable(filter.archived == archived, label).min_size(vec2(240.0, 0.0))).clicked() {
+                filter.archived = archived;
+                ui.close();
+            }
+        }
+        ui.separator();
+        crate::light_chrome::menu(ui, app);
+    });
+    let new = more.translate(vec2(-BUTTON, 0.0));
+    let refused = notes::not_offered(&app.session);
+    let words = refused.map_or_else(|| tl!("New Note").to_string(), |why| crate::i18n::run_words::refusal(why, &app.session.mailbox).to_string());
+    if button(app, ui, &t, new, "notesNew", &words, "notes").clicked() && refused.is_none() {
+        new_note(app, ui, filter);
+    }
+    let x = r.min.x + GAP + 4.0;
+    let (shown, name) = (notes::sorted(&app.session, filter.archived, "").len(), if filter.archived { tl!("Archived notes") } else { tl!("Notes") });
+    let search_w = SEARCH_W.min(new.min.x - 16.0 - x - 120.0);
+    let mut end = new.min.x - 8.0;
+    if search_w >= 120.0 {
+        let at = Rect::from_min_max(pos2(end - search_w, y - 15.0), pos2(end, y + 15.0));
+        let search =
+            TextEdit::singleline(&mut filter.query).hint_text(tl!("Search notes")).margin(egui::Margin::symmetric(10, 6)).align(Align2::LEFT_CENTER);
+        // (A child of its own: the field goes where it is put, which would bring the cards up.)
+        let field = &mut ui.new_child(egui::UiBuilder::new().max_rect(at));
+        let resp = field.add_sized(at.size(), search);
+        app.hit.add("noteSearch", 0, resp.rect);
+        end = at.min.x - 8.0;
+    }
+    let w = paint_clipped(ui.painter(), pos2(x, y), (end - x).max(0.0), name, semibold(TITLE), t.text);
+    let n = paint_clipped(ui.painter(), pos2(x + w + 8.0, y + 1.0), (end - x - w - 8.0).max(0.0), &shown.to_string(), regular(12.5), t.text_dim);
+    crate::host_window::head(app, ui.ctx(), r, x + w + 8.0 + n, end);
+}
+
+fn new_note(app: &mut MailApp, ui: &Ui, filter: &mut Filter) {
+    if app.run("notes.new", json!({})).is_ok() {
+        filter.archived = false;
+        filter.query.clear();
+        ui.data_mut(|d| d.insert_temp(egui::Id::unique(FOCUS_TITLE), true));
+    }
 }
 
 // ---- the pane ----
@@ -217,10 +280,8 @@ fn pane(app: &mut MailApp, ui: &mut Ui, filter: &mut Filter) {
             Some(why) => resp.on_hover_text(crate::i18n::run_words::refusal(why, &app.session.mailbox)),
             None => resp,
         };
-        if resp.clicked() && why.is_none() && app.run("notes.new", json!({})).is_ok() {
-            filter.archived = false;
-            filter.query.clear();
-            ui.data_mut(|d| d.insert_temp(egui::Id::unique(FOCUS_TITLE), true));
+        if resp.clicked() && why.is_none() {
+            new_note(app, ui, filter);
         }
     });
     ui.add_space(10.0);

@@ -62,7 +62,7 @@ use std::sync::mpsc::Receiver;
 
 use serde_json::Value;
 
-pub(crate) use band::band;
+pub(crate) use band::{at_foot as band_at_foot, band};
 pub(crate) use flow::{About, Kind, Nora, Rewrite, enabled, page_mailbox, ui_command};
 
 use crate::MailApp;

@@ -40,6 +40,19 @@ fn plain(words: &str) -> Starter {
 
 /// The three questions, from what is open.
 pub(crate) fn of(app: &MailApp) -> Vec<Starter> {
+    // A message with nothing in it yet: what she could write in it.
+    if let Some(c) = app.session.compose.as_ref().filter(|c| super::own_text::own_text(c.body.text()).text.trim().is_empty()) {
+        return match c.mode {
+            mailcraft_engine::ComposeMode::Reply | mailcraft_engine::ComposeMode::ReplyAll => {
+                vec![plain(tl!("Prepare my reply to this message.")), plain(tl!("Answer that I agree.")), plain(tl!("Decline politely."))]
+            }
+            _ => vec![
+                plain(tl!("Write a message that proposes a meeting.")),
+                plain(tl!("Write a polite reminder.")),
+                plain(tl!("Write a thank-you message.")),
+            ],
+        };
+    }
     if app.session.compose.is_some() {
         return vec![
             plain(tl!("Reread my message: what is missing or unclear?")),
@@ -123,9 +136,33 @@ fn bare(word: &str) -> String {
         .collect()
 }
 
+/// The panel keeps its conversation's area at its end, where a reply comes: an empty one taller than the pane opened on its last
+/// lines, the greeting out of sight. As it comes up (and while its height settles) the pane is brought to its top; then the person
+/// moves it as they like.
+fn at_top(ui: &mut Ui) {
+    const SETTLES: u8 = 3;
+    let (id, pass) = (egui::Id::unique("nora_home_top"), ui.ctx().cumulative_pass_nr());
+    let (last, left) = ui.data(|d| d.get_temp::<(u64, u8)>(id)).unwrap_or((0, 0));
+    let left = if pass > last.saturating_add(1) || last == 0 { SETTLES } else { left };
+    if left > 0 {
+        let above = egui::Rect::from_min_size(ui.cursor().min - vec2(0.0, 2000.0), vec2(1.0, 1.0));
+        ui.scroll_to_rect_animation(above, Some(egui::Align::TOP), egui::style::ScrollAnimation::none());
+        ui.ctx().request_repaint();
+    }
+    ui.data_mut(|d| d.insert_temp(id, (pass, left.saturating_sub(1))));
+}
+
 /// Under the greeting: the hint, « Try asking me: » and the questions of `given`, what `first` draws (« Sort my mailbox »), and the
 /// recipes, folded. What was clicked, to be asked.
-pub(crate) fn show(ui: &mut Ui, t: &Tokens, hint: &str, given: &[Starter], first: &mut dyn FnMut(&mut Ui)) -> Option<String> {
+pub(crate) fn show(
+    ui: &mut Ui,
+    t: &Tokens,
+    hint: &str,
+    waiting: &mut dyn FnMut(&mut Ui),
+    given: &[Starter],
+    first: &mut dyn FnMut(&mut Ui),
+) -> Option<String> {
+    at_top(ui);
     let ds = Ds::of(t.dark);
     let sized =
         |style: TextStyle, size: f32| FontId::new(size, ui.style().text_styles.get(&style).map_or(FontFamily::Proportional, |f| f.family.clone()));
@@ -133,6 +170,7 @@ pub(crate) fn show(ui: &mut Ui, t: &Tokens, hint: &str, given: &[Starter], first
     let mut asked = None;
     ui.vertical_centered(|ui| ui.weak(hint));
     ui.add_space(12.0);
+    waiting(ui);
     ui.label(egui::RichText::new(tl!("Try asking me:")).font(heading.clone()).color(ds.text_2));
     for starter in given {
         let room = ui.available_width();
