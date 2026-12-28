@@ -690,7 +690,7 @@ msgid "Nora works on the mailboxes of your Neoffice account only."
 msgstr "Nora travaille uniquement sur les boîtes aux lettres de votre compte Neoffice."
 
 msgid "Nora's draft is in the reply: read it before sending."
-msgstr "Le brouillon de Nora est dans la réponse : relisez-le avant de l’envoyer."
+msgstr "Le brouillon de Nora est dans la réponse : relisez-le avant de l’envoyer."
 
 msgid "Nora's version is in the message: Undo takes it back."
 msgstr "La version de Nora est dans le message : Annuler permet de la retirer."
