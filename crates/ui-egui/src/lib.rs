@@ -311,6 +311,8 @@ mod light_chrome;
 mod light_heads;
 #[cfg(test)]
 mod list_keys_tests;
+// //// Neoffice — a name of the list under a recipient line is taken as the button goes down.
+mod list_press;
 #[cfg(test)]
 mod list_rearrange_tests;
 pub mod mail_view;
@@ -995,8 +997,8 @@ pub struct Services {
     /// and the text Paste in a text's menu takes (`text_menu`). Absent in the browser and the
     /// tests: copying and pasting are then text, and a text's menu has no Paste to offer.
     // //// Neoffice — the browser build has one for pasting (apps/mailcraft-web/src/paste.rs): the HTML a paste event
-    // //// carried, once; it can't be read when asked (`RichClipboard::reads_on_demand`), so a text's menu still has no
-    // //// Paste to offer there (neoffice-maintenance#1705).
+    // //// carried, once (neoffice-maintenance#1705), and what the browser reads, later, for a text's menu's Paste
+    // //// (`RichClipboard::read_later`, browser_paste.rs).
     pub clipboard: Option<Box<dyn RichClipboard>>,
     /// Desktop, on Linux and the BSDs: under Wayland the window layer's clipboard shortcuts are
     /// off, so Ctrl+X, Ctrl+C and Ctrl+V arrive as key presses and are turned into cut, copy and
@@ -1135,13 +1137,30 @@ pub trait RichClipboard {
     fn text(&self) -> Option<String> {
         None
     }
-    // //// Neoffice — whether the clipboard can be read when asked (a text's menu's Paste, a signature's Paste Picture):
-    // //// the browser build's can't (apps/mailcraft-web/src/paste.rs), it hands over only what a paste event carried,
-    // //// so those stay as they are without a clipboard (neoffice-maintenance#1705).
+    // //// Neoffice — whether the clipboard can be read when asked (a signature's Paste Picture): the browser build's can't
+    // //// (apps/mailcraft-web/src/paste.rs, neoffice-maintenance#1705), it answers later (`read_later`).
     /// Whether the clipboard can be read when the interface asks for it, outside a paste the system hands over.
     fn reads_on_demand(&self) -> bool {
         true
     }
+    // //// Neoffice — a browser's, which answers later (browser_paste.rs).
+    /// Have a clipboard that can't be read on demand read now, for a text's menu's Paste: the answer comes through the channel, and
+    /// the host wakes the window then.
+    fn read_later(&self) -> Option<Receiver<ClipboardRead>> {
+        None
+    }
+}
+
+// //// Neoffice — what `RichClipboard::read_later` answers.
+/// What was read of the clipboard, for a Paste that waited for it.
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct ClipboardRead {
+    /// Its text, when it has some.
+    pub text: Option<String>,
+    /// The HTML beside the text.
+    pub html: Option<String>,
+    /// It could not be read: the person said no, or the browser or the page around doesn't allow it.
+    pub refused: bool,
 }
 
 pub use reading::images::picture_rgba;
@@ -7794,6 +7813,8 @@ impl MailApp {
             // On macOS Command+Q goes through the native Quit menu item. On other desktop
             // platforms Ctrl+Q marks mail as read (#2720).
             ctx.options_mut(|o| o.quit_shortcuts.clear());
+            // //// Neoffice — a name of the list under a recipient line is taken as the button goes down (list_press.rs).
+            list_press::install(ctx);
             // A wheel notch arrives as one line, which egui makes 40 points on the desktop: not
             // two lines of text, half a message row (#1513). Three lines, as other programs
             // scroll. A touchpad's points are multiplied on Linux and the BSDs by `touchpad`; the browser keeps egui's own.

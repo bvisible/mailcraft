@@ -19,6 +19,7 @@ use mailcraft_engine::Session;
 use mailcraft_model::rich::Selection;
 use serde_json::json;
 
+use crate::ClipboardRead; // //// Neoffice — what a browser answers (browser_paste.rs).
 use crate::dialogs::Dialog;
 use crate::widgets::key_text;
 use crate::{MailApp, RichClipboard, Services};
@@ -290,7 +291,8 @@ fn with_nothing_selected_cut_and_copy_are_greyed() {
 
 #[test]
 fn without_the_hosts_clipboard_paste_is_greyed() {
-    // The browser has none to read from: Ctrl+V pastes there, the menu can't.
+    // //// Neoffice — (a host without one; the browser's answers later, browser_paste.rs.)
+    // None to read from: Ctrl+V pastes there, the menu can't.
     let mut h = writing("Plan for Friday", None);
     let start = body_start(&h);
     menu_at(&mut h, start);
@@ -304,9 +306,9 @@ fn without_the_hosts_clipboard_paste_is_greyed() {
 
 // //// Neoffice — the browser build's clipboard (apps/mailcraft-web/src/paste.rs, neoffice-maintenance#1705): it hands over
 // //// the HTML a paste event carried, once, and can't be read when asked.
-/// A clipboard read through the paste the system hands over alone, as the browser's: the HTML of that paste, once.
+/// A browser's clipboard: the HTML of the paste event, once; and read when a menu's Paste asks, the answer sent by the test.
 #[derive(Clone, Default)]
-struct PasteEventBoard(Rc<RefCell<Option<String>>>);
+struct PasteEventBoard(Rc<RefCell<Option<String>>>, Rc<RefCell<Vec<std::sync::mpsc::Sender<ClipboardRead>>>>);
 
 impl RichClipboard for PasteEventBoard {
     fn put(&self, _html: &str, _text: &str) -> Result<(), String> {
@@ -318,11 +320,135 @@ impl RichClipboard for PasteEventBoard {
     fn reads_on_demand(&self) -> bool {
         false
     }
+    fn read_later(&self) -> Option<std::sync::mpsc::Receiver<ClipboardRead>> {
+        let (tx, rx) = std::sync::mpsc::channel();
+        self.1.borrow_mut().push(tx);
+        Some(rx)
+    }
+}
+
+impl PasteEventBoard {
+    /// The browser answers the last read it was asked for, which was the only one.
+    fn answers(&self, read: ClipboardRead) {
+        let mut asked = self.1.borrow_mut();
+        assert_eq!(asked.len(), 1, "one read for one Paste");
+        let _ = asked.remove(0).send(read);
+    }
+}
+
+/// [`writing`], in a browser.
+fn writing_in_a_browser(body: &str, board: &PasteEventBoard) -> Window {
+    let mut a = app(None);
+    a.services.clipboard = Some(Box::new(board.clone()));
+    a.execute("mail.new", json!({"to": "maya@lumen.example"})).unwrap();
+    a.execute("compose.set", json!({"subject": "Plan for Friday", "body": body, "cc": "cc@lumen.example", "bcc": "bcc@lumen.example"})).unwrap();
+    a.execute("compose.select", json!({"from": 0})).unwrap();
+    a.want_body_focus();
+    window(a)
+}
+
+fn read(text: &str, html: Option<&str>) -> ClipboardRead {
+    ClipboardRead { text: Some(text.into()), html: html.map(str::to_string), refused: false }
+}
+
+// //// Neoffice — added test: a right click pasted nothing in a browser (28.12.2026).
+#[test]
+fn a_browsers_clipboard_is_pasted_by_the_menu_where_it_was_asked_for() {
+    let board = PasteEventBoard::default();
+    let mut h = writing_in_a_browser("Plan for Friday", &board);
+    // The lines: whom it is to, and the subject. What is selected is replaced.
+    let of = |h: &Window, key: &str| {
+        let c = h.state().session.compose.as_ref().unwrap();
+        match key {
+            "to" => c.to.clone(),
+            "cc" => c.cc.clone(),
+            "bcc" => c.bcc.clone(),
+            _ => c.subject.clone(),
+        }
+    };
+    for key in ["to", "cc", "bcc", "subject"] {
+        let before = of(&h, key);
+        let line = h.query_all_by_value(&before).find(|n| n.accesskit_node().role() == Role::TextInput).expect(key).rect();
+        click(&mut h, line.center(), PointerButton::Primary);
+        settle(&mut h, 2);
+        menu_at(&mut h, line.center());
+        assert_eq!(offered(&h, &paste()), Some(true), "{key}");
+        choose(&mut h, &paste());
+        settle(&mut h, 3);
+        assert_eq!(of(&h, key), before, "{key}: nothing before the browser answers");
+        board.answers(read("one@lines.example\r\n", Some("<b>one</b>")));
+        settle(&mut h, 3);
+        let after = of(&h, key);
+        assert!(after.contains("one@lines.example") && after.len() > before.len(), "{key}: {after:?}");
+        // All of it selected, then Paste over it.
+        menu_at(&mut h, line.center());
+        choose(&mut h, &select_all());
+        settle(&mut h, 2);
+        menu_at(&mut h, line.center());
+        choose(&mut h, &paste());
+        settle(&mut h, 1);
+        board.answers(read("two@lines.example", None));
+        settle(&mut h, 3);
+        assert_eq!(of(&h, key), "two@lines.example", "{key}");
+    }
+    // The body: with its formatting, and without it by Paste Text Only.
+    let start = body_start(&h);
+    click(&mut h, start, PointerButton::Primary);
+    settle(&mut h, 2);
+    let bold = |h: &Window| h.state().session.compose.as_ref().unwrap().body.text().paragraphs()[0].runs.iter().any(|r| r.style.bold);
+    for (item, formatted) in [("Paste Text Only", false), ("Paste", true)] {
+        h.state_mut().execute("compose.set", json!({"body": "Plan for Friday"})).unwrap();
+        h.state_mut().execute("compose.select", json!({"from": 0})).unwrap();
+        settle(&mut h, 2);
+        menu_at(&mut h, start);
+        let label = h
+            .query_all_by_label_contains(item)
+            .map(|n| n.accesskit_node().label().unwrap_or_default())
+            .find(|l| l.starts_with(item) && (formatted != l.contains("Only")))
+            .expect(item);
+        assert_eq!(offered(&h, &label), Some(true), "{item}");
+        choose(&mut h, &label);
+        settle(&mut h, 2);
+        board.answers(read("Bold", Some("<b>Bold</b><script>x()</script>")));
+        settle(&mut h, 3);
+        assert_eq!((plain(&h).as_str(), bold(&h)), ("BoldPlan for Friday", formatted), "{item}");
+    }
+}
+
+// //// Neoffice — added test: (28.12.2026).
+#[test]
+fn a_browser_that_refuses_its_clipboard_says_which_keys_paste_and_a_message_gone_meanwhile_gets_nothing() {
+    let board = PasteEventBoard::default();
+    let mut h = writing_in_a_browser("Plan for Friday", &board);
+    let start = body_start(&h);
+    menu_at(&mut h, start);
+    choose(&mut h, &paste());
+    settle(&mut h, 2);
+    board.answers(ClipboardRead { refused: true, ..Default::default() });
+    settle(&mut h, 3);
+    assert_eq!(plain(&h), "Plan for Friday");
+    let said = h.state().status_msg.as_ref().map(|(said, _)| said.clone()).unwrap_or_default();
+    assert!(said.starts_with("Paste with Ctrl+V"), "{said:?}");
+    // The text has the keyboard still: Ctrl+V pastes in it.
+    frame(&mut h, vec![Event::Paste("Hi. ".into())]);
+    settle(&mut h, 2);
+    assert_eq!(plain(&h), "Hi. Plan for Friday");
+    // Another message is written by the time the browser answers.
+    menu_at(&mut h, start);
+    choose(&mut h, &paste());
+    settle(&mut h, 2);
+    h.state_mut().execute("compose.discard", json!({})).unwrap();
+    h.state_mut().execute("mail.new", json!({"to": "maya@lumen.example", "subject": "Another"})).unwrap();
+    settle(&mut h, 4);
+    board.answers(read("not for this one", None));
+    settle(&mut h, 4);
+    let c = h.state().session.compose.as_ref().unwrap();
+    assert_eq!((c.to.as_str(), c.subject.as_str(), c.body.plain().contains("not for this one")), ("maya@lumen.example", "Another", false));
 }
 
 // //// Neoffice — added test (neoffice-maintenance#1705).
 #[test]
-fn a_clipboard_read_through_a_paste_alone_keeps_ctrl_vs_formatting_and_offers_no_menu_paste() {
+fn a_clipboard_read_through_a_paste_keeps_ctrl_vs_formatting() {
     let board = PasteEventBoard::default();
     let mut a = app(None);
     a.services.clipboard = Some(Box::new(board.clone()));
@@ -346,10 +472,6 @@ fn a_clipboard_read_through_a_paste_alone_keeps_ctrl_vs_formatting_and_offers_no
     frame(&mut h, vec![Event::Paste("Hi ".into())]);
     settle(&mut h, 2);
     assert_eq!(plain(&h), "BoldHi  for Friday");
-    // The menu can't read it: Paste stays greyed, as without a clipboard.
-    let start = body_start(&h);
-    menu_at(&mut h, start);
-    assert_eq!(offered(&h, &paste()), Some(false));
 }
 
 // //// Neoffice — added test (neoffice-maintenance#1705).

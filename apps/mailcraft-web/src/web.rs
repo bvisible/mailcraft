@@ -453,6 +453,7 @@ fn open_links(ctx: &egui::Context) {
 
 fn services(inbox: Inbox, ctx: egui::Context) -> Services {
     let language_ctx = ctx.clone();
+    let clipboard_ctx = ctx.clone(); // //// Neoffice — (`clipboard`, below.)
     // What the picker delivers comes in apart from what is dropped: it is for what the picker
     // was opened for, and a dropped file never is.
     let picked = Inbox::default();
@@ -588,8 +589,8 @@ fn services(inbox: Inbox, ctx: egui::Context) -> Services {
             }
         })),
         // //// Neoffice — what a paste carries as HTML, for the message being written (paste.rs, neoffice-maintenance#1705):
-        // //// without it a formatted text pasted in the browser kept its text alone.
-        clipboard: crate::paste::board(),
+        // //// without it a formatted text pasted in the browser kept its text alone; and what a menu's Paste has it read.
+        clipboard: crate::paste::board(clipboard_ctx),
         ..Default::default()
     }
 }

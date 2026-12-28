@@ -25,6 +25,10 @@ use egui::{Context, Event, Id, Key, LayerId, Modifiers, Order, PointerButton, Po
 
 use crate::MailApp;
 
+// //// Neoffice — Paste where the clipboard answers later, in a browser.
+#[path = "browser_paste.rs"]
+mod browser_paste;
+
 /// What a text is, for its menu.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 enum Kind {
@@ -197,7 +201,7 @@ fn pasting() -> Id {
 }
 
 // //// Neoffice — added: a browser's clipboard (`items`, `carry_out`).
-/// Where [`carry_out`] says whether the clipboard is there but read by a paste's key alone.
+/// Where [`carry_out`] says whether the clipboard is a browser's, whose Ctrl+Shift+V pastes the text alone.
 fn pasting_by_key() -> Id {
     asked().with("paste-by-key")
 }
@@ -231,9 +235,8 @@ fn items(ui: &mut Ui, kind: Kind, text_only: bool, selected: bool, paste: bool) 
         (edits, selected, "Cut", "Mod+X", Item::Cut),
         (kind != Kind::Secret, selected, "Copy", "Mod+C", Item::Copy),
         (kind != Kind::ReadOnly, paste, "Paste", "Mod+V", Item::Paste),
-        // //// Neoffice — in a browser, whose clipboard is read by its own paste alone (`RichClipboard::reads_on_demand`), it is greyed as
-        // //// Neoffice — Paste is, with the key that does it there (`by_key`): the browser's paste without formatting, which brings no
-        // //// Neoffice — HTML.
+        // //// Neoffice — in a browser, with the key that does it there (`by_key`): the browser's paste without formatting, which brings
+        // //// Neoffice — no HTML.
         (edits && text_only, paste, tl_later!("Paste Text Only"), if by_key { "Mod+Shift+V" } else { "" }, Item::PasteText),
         (kind != Kind::Secret, true, "Select All", "Mod+A", Item::SelectAll),
     ];
@@ -468,13 +471,17 @@ pub(crate) fn body(resp: &Response, selected: bool, takes: Takes, plain: bool, e
 /// the same frame with no input of its own, so nothing typed or clicked after the choice comes
 /// before it. Once a pass of the main window, after every window is drawn.
 pub(crate) fn carry_out(app: &mut MailApp, ctx: &Context) {
-    // //// Neoffice — a clipboard that can't be read when asked (the browser's, neoffice-maintenance#1705) offers no Paste.
-    ctx.data_mut(|d| d.insert_temp(pasting(), app.services.clipboard.as_ref().is_some_and(|b| b.reads_on_demand())));
+    ctx.data_mut(|d| d.insert_temp(pasting(), app.services.clipboard.is_some()));
+    // //// Neoffice — a browser's clipboard (`items`), and what it answered to a Paste chosen in an earlier pass (browser_paste.rs).
     ctx.data_mut(|d| d.insert_temp(pasting_by_key(), app.services.clipboard.as_ref().is_some_and(|b| !b.reads_on_demand())));
     let pass = ctx.cumulative_pass_nr();
     // Input for a window that has gone since.
     if ctx.data(|d| d.get_temp::<Pending>(pending())).is_some_and(|p| p.pass.saturating_add(PENDING_PASSES) < pass) {
         ctx.data_mut(|d| d.remove::<Pending>(pending()));
+    }
+    // //// Neoffice — (see above.)
+    if let Some((asked, events, captured)) = browser_paste::arrived(app, ctx) {
+        give(ctx, asked, events, captured);
     }
     let Some(asked) = ctx.data(|d| d.get_temp::<Asked>(asked())) else { return };
     ctx.data_mut(|d| d.remove::<Asked>(self::asked()));
@@ -491,10 +498,19 @@ pub(crate) fn carry_out(app: &mut MailApp, ctx: &Context) {
                 .collect(),
             None,
         ),
+        // //// Neoffice — a browser's clipboard answers later: the text has the keyboard back until then (browser_paste.rs).
+        Item::Paste | Item::PasteText if browser_paste::start(app, ctx, asked) => (Vec::new(), None),
         Item::Paste => paste(app, asked.takes),
         Item::PasteText => paste_text(app),
     };
     let (events, captured) = events;
+    give(ctx, asked, events, captured);
+}
+
+// //// Neoffice — the end of `carry_out`, for what a browser's clipboard answered too (browser_paste.rs).
+/// Have the text `asked` was chosen on given `events` at the start of its window's next pass.
+fn give(ctx: &Context, asked: Asked, events: Vec<Event>, captured: Option<Captured>) {
+    let pass = ctx.cumulative_pass_nr();
     let pending = Pending { viewport: asked.viewport, target: asked.target, takes: asked.takes, events, captured, pass };
     ctx.data_mut(|d| d.insert_temp(self::pending(), pending));
     ctx.request_discard("a choice in a text's menu, given to the text before anything else");
@@ -504,8 +520,7 @@ pub(crate) fn carry_out(app: &mut MailApp, ctx: &Context) {
 /// What Paste gives a text that takes `takes`, the clipboard read once, now: what Ctrl+V gives,
 /// and for a body the HTML beside the text ([`Captured`]).
 fn paste(app: &MailApp, takes: Takes) -> (Vec<Event>, Option<Captured>) {
-    // //// Neoffice — nor anything to read from (as above, neoffice-maintenance#1705).
-    let Some(board) = app.services.clipboard.as_ref().filter(|b| b.reads_on_demand()) else { return (Vec::new(), None) };
+    let Some(board) = app.services.clipboard.as_ref() else { return (Vec::new(), None) };
     // What the system's backend hands egui for Ctrl+V (egui-winit), from the same reads: the text
     // when there is some, line ends as `\n`; nothing for an empty one; the picture only when there
     // is no text at all. The body then reads the HTML beside the text, as for Ctrl+V.

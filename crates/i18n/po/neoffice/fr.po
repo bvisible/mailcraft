@@ -6567,3 +6567,6 @@ msgstr "Cliquez pour voir avec quoi ouvrir {name} ; double-cliquez pour l’ouv
 
 msgid "Show the Text's Format"
 msgstr "Afficher la mise en forme du texte"
+
+msgid "Paste with Ctrl+V (⌘V on a Mac): the browser did not let NeoMail read the clipboard."
+msgstr "Collez avec Ctrl+V (⌘V sur Mac) : le navigateur n’a pas permis à NeoMail de lire le presse-papiers."

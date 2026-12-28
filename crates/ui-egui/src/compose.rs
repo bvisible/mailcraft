@@ -166,6 +166,10 @@ pub(crate) fn recipient_line(
     // the pass before.)
     out.text_edit.response.response = crate::text_menu::field(out.text_edit.response.response);
     let open = out.is_open;
+    // //// Neoffice — a press on the list takes the name under it (list_press.rs).
+    if open {
+        crate::list_press::open(&ctx, id);
+    }
     ctx.memory_mut(|m| m.set_focus_lock_filter(id, egui::EventFilter { tab: filter.tab || open, escape: filter.escape || open, ..filter }));
     ctx.data_mut(|d| d.insert_temp(shown, out.is_open));
     out
@@ -875,3 +879,8 @@ fn signature(app: &mut MailApp, ui: &mut Ui) {
 #[cfg(test)]
 #[path = "recipient_suggest_tests.rs"]
 mod recipient_suggest_tests;
+
+// //// Neoffice — a name chosen with the mouse, as with the keyboard.
+#[cfg(test)]
+#[path = "recipient_choice_tests.rs"]
+mod recipient_choice_tests;

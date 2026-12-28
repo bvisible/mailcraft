@@ -17405,6 +17405,11 @@ msgid "Paste takes no parameters: it puts what was copied or cut where a time is
 msgstr "Pegar no admite parámetros: pone lo que se copió o cortó donde se ha elegido una hora"
 
 #. interface
+#: crates/ui-egui/src/browser_paste.rs
+msgid "Paste with Ctrl+V (⌘V on a Mac): the browser did not let NeoMail read the clipboard."
+msgstr ""
+
+#. interface
 #: crates/ui-egui/src/forms.rs
 #, fuzzy
 msgid "Pattern"

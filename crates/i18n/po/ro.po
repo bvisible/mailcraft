@@ -17450,6 +17450,11 @@ msgid "Paste takes no parameters: it puts what was copied or cut where a time is
 msgstr "Lipirea nu primește parametri: pune ce s-a copiat sau decupat acolo unde este aleasă o oră"
 
 #. interface
+#: crates/ui-egui/src/browser_paste.rs
+msgid "Paste with Ctrl+V (⌘V on a Mac): the browser did not let NeoMail read the clipboard."
+msgstr ""
+
+#. interface
 #: crates/ui-egui/src/forms.rs
 #, fuzzy
 msgid "Pattern"

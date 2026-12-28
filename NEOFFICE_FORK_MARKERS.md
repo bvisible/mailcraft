@@ -121,8 +121,8 @@ A file this fork adds says so in its first lines. `.github/workflows/neoffice-ma
   condition an older window can't read, so that none acts without them (`apps/mailcraft-web/src/kept.rs` `EXCEPT`), and a copy's
   folder as a move's; a list asked to unsubscribe the person by mail is not asked twice (`unsubscribe::asked_already`, and
   `Unsubscribing::asked` before its copy is in Sent Items), the question showing the word that is sent, not its translation; Review
-  shows no Spelling where the host has no dictionary (`host_later::ribbon`); Paste Text Only, greyed as Paste is where the clipboard
-  is read by the browser's paste alone, names the key that does it there (`text_menu.rs`). What is pasted into a calendar whose
+  shows no Spelling where the host has no dictionary (`host_later::ribbon`); Paste Text Only names, in a browser, the key that does
+  it there (`text_menu.rs`). What is pasted into a calendar whose
   server keeps only the basics is held to them (`fits_plain` in `selection.rs`). The body's keys (`own_keys`, `input_order`) sit over
   upstream's spelling and input-method state, and the macOS Edit menu's input (`edit_keys_for_main`) goes through `input_order::split`
   as the rest. A refused command is said by upstream's `refusal_said`, with the fork's reading (`run_words`) in it. GHSA-fj8q is held by
@@ -754,10 +754,19 @@ A file this fork adds says so in its first lines. `.github/workflows/neoffice-ma
   to the paste the window then makes: once, within two seconds, without the pictures written into it (`data:` addresses,
   which the engine leaves out of a pasted HTML anyway and which would put a document with a large picture over the most
   one paste takes) and at most the engine's 4 MB; `edit.paste` reduces it to what a message holds as it does on the
-  desktop. A copy stays text (`put` says no). Such a clipboard can't be read when asked: `RichClipboard::reads_on_demand`
-  (`crates/ui-egui/src/lib.rs`, `true` unless a clipboard says otherwise) keeps a text's menu's Paste greyed and a
-  signature's Paste Picture away for it (`text_menu.rs`, `signatures.rs`). Tests: `paste_tests.rs` (natively) and
-  `crates/ui-egui/src/text_menu_tests.rs` (`a_clipboard_read_through_a_paste_alone_…`).
+  desktop. A copy stays text (`put` says no). Such a clipboard can't be read at once when asked: `RichClipboard::reads_on_demand`
+  (`crates/ui-egui/src/lib.rs`, `true` unless a clipboard says otherwise) keeps a signature's Paste Picture away for it
+  (`signatures.rs`). Tests: `paste_tests.rs` (natively) and `crates/ui-egui/src/text_menu_tests.rs`
+  (`a_clipboard_read_through_a_paste_…`).
+- Paste of a right click (and the ribbon's) in the browser build, greyed until 28.12.2026: `RichClipboard::read_later`, which
+  `apps/mailcraft-web/src/paste.rs` answers from `navigator.clipboard`, and `crates/ui-egui/src/browser_paste.rs` (added), which
+  waits for the answer and gives it to the text Paste was chosen on, by the way of a desktop's (`text_menu::carry_out`, its end
+  now `give`). Refused, by the person or by the page around, it says which keys paste. Neodesk's window has to allow
+  `clipboard-read` to the editors' origin (its `desktop/src/editors/mail.js`, `mailPermission`).
+- A name of the list under a recipient line is taken as the button goes down: `crates/ui-egui/src/list_press.rs` (added), an
+  egui plugin over every window's input, told by `compose.rs` `recipient_line` where the open list is. egui makes no click of
+  a press of 0.8 s or more, nor of one that slides by 6 points, so such a click on a name took nobody and said nothing
+  (upstream's #2050, which it settled for a message's links alone). Tests: `recipient_choice_tests.rs`.
 - A hosting page that draws MailCraft's navigation in its own menu (Neoffice's desk at `/app/neomail`, which hands
   `chrome: "menu"` with its mailboxes; Neodesk never does, and without it nothing changes): the window draws no module
   bar and, in Mail, no folder pane, not even its strip, so that the message list starts at its left edge; the ribbon

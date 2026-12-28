@@ -21,9 +21,11 @@
 //!
 //! What is kept of the HTML is the engine's to decide: `edit.paste` reduces it to what a message holds (bold, italics,
 //! lists, links, tables; no script, no style sheet, no picture, nothing that runs or is fetched), and the server cleans
-//! again what is sent. The clipboard can't be read when asked ([`RichClipboard::reads_on_demand`]): a text's menu keeps
-//! its Paste greyed and a signature offers no Paste Picture, as before. A copy stays text: `put` says no, and the
-//! editor copies the text (`compose/editor.rs`).
+//! again what is sent. A copy stays text: `put` says no, and the editor copies the text (`compose/editor.rs`).
+//!
+//! The clipboard can't be read at once when asked ([`RichClipboard::reads_on_demand`]): a signature offers no Paste Picture.
+//! A text's menu's Paste, which no paste event comes with, has the browser read it and answer later (`read`,
+//! [`RichClipboard::read_later`]): a right click pasted nothing before (28.12.2026).
 // Outside the browser only the tests use it.
 #![cfg_attr(not(target_arch = "wasm32"), allow(dead_code))]
 
@@ -88,11 +90,15 @@ pub fn without_inline_pictures(html: &str) -> String {
 mod browser {
     use std::cell::{Cell, RefCell};
 
-    use mailcraft_ui_egui::RichClipboard;
+    use std::sync::mpsc::{Receiver, channel};
+
+    use mailcraft_ui_egui::{ClipboardRead, RichClipboard};
     use wasm_bindgen::JsCast as _;
     use wasm_bindgen::closure::Closure;
 
-    use super::Caught;
+    use wasm_bindgen_futures::JsFuture;
+
+    use super::{Caught, MAX_HTML, without_inline_pictures};
 
     thread_local! {
         static CAUGHT: RefCell<Caught> = RefCell::new(Caught::default());
@@ -118,8 +124,9 @@ mod browser {
         listening
     }
 
-    /// The browser's clipboard as the interface asks it: what the last paste event carried as HTML.
-    struct Board;
+    /// The browser's clipboard as the interface asks it: what the last paste event carried as HTML, and what the browser reads
+    /// for a menu's Paste, which wakes the window it is for.
+    struct Board(egui::Context);
 
     impl RichClipboard for Board {
         fn put(&self, _html: &str, _text: &str) -> Result<(), String> {
@@ -134,11 +141,74 @@ mod browser {
         fn reads_on_demand(&self) -> bool {
             false
         }
+
+        fn read_later(&self) -> Option<Receiver<ClipboardRead>> {
+            let (tx, rx) = channel();
+            // Asked now, in the frame of the click: it is still the person's gesture, without which a browser refuses.
+            let reading = ask();
+            let ctx = self.0.clone();
+            wasm_bindgen_futures::spawn_local(async move {
+                // (Nobody waits any more when the message was closed.)
+                let _ = tx.send(read(reading).await.unwrap_or(ClipboardRead { refused: true, ..Default::default() }));
+                ctx.request_repaint();
+            });
+            Some(rx)
+        }
+    }
+
+    /// What the browser was asked for: all that is on its clipboard, or its text alone where that is all it reads.
+    enum Reading {
+        All(js_sys::Promise),
+        Text(js_sys::Promise),
+    }
+
+    /// Have the browser read its clipboard. None: it can't (no such clipboard in it, or on a page that isn't secure).
+    fn ask() -> Option<Reading> {
+        let clipboard = web_sys::window()?.navigator().clipboard();
+        if clipboard.is_undefined() || clipboard.is_null() {
+            return None;
+        }
+        let has = |method: &str| js_sys::Reflect::get(&clipboard, &method.into()).is_ok_and(|f| f.is_function());
+        if has("read") {
+            Some(Reading::All(clipboard.read().unchecked_into()))
+        } else {
+            has("readText").then(|| Reading::Text(clipboard.read_text().unchecked_into()))
+        }
+    }
+
+    /// What the browser read. None: it didn't let the page.
+    async fn read(reading: Option<Reading>) -> Option<ClipboardRead> {
+        match reading? {
+            Reading::Text(text) => Some(ClipboardRead { text: JsFuture::from(text).await.ok()?.as_string(), ..Default::default() }),
+            Reading::All(items) => {
+                let items = JsFuture::from(items).await.ok()?;
+                let mut found = ClipboardRead::default();
+                for item in js_sys::Array::from(&items).iter().filter_map(|item| item.dyn_into::<web_sys::ClipboardItem>().ok()) {
+                    let types: Vec<String> = item.types().iter().filter_map(|t| t.as_string()).collect();
+                    for (kind, place) in [("text/plain", &mut found.text), ("text/html", &mut found.html)] {
+                        if place.is_none() && types.iter().any(|t| t == kind) {
+                            *place = words(&item, kind).await;
+                        }
+                    }
+                }
+                // As the HTML of a paste event: without the pictures written into it, and no more than one paste takes.
+                found.html = found.html.map(|html| without_inline_pictures(&html)).filter(|html| html.len() <= MAX_HTML);
+                Some(found)
+            }
+        }
+    }
+
+    /// What an item of the clipboard holds as `kind`, a kind of text.
+    async fn words(item: &web_sys::ClipboardItem, kind: &str) -> Option<String> {
+        let asked: js_sys::Promise = item.get_type(kind).unchecked_into();
+        let blob = JsFuture::from(asked).await.ok()?.dyn_into::<web_sys::Blob>().ok()?;
+        let asked: js_sys::Promise = blob.text().unchecked_into();
+        JsFuture::from(asked).await.ok()?.as_string()
     }
 
     /// The clipboard of the browser build, once the window's paste events are listened to.
-    pub fn board() -> Option<Box<dyn RichClipboard>> {
-        listen().then(|| Box::new(Board) as Box<dyn RichClipboard>)
+    pub fn board(ctx: egui::Context) -> Option<Box<dyn RichClipboard>> {
+        listen().then(|| Box::new(Board(ctx)) as Box<dyn RichClipboard>)
     }
 }
 

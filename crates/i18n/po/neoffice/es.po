@@ -5600,3 +5600,6 @@ msgstr "Haga clic para ver con qué aplicación abrir {name}; haga doble clic pa
 
 msgid "Show the Text's Format"
 msgstr "Mostrar el formato del texto"
+
+msgid "Paste with Ctrl+V (⌘V on a Mac): the browser did not let NeoMail read the clipboard."
+msgstr "Pegue con Ctrl+V (⌘V en Mac): el navegador no permitió a NeoMail leer el portapapeles."
