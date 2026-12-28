@@ -480,14 +480,18 @@ fn sender_only(app: &mut MailApp, chosen: &Chosen) {
     }
 }
 
-/// Accept or block everyone of `domain`: `@*.example.com` on the mailbox's list. A block takes the sender's messages to Junk
-/// E-mail too.
-fn whole_domain(app: &mut MailApp, chosen: &Chosen, domain: &str) {
+/// Accept or block everyone of `domain`: `@*.example.com` on the mailbox's list. A block takes to Junk E-mail the messages of the
+/// sender and of the domain's other new senders, whose cards go with theirs.
+fn whole_domain(app: &mut MailApp, mut chosen: Chosen, domain: &str) {
     let account = app.session.mailbox.junk_owner(chosen.sender.account);
+    if chosen.block {
+        let theirs = |s: &NewSender| s.account == chosen.sender.account && organisation(app, &s.who.email, true).as_deref() == Some(domain);
+        chosen.sender.ids = of(&app.session).into_iter().filter(theirs).flat_map(|s| s.ids).collect();
+    }
     let list = if chosen.block { "blocked" } else { "safe" };
     let kept = app.run("junk.add", json!({"list": list, "entry": format!("@*.{domain}"), "account": account})).is_ok();
     if kept && chosen.block {
-        sender_only(app, chosen);
+        sender_only(app, &chosen);
     }
 }
 
@@ -551,6 +555,6 @@ fn confirmation(app: &mut MailApp, ui: &mut Ui) {
     match answer {
         Answer::Cancel => {}
         Answer::SenderOnly => sender_only(app, &chosen),
-        Answer::Domain => whole_domain(app, &chosen, &domain),
+        Answer::Domain => whole_domain(app, chosen, &domain),
     }
 }

@@ -699,9 +699,9 @@ mod run {
     use serde_json::{Value, json};
 
     use super::{
-        DoneEntry, GET, Parts, REFRESH_MS, Runs, SET, SETTINGS, SINGLETON, Saved, Written, base_of, for_good, key, merge_categories, merge_done,
-        merge_lists, merge3, put_done_seen, put_rules, put_senders, read_answer, refresh_done, same, take, take_done, tidy_done, update, with_done,
-        written,
+        DoneEntry, GET, Parts, REFRESH_MS, Runs, SET, SETTINGS, SINGLETON, Saved, Written, accounts_of, base_of, for_good, key, merge_categories,
+        merge_done, merge_lists, merge3, put_done_seen, put_rules, put_senders, read_answer, refresh_done, same, take, take_done, tidy_done, update,
+        with_done, written,
     };
     use crate::credentials::{Credentials, Renewal};
     use crate::host::{HostAccount, HostCredentials};
@@ -1064,7 +1064,7 @@ mod run {
                 Some(base) => local == *base && server != *base,
             };
             if fresh {
-                put_senders(&mut app.session.mailbox, &email, &server);
+                put_lists(app, &email, &server);
                 put = true;
             }
             if fresh || !s.senders.contains_key(&email) {
@@ -1093,6 +1093,20 @@ mod run {
             }
         }
         put
+    }
+
+    /// Put the lists of the mailbox `email` into the window, and sort by them what came before they did: a run may bring the
+    /// mail first.
+    fn put_lists(app: &mut MailApp, email: &str, lists: &JunkLists) {
+        put_senders(&mut app.session.mailbox, email, lists);
+        let now = app.session.now();
+        let mut sorted = 0;
+        for account in accounts_of(&app.session.mailbox, email) {
+            sorted += mailcraft_engine::cmd::junk_hosted::after_lists(&mut app.session.mailbox, account, now);
+        }
+        if sorted > 0 {
+            app.session.mailbox_changed();
+        }
     }
 
     /// The parts the window changed since their bases.
@@ -1151,7 +1165,7 @@ mod run {
         for (email, (sent, merged)) in ended.written.senders {
             if merged != sent {
                 let now_here = take(&app.session.mailbox, std::slice::from_ref(&email)).senders.remove(&email).unwrap_or_default();
-                put_senders(&mut app.session.mailbox, &email, &merge_lists(&sent, &merged, &now_here));
+                put_lists(app, &email, &merge_lists(&sent, &merged, &now_here));
                 put = true;
             }
             s.senders.insert(email, merged);

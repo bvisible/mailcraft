@@ -180,6 +180,10 @@ pub mod jmap_send;
 // //// Neoffice — what goes up to a JMAP server (the changes made here).
 pub mod jmap_up;
 pub mod junk;
+// //// Neoffice — the Blocked Senders sort what arrives in a JMAP account.
+pub mod junk_hosted;
+#[cfg(test)]
+mod junk_hosted_tests;
 #[cfg(test)]
 mod junk_tests;
 // //// Neoffice — tests of the inbox's tabs by kind of sender.

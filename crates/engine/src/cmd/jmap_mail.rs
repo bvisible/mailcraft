@@ -445,10 +445,14 @@ pub fn apply_jmap_mail(s: &mut Session, mut result: JmapMailResult) -> CmdResult
     // What the server says is gone since the state the run asked from, wherever it lies: before the pages, which may bring it
     // again under another id.
     jmap_down::take_destroyed(&mut s.mailbox, &mut index, account, &result.destroyed, &mut down);
+    let before = super::junk_hosted::in_inbox(&s.mailbox, account);
     for page in result.pages.iter().take(MAX_PAGES) {
         jmap_down::take_window(&mut s.mailbox, &mut index, account, page, &mut down);
     }
     s.graph_index = index;
+    // A blocked sender's mail goes to Junk E-mail as it comes, told to the server by the next run.
+    let now = s.now();
+    super::junk_hosted::after_run(&mut s.mailbox, account, &before, now);
     // Every window was read to its end: what is still gone is gone here too.
     if result.whole {
         // //// Neoffice — upstream's `sweep` takes the start of a device's window (MB3.16, a phone's): a JMAP run reads windows of

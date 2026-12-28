@@ -754,6 +754,7 @@ fn a_public_provider_s_domain_is_never_asked_about() {
 #[test]
 fn blocking_asks_too_and_a_blocked_domain_sends_its_mail_to_junk() {
     let (mut w, ada, _team) = window(true);
+    let other = new_sender_at(&mut w, ada, "sales@hosting.example");
     let id = new_sender_at(&mut w, ada, "billing@news.hosting.example");
     click(&mut w, "newSenderCardBlock", 0);
     assert!(has(&w, "newSenderConfirmDomain", 0) && has(&w, "newSenderConfirmSender", 0));
@@ -762,7 +763,8 @@ fn blocking_asks_too_and_a_blocked_domain_sends_its_mail_to_junk() {
     click(&mut w, "newSenderConfirmDomain", 0);
     let blocked = junk_list(&mut w, ada, "blocked");
     assert!(blocked.iter().any(|e| e == "@*.hosting.example"), "{blocked:?}");
-    assert_eq!(folder_of(&w, id).1, FolderKind::Junk);
+    // The domain's other new sender goes with this one: their card would go, and their message would stay.
+    assert_eq!((folder_of(&w, id).1, folder_of(&w, other).1), (FolderKind::Junk, FolderKind::Junk));
     // The sender alone: the address, not the domain.
     let id = new_sender_at(&mut w, ada, "promo@other.example");
     click(&mut w, "newSenderCardBlock", 0);
