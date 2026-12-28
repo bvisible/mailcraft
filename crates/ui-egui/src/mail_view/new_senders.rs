@@ -6,20 +6,20 @@
 //! who wrote to the Inbox in view (every one of « Toutes les boîtes ») in the last [`DAYS`] days and that nothing says the person
 //! knows: in neither list of Junk E-mail Options (Safe Senders, Blocked Senders: the account's, `Mailbox::junk_lists`), not one of
 //! the contacts, never written to (no message of Sent Items to them here). A click opens their cards: each says who, how many
-//! messages and the last subject, with « Accepter » (the sender goes to Safe Senders: `junk.neverBlockSender`), « Accepter @domaine »
-//! (the whole domain goes there, for everything one organisation sends: `junk.neverBlockDomain`) and
-//! « Bloquer » (to Blocked Senders, their messages to Junk E-mail: `junk.blockSender`). The lists are each mailbox's, which a
-//! hosting page's window keeps on its server (kept.rs of the browser build).
+//! messages and the last subject, with « Accepter » and « Bloquer ». The lists are each mailbox's, which a hosting page's window
+//! keeps on its server (kept.rs of the browser build).
 //!
-//! At the head of the list they stand side by side as Spark's do, each a card with its buttons, and go up with the rows: one click
+//! At the head of the list they stand side by side as Spark's do, each a card with its two buttons, and go up with the rows: one
 //! settles a sender and the next takes its place; a click on the heading opens the cards of all of them. Over the list the buttons
-//! are quiet (« Accepter » on a neutral fill, « Bloquer » outlined) and the whole domain is behind « … »; in the window they are
-//! the design system's (`card_buttons.rs`): « Accepter » in ink, « Bloquer » in the red after a hairline, and under them the two
-//! words that reach the whole domain. A domain is a wide thing to put on a list: blocking one
-//! always asks first, accepting one asks when the domain is a public mail provider's or one of the person's own (a block of
-//! « @gmail.com » would send away everyone who writes from there), and then offers the sender alone.
-//! A domain entry of the lists matches that domain only, never its subdomains (`mailcraft_model::JunkLists::verdict`): « Accepter
-//! @tm.example.com » leaves « @example.com » to be accepted on its own.
+//! are quiet (« Accepter » on a neutral fill, « Bloquer » outlined); in the window they are the design system's
+//! (`card_buttons.rs`): « Accepter » in ink, « Bloquer » in the red after a hairline.
+//!
+//! Either asks how far it goes, in a small window: everyone of the sender's organisation, or this sender only. A service signs its
+//! mail with an address that changes each time (a sign-in link's) or from several servers of its own (`mail.`, `email.`): its
+//! domain is accepted once, `@*.example.com` on the list (`mailcraft_model::JunkLists::verdict`), and it is nobody new any more.
+//! There is no question where the domain says nothing of the sender ([`organisation`]): a public mail provider's (`gmail.com`),
+//! and for a block the person's own. The address alone is accepted (`junk.neverBlockSender`) or blocked (`junk.blockSender`, its
+//! messages to Junk E-mail) then.
 //!
 //! Nor someone who wrote before those days or whose mail was answered: they are known already.
 //!
@@ -30,6 +30,7 @@ use std::collections::{HashMap, HashSet};
 
 use egui::{Color32, CornerRadius, Frame, Margin, Rect, Sense, Stroke, Ui, pos2, vec2};
 use mailcraft_engine::Session;
+use mailcraft_model::sender_warnings::registrable;
 use mailcraft_model::{Address, FolderKind, Id};
 use serde_json::json;
 
@@ -150,43 +151,42 @@ fn open_id() -> egui::Id {
     egui::Id::unique("new_senders_open")
 }
 
-/// What a click on a card's button asks: a command on the sender's messages, or a domain's list (which may ask first).
-enum Chosen {
-    Run(&'static str, Vec<Id>),
-    Domain { block: bool, sender: NewSender },
+/// What a click on a card's button asks: to accept or to block its sender.
+#[derive(Clone)]
+struct Chosen {
+    block: bool,
+    sender: NewSender,
 }
-/// The names of the buttons of the card over the list, and of those of the window of all the cards.
-const CARD_HITS: [&str; 4] = ["newSenderCardAccept", "newSenderCardAcceptDomain", "newSenderCardBlock", "newSenderCardBlockDomain"];
-const MODAL_HITS: [&str; 4] = ["newSenderAccept", "newSenderAcceptDomain", "newSenderBlock", "newSenderBlockDomain"];
-/// The domains of public mail providers: a list of everyone, not of one organisation.
-const PUBLIC_PROVIDERS: &[&str] = &[
-    "gmail.com",
-    "googlemail.com",
-    "outlook.com",
-    "hotmail.com",
-    "hotmail.fr",
-    "live.com",
-    "msn.com",
-    "yahoo.com",
-    "yahoo.fr",
-    "icloud.com",
-    "me.com",
-    "aol.com",
-    "proton.me",
-    "protonmail.com",
-    "gmx.ch",
-    "gmx.net",
-    "gmx.de",
-    "web.de",
+/// The mail providers of our regions that `provider::is_mail_provider` doesn't know: anybody can have an address there.
+const MORE_PROVIDERS: &[&str] = &[
     "bluewin.ch",
+    "bluemail.ch",
+    "sunrise.ch",
+    "hispeed.ch",
+    "swissonline.ch",
+    "netplus.ch",
+    "vtxnet.ch",
+    "ik.me",
+    "ikmail.com",
+    "etik.com",
+    "wanadoo.fr",
+    "sfr.fr",
+    "neuf.fr",
+    "bbox.fr",
+    "numericable.fr",
+    "skynet.be",
+    "telenet.be",
+    "arcor.de",
+    "alice.it",
+    "tin.it",
+    "tiscali.it",
+    "virgilio.it",
 ];
-/// A domain put on a list, and the sender's messages it comes from, while the window that asks about it is open.
+/// A sender accepted or blocked, and their organisation's domain, while the window that asks how far it goes is open.
 #[derive(Clone)]
 struct Pending {
-    block: bool,
+    chosen: Chosen,
     domain: String,
-    ids: Vec<Id>,
-    account: Id,
 }
 fn confirm_id() -> egui::Id {
     egui::Id::unique("new_senders_confirm")
@@ -202,7 +202,7 @@ pub(super) fn over_list(app: &MailApp, ui: &mut Ui) -> Option<std::sync::Arc<Vec
     senders
 }
 
-/// The windows the cards open: every sender's card, and what asks before a domain goes on a list.
+/// The windows the cards open: every sender's card, and what asks how far accepting or blocking one goes.
 pub(super) fn windows(app: &mut MailApp, ui: &mut Ui) {
     if offered(app) && ui.data(|d| d.get_temp::<bool>(open_id())).unwrap_or(false) {
         let senders = cached(app, ui);
@@ -304,8 +304,7 @@ pub(super) fn strip(app: &mut MailApp, ui: &mut Ui, rect: Rect, senders: &[NewSe
     }
 }
 
-/// A sender's card of the row over the list, in `at`: their picture, name and address, the last subject, « Accepter », « Bloquer »,
-/// and « … » for their whole domain.
+/// A sender's card of the row over the list, in `at`: their picture, name and address, the last subject, « Accepter » and « Bloquer ».
 fn strip_card(app: &mut MailApp, ui: &mut Ui, t: &Tokens, at: Rect, sender: &NewSender, i: usize) -> Option<Chosen> {
     const PAD: f32 = 12.0;
     let mut chosen = None;
@@ -333,44 +332,17 @@ fn strip_card(app: &mut MailApp, ui: &mut Ui, t: &Tokens, at: Rect, sender: &New
     ui.scope_builder(egui::UiBuilder::new().max_rect(foot).layout(layout).id_salt(("new_sender", sender.account, &sender.who.email)), |ui| {
         ui.spacing_mut().item_spacing = vec2(8.0, 0.0);
         let accept = button(ui, t, Kind::Soft, tl!("Accept"));
-        app.hit.add(CARD_HITS[0], i as u64, accept.rect);
-        if accept.clicked() {
-            chosen = sender.ids.first().map(|id| Chosen::Run("junk.neverBlockSender", vec![*id]));
-        }
+        app.hit.add("newSenderCardAccept", i as u64, accept.rect);
         let block = button(ui, t, Kind::Quiet, tl!("Block"));
-        app.hit.add(CARD_HITS[2], i as u64, block.rect);
-        if block.clicked() {
-            chosen = Some(Chosen::Run("junk.blockSender", sender.ids.clone()));
+        app.hit.add("newSenderCardBlock", i as u64, block.rect);
+        if accept.clicked() || block.clicked() {
+            chosen = Some(Chosen { block: block.clicked(), sender: sender.clone() });
         }
-        // The whole domain, a step further: it is a wide thing to put on a list.
-        let Some(domain) = domain_of(sender) else { return };
-        let more = Rect::from_min_size(pos2(foot.max.x - 28.0, foot.center().y - 14.0), vec2(28.0, 28.0));
-        let words = tl!("The whole domain");
-        let resp = ui.interact(more, ui.scope_id().with("more"), Sense::click()).on_hover_cursor(egui::CursorIcon::PointingHand).on_hover_text(words);
-        resp.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Button, true, words));
-        app.hit.add("newSenderCardMore", i as u64, more);
-        if resp.hovered() {
-            ui.painter().rect_filled(more, 8.0, t.hover);
-        }
-        crate::icons::paint(ui.painter(), Rect::from_center_size(more.center(), vec2(16.0, 16.0)), "more", t.text_dim, t.accent);
-        egui::Popup::menu(&resp).show(|ui| {
-            for (block, hit, words, tip) in [
-                (false, CARD_HITS[1], tl!("Accept @{domain}"), tl!("Accept everyone who writes from this domain")),
-                (true, CARD_HITS[3], tl!("Block @{domain}"), tl!("Block everyone who writes from this domain")),
-            ] {
-                let entry = ui.button(crate::i18n::fmt(words, &[("domain", domain)])).on_hover_text(tip);
-                app.hit.add(hit, i as u64, entry.rect);
-                if entry.clicked() {
-                    chosen = Some(Chosen::Domain { block, sender: sender.clone() });
-                    ui.close();
-                }
-            }
-        });
     });
     chosen
 }
 
-/// The cards, in a window over the page while they are open: each sender with « Accepter », « Accepter @domaine » and « Bloquer ».
+/// The cards, in a window over the page while they are open: each sender with « Accepter » and « Bloquer ».
 fn cards(app: &mut MailApp, ui: &mut Ui, senders: &[NewSender]) {
     let t = Tokens::get(ui.ctx());
     let ctx = ui.ctx().clone();
@@ -425,7 +397,7 @@ fn card(app: &mut MailApp, ui: &mut Ui, t: &Tokens, sender: &NewSender, i: usize
             ui.set_width(ui.available_width());
             sender_head(app, ui, t, sender);
             ui.add_space(6.0);
-            chosen = buttons(app, ui, t, sender, i, MODAL_HITS);
+            chosen = buttons(app, ui, t, sender, i);
         },
     );
     ui.add_space(8.0);
@@ -453,159 +425,121 @@ fn sender_head(app: &mut MailApp, ui: &mut Ui, t: &Tokens, sender: &NewSender) {
     });
 }
 
-/// The domain of a sender's address, when it has one.
-fn domain_of(sender: &NewSender) -> Option<&str> {
-    sender.who.email.trim().rsplit_once('@').map(|(_, domain)| domain).filter(|domain| !domain.is_empty())
+/// The domain an answer may take in with the sender: the one their organisation registers (`example.com` for
+/// `mail.example.com`). `None` where it says nothing of the sender: a public mail provider's, a suffix anybody has a name under,
+/// or, for a block, the domain of one of the person's own mailboxes (whose colleagues write from it).
+fn organisation(app: &MailApp, email: &str, block: bool) -> Option<String> {
+    use mailcraft_model::provider::{is_mail_provider, is_public_suffix};
+    let of = |email: &str| email.trim().rsplit_once('@').map(|(_, domain)| domain.trim_end_matches('.').to_lowercase());
+    let host = of(email)?;
+    let domain = registrable(&host);
+    let everyones = |d: &str| is_mail_provider(d) || is_public_suffix(d) || MORE_PROVIDERS.contains(&d);
+    if !domain.contains('.') || everyones(domain) || everyones(&host) {
+        return None;
+    }
+    let own = || app.session.mailbox.accounts.iter().filter_map(|a| of(&a.email)).any(|own| registrable(&own) == domain);
+    (!(block && own())).then(|| domain.to_string())
 }
 
-/// A sender's buttons: « Accepter » in ink and « Bloquer » in the red, after a hairline, and under them the two words that reach
-/// the whole domain: « Accepter @domaine » and « Bloquer @domaine ». What was clicked. `hit` names them for the tests, `i` their
-/// number.
-fn buttons(app: &mut MailApp, ui: &mut Ui, t: &Tokens, sender: &NewSender, i: usize, hit: [&'static str; 4]) -> Option<Chosen> {
+/// A sender's buttons: « Accepter » in ink and « Bloquer » in the red, after a hairline. What was clicked; `i` is their number.
+fn buttons(app: &mut MailApp, ui: &mut Ui, t: &Tokens, sender: &NewSender, i: usize) -> Option<Chosen> {
     let mut chosen = None;
     ui.horizontal(|ui| {
         ui.spacing_mut().item_spacing = vec2(8.0, 0.0);
         let accept = button(ui, t, Kind::Main, tl!("Accept"));
-        app.hit.add(hit[0], i as u64, accept.rect);
-        if accept.clicked() {
-            chosen = sender.ids.first().map(|id| Chosen::Run("junk.neverBlockSender", vec![*id]));
-        }
+        app.hit.add("newSenderAccept", i as u64, accept.rect);
         // What sends away stands apart, behind a hairline.
         let (line, _) = ui.allocate_exact_size(vec2(1.0, 18.0), Sense::hover());
         ui.painter().line_segment([line.center_top(), line.center_bottom()], Stroke::new(1.0, t.border_strong));
         let block = button(ui, t, Kind::Danger, tl!("Block"));
-        app.hit.add(hit[2], i as u64, block.rect);
-        if block.clicked() {
-            chosen = Some(Chosen::Run("junk.blockSender", sender.ids.clone()));
+        app.hit.add("newSenderBlock", i as u64, block.rect);
+        if accept.clicked() || block.clicked() {
+            chosen = Some(Chosen { block: block.clicked(), sender: sender.clone() });
         }
     });
-    if let Some(domain) = domain_of(sender) {
-        ui.horizontal_wrapped(|ui| {
-            ui.spacing_mut().item_spacing = vec2(8.0, 0.0);
-            let label = crate::i18n::fmt(tl!("Accept @{domain}"), &[("domain", domain)]);
-            let all = button(ui, t, Kind::Link, &label).on_hover_text(tl!("Accept everyone who writes from this domain"));
-            app.hit.add(hit[1], i as u64, all.rect);
-            if all.clicked() {
-                chosen = Some(Chosen::Domain { block: false, sender: sender.clone() });
-            }
-            let label = crate::i18n::fmt(tl!("Block @{domain}"), &[("domain", domain)]);
-            let all = button(ui, t, Kind::DangerLink, &label).on_hover_text(tl!("Block everyone who writes from this domain"));
-            app.hit.add(hit[3], i as u64, all.rect);
-            if all.clicked() {
-                chosen = Some(Chosen::Domain { block: true, sender: sender.clone() });
-            }
-        });
-    }
     chosen
 }
 
-/// Do what a button asked: a command on the sender's messages, or a domain's list, which asks first when it can hurt.
+/// Do what a button asked: ask how far it goes where the sender's organisation has a domain of its own, else the address alone.
 fn settle(app: &mut MailApp, ui: &mut Ui, chosen: Chosen) {
-    match chosen {
-        Chosen::Run(command, ids) => {
-            let _ = app.run(command, json!({"ids": ids}));
+    match organisation(app, &chosen.sender.who.email, chosen.block) {
+        Some(domain) => {
+            ui.data_mut(|d| d.insert_temp(confirm_id(), Pending { chosen, domain }));
         }
-        Chosen::Domain { block, sender } => {
-            let Some(domain) = domain_of(&sender).map(str::to_owned) else { return };
-            let pending = Pending { block, domain, ids: sender.ids.clone(), account: sender.account };
-            if block || risky(app, &pending.domain) {
-                ui.data_mut(|d| d.insert_temp(confirm_id(), pending));
-            } else {
-                put_on_list(app, &pending);
-            }
-        }
+        None => sender_only(app, &chosen),
     }
 }
 
-/// Whether `domain` holds people with nothing to do with one sender: a public mail provider's, or one of the person's own
-/// mailboxes' (whose colleagues write from it).
-pub(super) fn risky(app: &MailApp, domain: &str) -> bool {
-    let domain = domain.trim().to_ascii_lowercase();
-    PUBLIC_PROVIDERS.contains(&domain.as_str())
-        || app.session.mailbox.accounts.iter().any(|a| a.email.trim().rsplit_once('@').is_some_and(|(_, own)| own.eq_ignore_ascii_case(&domain)))
-}
-
-/// Put the pending domain on its list: Safe Senders, or Blocked Senders with the sender's messages sent to Junk E-mail.
-fn put_on_list(app: &mut MailApp, pending: &Pending) {
-    if pending.block {
-        let account = app.session.mailbox.junk_owner(pending.account);
-        let entry = format!("@{}", pending.domain);
-        let _ = app.run("junk.add", json!({"list": "blocked", "entry": entry, "account": account}));
-        let _ = app.run("junk.blockSender", json!({"ids": pending.ids}));
-    } else if let Some(id) = pending.ids.first() {
-        let _ = app.run("junk.neverBlockDomain", json!({"ids": [id]}));
+/// Accept or block the sender's address: Safe Senders, or Blocked Senders with their messages to Junk E-mail.
+fn sender_only(app: &mut MailApp, chosen: &Chosen) {
+    let ids = &chosen.sender.ids;
+    if chosen.block {
+        let _ = app.run("junk.blockSender", json!({"ids": ids}));
+    } else if let Some(id) = ids.first() {
+        let _ = app.run("junk.neverBlockSender", json!({"ids": [id]}));
     }
 }
 
-/// What a domain's confirmation answered.
+/// Accept or block everyone of `domain`: `@*.example.com` on the mailbox's list. A block takes the sender's messages to Junk
+/// E-mail too.
+fn whole_domain(app: &mut MailApp, chosen: &Chosen, domain: &str) {
+    let account = app.session.mailbox.junk_owner(chosen.sender.account);
+    let list = if chosen.block { "blocked" } else { "safe" };
+    let kept = app.run("junk.add", json!({"list": list, "entry": format!("@*.{domain}"), "account": account})).is_ok();
+    if kept && chosen.block {
+        sender_only(app, chosen);
+    }
+}
+
+/// What the window that asks how far it goes answered.
 enum Answer {
     Cancel,
     SenderOnly,
     Domain,
 }
 
-/// The window that asks before a domain goes on a list: what it does, a warning where the domain is a wide one, and the sender
-/// alone as the way out.
+/// The window that asks how far accepting or blocking a sender goes: everyone of their domain, or this sender only.
 fn confirmation(app: &mut MailApp, ui: &mut Ui) {
-    let Some(pending) = ui.data(|d| d.get_temp::<Pending>(confirm_id())) else { return };
+    let Some(Pending { chosen, domain }) = ui.data(|d| d.get_temp::<Pending>(confirm_id())) else { return };
     let t = Tokens::get(ui.ctx());
     let ctx = ui.ctx().clone();
-    let wide = risky(app, &pending.domain);
     let mut answer: Option<Answer> = None;
     let modal = egui::Modal::new(egui::Id::unique("new_senders_domain_confirm"))
         .backdrop_color(Color32::from_black_alpha(110))
         .frame(Frame::new().fill(t.surface).corner_radius(CornerRadius::same(16)).inner_margin(Margin::same(22)))
         .show(&ctx, |ui| {
-            ui.set_width(420.0_f32.min(ctx.content_rect().width() - 80.0).max(260.0));
-            let title = if pending.block { tl!("Block @{domain}?") } else { tl!("Accept @{domain}?") };
-            let title = crate::i18n::fmt(title, &[("domain", &pending.domain)]);
+            ui.set_width(520.0_f32.min(ctx.content_rect().width() - 80.0).max(260.0));
+            let title = if chosen.block { tl!("Block @{domain}?") } else { tl!("Accept @{domain}?") };
+            let title = crate::i18n::fmt(title, &[("domain", &domain)]);
             ui.label(egui::RichText::new(title).font(semibold(17.0)).color(t.text));
-            ui.add_space(6.0);
-            let said = if pending.block {
+            ui.add_space(4.0);
+            ui.add(egui::Label::new(egui::RichText::new(chosen.sender.who.email.trim()).font(regular(12.5)).color(t.text_dim)).truncate());
+            ui.add_space(8.0);
+            let said = if chosen.block {
                 tl!("Everything that comes from this domain will go to Junk E-mail from now on.")
             } else {
                 tl!("Everything that comes from this domain will come in here from now on, whoever writes it.")
             };
-            ui.add(egui::Label::new(egui::RichText::new(said).font(regular(13.5)).color(t.text_dim)).wrap());
-            if wide {
-                ui.add_space(8.0);
-                ui.add(
-                    egui::Label::new(
-                        egui::RichText::new(tl!(
-                            "This domain is a public mail provider's, or one of your own mailboxes': it holds many people who have nothing to do with this sender."
-                        ))
-                        .font(semibold(13.0))
-                        .color(t.orange),
-                    )
-                    .wrap(),
-                );
-            }
-            ui.add_space(14.0);
+            ui.add(egui::Label::new(egui::RichText::new(said).font(regular(13.5)).color(t.text)).wrap());
+            ui.add_space(16.0);
             ui.horizontal_wrapped(|ui| {
                 ui.spacing_mut().item_spacing = vec2(8.0, 8.0);
-                let cancel = button(ui, &t, Kind::Quiet, tl!("Cancel"));
-                app.hit.add("newSenderConfirmCancel", 0, cancel.rect);
-                if cancel.clicked() {
-                    answer = Some(Answer::Cancel);
-                }
-                // On a wide domain the sender alone is the way that carries on; else it is the domain.
-                if wide {
-                    let alone = button(ui, &t, Kind::Main, tl!("This sender only"));
-                    app.hit.add("newSenderConfirmSender", 0, alone.rect);
-                    if alone.clicked() {
-                        answer = Some(Answer::SenderOnly);
-                    }
-                }
-                let label = crate::i18n::fmt(if pending.block { tl!("Block @{domain}") } else { tl!("Accept @{domain}") }, &[("domain", &pending.domain)]);
-                let kind = match (pending.block, wide) {
-                    (true, _) => Kind::Danger,
-                    (false, true) => Kind::Quiet,
-                    (false, false) => Kind::Main,
-                };
-                let all = button(ui, &t, kind, &label);
+                let label = if chosen.block { tl!("Block @{domain}") } else { tl!("Accept @{domain}") };
+                let label = crate::i18n::fmt(label, &[("domain", &domain)]);
+                let all = button(ui, &t, if chosen.block { Kind::Danger } else { Kind::Main }, &label);
                 app.hit.add("newSenderConfirmDomain", 0, all.rect);
                 if all.clicked() {
                     answer = Some(Answer::Domain);
+                }
+                let alone = button(ui, &t, Kind::Quiet, tl!("This sender only"));
+                app.hit.add("newSenderConfirmSender", 0, alone.rect);
+                if alone.clicked() {
+                    answer = Some(Answer::SenderOnly);
+                }
+                let cancel = button(ui, &t, Kind::Link, tl!("Cancel"));
+                app.hit.add("newSenderConfirmCancel", 0, cancel.rect);
+                if cancel.clicked() {
+                    answer = Some(Answer::Cancel);
                 }
             });
         });
@@ -616,11 +550,7 @@ fn confirmation(app: &mut MailApp, ui: &mut Ui) {
     ui.data_mut(|d| d.remove::<Pending>(confirm_id()));
     match answer {
         Answer::Cancel => {}
-        Answer::SenderOnly => {
-            let command = if pending.block { "junk.blockSender" } else { "junk.neverBlockSender" };
-            let ids = if pending.block { pending.ids.clone() } else { pending.ids.iter().take(1).copied().collect() };
-            let _ = app.run(command, json!({"ids": ids}));
-        }
-        Answer::Domain => put_on_list(app, &pending),
+        Answer::SenderOnly => sender_only(app, &chosen),
+        Answer::Domain => whole_domain(app, &chosen, &domain),
     }
 }

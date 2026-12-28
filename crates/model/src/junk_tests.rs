@@ -50,6 +50,24 @@ fn an_address_matches_itself_and_a_domain_its_own_mail_only() {
     assert_eq!(l.verdict("stranger@offers.example"), Some(JunkList::Blocked));
 }
 
+// //// Neoffice — `@*.example.org`, an organisation's whole domain (`JunkLists::verdict`).
+#[test]
+fn an_organisation_s_whole_domain_takes_in_its_subdomains_and_nobody_else() {
+    let mut l = JunkLists::default();
+    assert_eq!(l.add(JunkList::Safe, "@*.Offers.example"), Added::Added("@*.offers.example".into()));
+    for safe in ["a@offers.example", "no-reply-x7@mail.offers.example", "B@eu.news.OFFERS.example"] {
+        assert_eq!(l.verdict(safe), Some(JunkList::Safe), "{safe}");
+    }
+    for other in ["a@myoffers.example", "a@offers.example.net", "a@example", "a@mail.offers.example.org", "offers.example@other.example"] {
+        assert_eq!(l.verdict(other), None, "{other}");
+    }
+    // One address of it can still be blocked elsewhere: Safe wins, as for a plain domain.
+    assert!(matches!(l.add(JunkList::Blocked, "@*.bücher.example"), Added::Added(_)));
+    assert_eq!(l.verdict("a@news.xn--bcher-kva.example"), Some(JunkList::Blocked));
+    assert!(l.remove(JunkList::Safe, "@*.offers.example"));
+    assert_eq!(l.verdict("a@mail.offers.example"), None);
+}
+
 #[test]
 fn an_entry_is_on_one_list_and_a_list_has_a_limit() {
     let mut l = JunkLists::default();

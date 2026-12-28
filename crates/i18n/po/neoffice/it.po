@@ -5304,9 +5304,6 @@ msgstr "Vedi tutti"
 msgid "Accept @{domain}"
 msgstr "Accetta @{domain}"
 
-msgid "Accept everyone who writes from this domain"
-msgstr "Accetta tutti quelli che scrivono da questo dominio"
-
 msgid "Over the list"
 msgstr "Sopra la lista"
 
@@ -5322,9 +5319,6 @@ msgstr "Blocca @{domain}"
 msgid "Block @{domain}?"
 msgstr "Bloccare @{domain}?"
 
-msgid "Block everyone who writes from this domain"
-msgstr "Blocca tutti quelli che scrivono da questo dominio"
-
 msgid "Everything that comes from this domain will come in here from now on, whoever writes it."
 msgstr "Tutto ciò che arriva da questo dominio arriverà qui d'ora in poi, chiunque lo scriva."
 
@@ -5333,9 +5327,6 @@ msgstr "Tutto ciò che arriva da questo dominio andrà d'ora in poi nella posta 
 
 msgid "Marked as done"
 msgstr "Segnato come gestito"
-
-msgid "This domain is a public mail provider's, or one of your own mailboxes': it holds many people who have nothing to do with this sender."
-msgstr "Questo dominio è quello di un fornitore di posta pubblico o di una delle tue caselle: riunisce molte persone che non c'entrano con questo mittente."
 
 msgid "This sender only"
 msgstr "Solo questo mittente"
@@ -5483,9 +5474,6 @@ msgstr "Mostra i mesi e i calendari"
 
 msgid "Summarize with Nora"
 msgstr "Riassumi con Nora"
-
-msgid "The whole domain"
-msgstr "Tutto il dominio"
 
 msgid "What waits for your answer, according to Nora"
 msgstr "Ciò che attende una risposta, secondo Nora"

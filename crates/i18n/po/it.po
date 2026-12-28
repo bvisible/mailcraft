@@ -1422,11 +1422,6 @@ msgstr "Accetta proposta"
 
 #. interface
 #: crates/ui-egui/src/mail_view/new_senders.rs
-msgid "Accept everyone who writes from this domain"
-msgstr ""
-
-#. interface
-#: crates/ui-egui/src/mail_view/new_senders.rs
 msgid "Accept or block them before they come in here"
 msgstr ""
 
@@ -3642,11 +3637,6 @@ msgstr ""
 #, fuzzy
 msgid "Block Sender"
 msgstr "Blocca mittente"
-
-#. interface
-#: crates/ui-egui/src/mail_view/new_senders.rs
-msgid "Block everyone who writes from this domain"
-msgstr ""
 
 #. interface
 #: crates/ui-egui/src/forms/junk.rs
@@ -26342,11 +26332,6 @@ msgid "The whole company (every address of its domain)"
 msgstr ""
 
 #. interface
-#: crates/ui-egui/src/mail_view/new_senders.rs
-msgid "The whole domain"
-msgstr ""
-
-#. interface
 #: crates/ui-egui/src/nora/assist.rs
 msgid "The window changed since Nora asked: nothing was written. Ask her again."
 msgstr ""
@@ -27177,11 +27162,6 @@ msgstr[1] "Questo elimina {n} messaggi, compresi i messaggi delle conversazioni 
 #, fuzzy
 msgid "This device only"
 msgstr "Solo questo dispositivo"
-
-#. interface
-#: crates/ui-egui/src/mail_view/new_senders.rs
-msgid "This domain is a public mail provider's, or one of your own mailboxes': it holds many people who have nothing to do with this sender."
-msgstr ""
 
 #. interface
 #: crates/ui-egui/src/account_setup/exchange.rs

@@ -91,12 +91,6 @@ fn has(w: &testing::Window, kind: &str, id: u64) -> bool {
     w.state().hit.rect(kind, id).is_some()
 }
 
-/// The « … » of the first card of the new senders, then its entry `kind`.
-fn of_the_domain(w: &mut testing::Window, kind: &str) {
-    click(w, "newSenderCardMore", 0);
-    click(w, kind, 0);
-}
-
 /// Bring the panel of what was marked done to all its rows, by the tick beside the read switch.
 fn see_all(w: &mut testing::Window) {
     if !w.state().done.open {
@@ -575,11 +569,13 @@ fn new_senders_are_those_nothing_says_the_person_knows_and_accept_and_block_writ
     let at = |w: &testing::Window, email: &str| super::new_senders::of(&w.state().session).iter().position(|s| s.who.email == email).unwrap() as u64;
     let accept = at(&w, "support@service.example");
     click(&mut w, "newSenderAccept", accept);
+    click(&mut w, "newSenderConfirmSender", 0);
     let lists = w.state_mut().execute("junk.list", json!({"account": team})).unwrap();
     assert!(lists["safe"].as_array().unwrap().iter().any(|e| e == "support@service.example"), "{lists}");
     let block = at(&w, "atelier@nord.example");
     let blocked: Vec<Id> = super::new_senders::of(&w.state().session)[block as usize].ids.clone();
     click(&mut w, "newSenderBlock", block);
+    click(&mut w, "newSenderConfirmSender", 0);
     let lists = w.state_mut().execute("junk.list", json!({"account": team})).unwrap();
     assert!(lists["blocked"].as_array().unwrap().iter().any(|e| e == "atelier@nord.example"), "{lists}");
     for id in blocked {
@@ -590,9 +586,13 @@ fn new_senders_are_those_nothing_says_the_person_knows_and_accept_and_block_writ
     // The last one handled, the cards close with the band, and a new sender later doesn't open them by itself.
     let marc = at(&w, "marc@dupont.example");
     click(&mut w, "newSenderAccept", marc);
+    click(&mut w, "newSenderConfirmSender", 0);
     let rest: Vec<u64> = (0..super::new_senders::of(&w.state().session).len() as u64).collect();
     for _ in rest {
         click(&mut w, "newSenderAccept", 0);
+        if has(&w, "newSenderConfirmSender", 0) {
+            click(&mut w, "newSenderConfirmSender", 0);
+        }
     }
     assert!(!has(&w, "newSenders", 0) && !has(&w, "newSendersClose", 0));
     let inbox = w.state().session.mailbox.folder_of_kind(team, FolderKind::Inbox).unwrap();
@@ -619,14 +619,14 @@ fn new_senders_are_those_nothing_says_the_person_knows_and_accept_and_block_writ
 }
 
 #[test]
-fn the_card_over_the_list_has_the_buttons_and_one_accepts_a_whole_domain() {
+fn the_card_over_the_list_has_two_buttons_and_accepting_asks_for_the_whole_domain() {
     let (mut w, ada, _team) = window(true);
     click(&mut w, "allInboxes", 0);
     // Two more messages from one domain, never written to: accepting the domain takes in the second sender as well as the first.
     let inbox = w.state().session.mailbox.folder_of_kind(ada, FolderKind::Inbox).unwrap();
     let when = testing::now() - 90;
     let mut added = Vec::new();
-    for (i, email) in ["facturation@hosting.example", "support@hosting.example"].into_iter().enumerate() {
+    for (i, email) in ["facturation@hosting.example", "support@mail.hosting.example"].into_iter().enumerate() {
         let m = Message {
             folder: inbox,
             from: Address::new("Hosting", email),
@@ -640,10 +640,10 @@ fn the_card_over_the_list_has_the_buttons_and_one_accepts_a_whole_domain() {
     // (A change through a command, as mail coming in is: the list's caches follow `Session::rev`.)
     w.state_mut().run("mail.markRead", json!({"ids": [added[1]]})).unwrap();
     w.run_steps(3);
-    // The card stands at the top of the list (over its first row), with its three buttons, and no window is open.
+    // The card stands at the top of the list (over its first row), with its two buttons, and no window is open.
     let card = w.state().hit.rect("newSenders", 0).expect("the card's title");
     assert!(!has(&w, "newSendersClose", 0), "the window of all the cards stays closed");
-    for kind in ["newSenderCardAccept", "newSenderCardBlock", "newSenderCardMore"] {
+    for kind in ["newSenderCardAccept", "newSenderCardBlock"] {
         let b = w.state().hit.rect(kind, 0).unwrap_or_else(|| panic!("no {kind} on the card"));
         assert!(b.min.y > card.min.y && b.height() > 10.0, "{kind} {b:?} under the title {card:?}");
     }
@@ -653,43 +653,41 @@ fn the_card_over_the_list_has_the_buttons_and_one_accepts_a_whole_domain() {
     // The newest sender is the one on the card.
     let newest = super::new_senders::of(&w.state().session)[0].who.email.clone();
     assert_eq!(newest, "facturation@hosting.example");
-    of_the_domain(&mut w, "newSenderCardAcceptDomain");
+    click(&mut w, "newSenderCardAccept", 0);
+    assert!(junk_list(&mut w, ada, "safe").is_empty(), "asked first");
+    click(&mut w, "newSenderConfirmDomain", 0);
     let lists = w.state_mut().execute("junk.list", json!({"account": ada})).unwrap();
-    assert!(lists["safe"].as_array().unwrap().iter().any(|e| e == "@hosting.example"), "{lists}");
+    assert!(lists["safe"].as_array().unwrap().iter().any(|e| e == "@*.hosting.example"), "{lists}");
     // Both of the domain's senders are known now, and nobody was blocked.
     let left: Vec<String> = super::new_senders::of(&w.state().session).iter().map(|s| s.who.email.clone()).collect();
-    assert!(!left.iter().any(|e| e.ends_with("@hosting.example")), "{left:?}");
+    assert!(!left.iter().any(|e| e.ends_with("hosting.example")), "{left:?}");
     assert!(lists["blocked"].as_array().unwrap().is_empty(), "{lists}");
-    // « Accepter » takes in the one address only.
+    // « Cet expéditeur seulement » takes in the one address.
     let (email, account) = {
         let n = &super::new_senders::of(&w.state().session)[0];
         (n.who.email.clone(), n.account)
     };
     click(&mut w, "newSenderCardAccept", 0);
+    click(&mut w, "newSenderConfirmSender", 0);
     let lists = w.state_mut().execute("junk.list", json!({"account": account})).unwrap();
     assert!(lists["safe"].as_array().unwrap().iter().any(|e| *e == email.as_str()), "{lists}");
-    assert!(!lists["safe"].as_array().unwrap().iter().any(|e| *e == format!("@{}", email.split('@').nth(1).unwrap_or(""))), "{lists}");
+    let domain = email.split('@').nth(1).unwrap_or("");
+    assert!(!lists["safe"].as_array().unwrap().iter().any(|e| e.as_str().is_some_and(|e| e.starts_with('@') && e.ends_with(domain))), "{lists}");
 }
 
 #[test]
-fn the_window_of_all_the_cards_has_the_domain_button_too_and_opens_from_the_card() {
+fn the_window_of_all_the_cards_asks_for_the_domain_too_and_opens_from_the_card() {
     let (mut w, _ada, _team) = window(true);
     click(&mut w, "allInboxes", 0);
     click(&mut w, "newSenders", 0);
     assert!(has(&w, "newSendersClose", 0));
-    let count = super::new_senders::of(&w.state().session).len() as u64;
-    assert!(count >= 3);
-    for i in 0..count {
-        assert!(has(&w, "newSenderAcceptDomain", i) || i > 3, "a domain button on card {i}");
-    }
-    let (target, account) = {
-        let all = super::new_senders::of(&w.state().session);
-        let at = all.iter().position(|s| s.who.email == "atelier@nord.example").unwrap();
-        (at as u64, all[at].account)
-    };
-    click(&mut w, "newSenderAcceptDomain", target);
-    let lists = w.state_mut().execute("junk.list", json!({"account": account})).unwrap();
-    assert!(lists["safe"].as_array().unwrap().iter().any(|e| e == "@nord.example"), "{lists}");
+    let all = super::new_senders::of(&w.state().session);
+    assert!(all.len() >= 3);
+    let target = all.iter().position(|s| s.who.email == "atelier@nord.example").unwrap();
+    click(&mut w, "newSenderAccept", target as u64);
+    click(&mut w, "newSenderConfirmDomain", 0);
+    let lists = w.state_mut().execute("junk.list", json!({"account": all[target].account})).unwrap();
+    assert!(lists["safe"].as_array().unwrap().iter().any(|e| e == "@*.nord.example"), "{lists}");
     assert!(!super::new_senders::of(&w.state().session).iter().any(|s| s.who.email == "atelier@nord.example"));
 }
 
@@ -714,74 +712,77 @@ fn junk_list(w: &mut testing::Window, ada: Id, list: &str) -> Vec<String> {
 }
 
 #[test]
-fn blocking_a_domain_always_asks_and_on_a_public_provider_the_sender_alone_is_the_way_out() {
+fn a_domain_is_accepted_once_for_a_sender_whose_address_changes_each_time() {
     let (mut w, ada, _team) = window(true);
-    let id = new_sender_at(&mut w, ada, "pat@gmail.com");
-    // Asked first: nothing is blocked until the answer, and the window offers the sender alone.
-    of_the_domain(&mut w, "newSenderCardBlockDomain");
-    assert!(has(&w, "newSenderConfirmDomain", 0) && has(&w, "newSenderConfirmCancel", 0));
-    assert!(has(&w, "newSenderConfirmSender", 0), "a public provider's domain offers the sender alone");
-    assert!(junk_list(&mut w, ada, "blocked").is_empty());
-    // « Annuler »: nothing happens.
+    new_sender_at(&mut w, ada, "no-reply-a1b2@mail.hosting.example");
+    click(&mut w, "newSenderCardAccept", 0);
+    assert!(has(&w, "newSenderConfirmDomain", 0) && has(&w, "newSenderConfirmSender", 0) && has(&w, "newSenderConfirmCancel", 0));
+    // « Annuler »: nothing is kept, the card is still there.
     click(&mut w, "newSenderConfirmCancel", 0);
-    assert!(!has(&w, "newSenderConfirmDomain", 0));
-    assert!(junk_list(&mut w, ada, "blocked").is_empty());
-    assert_eq!(folder_of(&w, id).1, FolderKind::Inbox);
-    // The sender alone: the address is blocked, the domain is not, and its mail goes to Junk E-mail.
-    of_the_domain(&mut w, "newSenderCardBlockDomain");
-    click(&mut w, "newSenderConfirmSender", 0);
-    let blocked = junk_list(&mut w, ada, "blocked");
-    assert!(blocked.iter().any(|e| e == "pat@gmail.com"), "{blocked:?}");
-    assert!(!blocked.iter().any(|e| e == "@gmail.com"), "{blocked:?}");
-    assert_eq!(folder_of(&w, id).1, FolderKind::Junk);
-    assert!(!has(&w, "newSenderConfirmDomain", 0), "the window is gone");
+    assert!(!has(&w, "newSenderConfirmDomain", 0) && has(&w, "newSenderCardAccept", 0));
+    assert!(junk_list(&mut w, ada, "safe").is_empty());
+    click(&mut w, "newSenderCardAccept", 0);
+    click(&mut w, "newSenderConfirmDomain", 0);
+    assert_eq!(junk_list(&mut w, ada, "safe"), ["@*.hosting.example"], "the organisation's domain, not the server it writes from");
+    // The next ones are nobody new, from that server, another of its own or the domain itself.
+    let inbox = w.state().session.mailbox.folder_of_kind(ada, FolderKind::Inbox).unwrap();
+    let when = testing::now() - 10;
+    for email in ["no-reply-c3d4@mail.hosting.example", "team@email.hosting.example", "hello@hosting.example"] {
+        let m =
+            Message { folder: inbox, from: Address::new("Pat", email), subject: "Sign in".into(), date: when, received: when, ..Default::default() };
+        w.state_mut().session.mailbox.add_message(m).unwrap();
+    }
+    assert!(!super::new_senders::of(&w.state().session).iter().any(|s| s.who.email.ends_with("hosting.example")));
 }
 
 #[test]
-fn blocking_an_ordinary_domain_asks_once_then_blocks_it_and_sends_its_mail_to_junk() {
+fn a_public_provider_s_domain_is_never_asked_about() {
+    for (block, list) in [(false, "safe"), (true, "blocked")] {
+        for email in
+            ["pat@gmail.com", "pat@hotmail.com", "pat@hotmail.ch", "pat@Outlook.fr", "pat@yahoo.fr", "pat@icloud.com", "pat@gmx.ch", "pat@bluewin.ch"]
+        {
+            let (mut w, ada, _team) = window(true);
+            let id = new_sender_at(&mut w, ada, email);
+            click(&mut w, if block { "newSenderCardBlock" } else { "newSenderCardAccept" }, 0);
+            assert!(!has(&w, "newSenderConfirmDomain", 0) && !has(&w, "newSenderConfirmCancel", 0), "{email}: no question");
+            assert_eq!(junk_list(&mut w, ada, list), [email.to_lowercase()], "the address alone");
+            assert_eq!(folder_of(&w, id).1, if block { FolderKind::Junk } else { FolderKind::Inbox }, "{email}");
+        }
+    }
+}
+
+#[test]
+fn blocking_asks_too_and_a_blocked_domain_sends_its_mail_to_junk() {
     let (mut w, ada, _team) = window(true);
-    let id = new_sender_at(&mut w, ada, "billing@hosting.example");
-    of_the_domain(&mut w, "newSenderCardBlockDomain");
-    assert!(has(&w, "newSenderConfirmDomain", 0), "it asks, whatever the domain");
-    assert!(!has(&w, "newSenderConfirmSender", 0), "no warning, no alternative for an ordinary domain");
-    assert!(junk_list(&mut w, ada, "blocked").is_empty());
+    let id = new_sender_at(&mut w, ada, "billing@news.hosting.example");
+    click(&mut w, "newSenderCardBlock", 0);
+    assert!(has(&w, "newSenderConfirmDomain", 0) && has(&w, "newSenderConfirmSender", 0));
+    assert!(junk_list(&mut w, ada, "blocked").is_empty(), "nothing before the answer");
+    assert_eq!(folder_of(&w, id).1, FolderKind::Inbox);
     click(&mut w, "newSenderConfirmDomain", 0);
     let blocked = junk_list(&mut w, ada, "blocked");
-    assert!(blocked.iter().any(|e| e == "@hosting.example"), "{blocked:?}");
+    assert!(blocked.iter().any(|e| e == "@*.hosting.example"), "{blocked:?}");
+    assert_eq!(folder_of(&w, id).1, FolderKind::Junk);
+    // The sender alone: the address, not the domain.
+    let id = new_sender_at(&mut w, ada, "promo@other.example");
+    click(&mut w, "newSenderCardBlock", 0);
+    click(&mut w, "newSenderConfirmSender", 0);
+    let blocked = junk_list(&mut w, ada, "blocked");
+    assert!(blocked.iter().any(|e| e == "promo@other.example") && !blocked.iter().any(|e| e.ends_with("*.other.example")), "{blocked:?}");
     assert_eq!(folder_of(&w, id).1, FolderKind::Junk);
 }
 
 #[test]
-fn accepting_a_public_providers_domain_asks_and_an_ordinary_one_does_not() {
+fn one_s_own_domain_can_be_accepted_whole_and_never_blocked_whole() {
     let (mut w, ada, _team) = window(true);
-    let id = new_sender_at(&mut w, ada, "pat@gmail.com");
-    of_the_domain(&mut w, "newSenderCardAcceptDomain");
-    assert!(has(&w, "newSenderConfirmSender", 0) && has(&w, "newSenderConfirmDomain", 0), "it asks for such a domain");
+    // (Ada's own mailbox is at example.org.)
+    new_sender_at(&mut w, ada, "colleague@example.org");
+    click(&mut w, "newSenderCardAccept", 0);
+    assert!(has(&w, "newSenderConfirmDomain", 0), "colleagues, all at once");
     click(&mut w, "newSenderConfirmCancel", 0);
-    assert!(junk_list(&mut w, ada, "safe").iter().all(|e| !e.contains("gmail.com")));
-    of_the_domain(&mut w, "newSenderCardAcceptDomain");
-    click(&mut w, "newSenderConfirmSender", 0);
-    let safe = junk_list(&mut w, ada, "safe");
-    assert!(safe.iter().any(|e| e == "pat@gmail.com"), "{safe:?}");
-    assert!(!safe.iter().any(|e| e == "@gmail.com"), "{safe:?}");
-    assert_eq!(folder_of(&w, id).1, FolderKind::Inbox, "accepted: it stays where it is");
-    // An ordinary domain goes in at once (see the card's test above).
-    let _ = new_sender_at(&mut w, ada, "billing@hosting.example");
-    of_the_domain(&mut w, "newSenderCardAcceptDomain");
+    click(&mut w, "newSenderCardBlock", 0);
     assert!(!has(&w, "newSenderConfirmDomain", 0));
-    assert!(junk_list(&mut w, ada, "safe").iter().any(|e| e == "@hosting.example"));
-}
-
-#[test]
-fn a_domain_is_a_wide_one_when_it_is_a_public_providers_or_one_of_the_persons_own() {
-    let (w, _ada, _team) = window(true);
-    let app = w.state();
-    for wide in ["gmail.com", "GMAIL.COM", " outlook.com ", "example.org"] {
-        assert!(super::new_senders::risky(app, wide), "{wide}");
-    }
-    for narrow in ["hosting.example", "nord.example", ""] {
-        assert!(!super::new_senders::risky(app, narrow), "{narrow}");
-    }
+    assert_eq!(junk_list(&mut w, ada, "blocked"), ["colleague@example.org"]);
 }
 
 #[test]
@@ -1204,6 +1205,7 @@ fn variant_d_screens_in_french() {
             "22-traite-panneau",
             "23-traites-liste",
             "24-bloquer-domaine",
+            "25-accepter-domaine",
             "30-liste",
             "31-page",
             "32-reponse-page",
@@ -1222,6 +1224,9 @@ fn variant_d_screens_in_french() {
             let (mut w, _, _) = if screen.starts_with("11") || screen.starts_with("12") {
                 let (w, _, _) = by_kind();
                 (w, 0, 0)
+            } else if screen.starts_with("34") {
+                // (« … » stands over the list where the hosting page draws the menu.)
+                beside_the_pages_menu()
             } else {
                 window(true)
             };
@@ -1281,7 +1286,11 @@ fn variant_d_screens_in_french() {
                 }
                 "24-bloquer-domaine" => {
                     click(&mut w, "allInboxes", 0);
-                    of_the_domain(&mut w, "newSenderCardBlockDomain");
+                    click(&mut w, "newSenderCardBlock", 0);
+                }
+                "25-accepter-domaine" => {
+                    click(&mut w, "allInboxes", 0);
+                    click(&mut w, "newSenderCardAccept", 0);
                 }
                 _ if screen.starts_with('3') && screen.len() > 6 && screen.as_bytes()[1].is_ascii_digit() => {
                     w.set_size(egui::vec2(if screen.contains("etroite") { 720.0 } else { 1280.0 }, 860.0));

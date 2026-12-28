@@ -136,7 +136,10 @@ impl JunkLists {
         let on = |list: &[String]| {
             list.iter().any(|e| {
                 let key = if e.is_ascii() { std::borrow::Cow::Borrowed(e.as_str()) } else { std::borrow::Cow::Owned(junk_key(e)) };
-                key == address.as_str() || key == domain.as_str()
+                // //// Neoffice — or an organisation's whole domain, `@*.example.org`: upstream's domain entry is that
+                // domain alone, so a service that writes from several servers (`mail.`, `email.`) had to be accepted
+                // for each. An entry of its own form: every other entry means what it means upstream.
+                key == address.as_str() || key == domain.as_str() || whole_domain(&key, &domain)
             })
         };
         if on(&self.safe) {
@@ -173,6 +176,12 @@ impl JunkLists {
         self.blocked.retain(|e| !safe.contains(&junk_key(e)));
         *self != before
     }
+}
+
+// //// Neoffice — the entry `@*.example.org` (no upstream equivalent).
+/// Whether `key` is an organisation's whole domain (`@*.example.org`) and `domain` (`@mail.example.org`) is it or under it.
+fn whole_domain(key: &str, domain: &str) -> bool {
+    key.strip_prefix("@*.").and_then(|whole| domain.strip_suffix(whole)).is_some_and(|head| head.ends_with(['@', '.']))
 }
 
 /// What an entry or a sender's address is compared by: lower case, and its domain in the ASCII

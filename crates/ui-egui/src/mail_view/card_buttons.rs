@@ -30,15 +30,13 @@ pub(super) enum Kind {
     Quiet,
     /// What sends away (to Junk E-mail): the red, a tint under the pointer.
     Danger,
-    /// Words under the buttons that do more than the button does (the domain's): the ink, underlined under the pointer.
+    /// Plain words beside the buttons (« Tout voir », « Annuler »): the ink, underlined under the pointer.
     Link,
-    /// A [`Kind::Link`] that sends away.
-    DangerLink,
 }
 
 /// A button with `label`; the response says when it was clicked.
 pub(super) fn button(ui: &mut Ui, t: &Tokens, kind: Kind, label: &str) -> Response {
-    let link = matches!(kind, Kind::Link | Kind::DangerLink);
+    let link = kind == Kind::Link;
     let font = if link { regular(12.5) } else { semibold(13.0) };
     let words = ui.painter().layout_no_wrap(label.to_owned(), font.clone(), t.text);
     let (pad, height) = if link { (LINK_PAD, LINK_HEIGHT) } else { (PAD, HEIGHT) };
@@ -65,7 +63,6 @@ pub(super) fn button(ui: &mut Ui, t: &Tokens, kind: Kind, label: &str) -> Respon
         Kind::Quiet => (if hovered { t.hover } else { Color32::TRANSPARENT }, Stroke::new(1.0, t.border_strong), t.text),
         Kind::Danger => (if hovered { t.red.gamma_multiply(0.12) } else { Color32::TRANSPARENT }, Stroke::NONE, t.red),
         Kind::Link => (Color32::TRANSPARENT, Stroke::NONE, t.text),
-        Kind::DangerLink => (Color32::TRANSPARENT, Stroke::NONE, t.red),
     };
     let p = ui.painter();
     if !link {
