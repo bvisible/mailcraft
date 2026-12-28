@@ -354,10 +354,17 @@ fn a_reply_in_a_mailbox_shared_with_the_person_waits_for_their_click_on_the_card
     answer_held(&mut app, true);
     assert_eq!(observed(&calls, "c1")["ok"], true);
     assert!(body(&app).starts_with("Hello Grace"), "{:?}", body(&app));
+    // Her own words of before the click say it isn't written yet: the pane says it is, until they do something else in it.
+    assert!(let_in(&app));
+    let written = app.session.compose_id();
+    app.nora.assist.let_in = written.map(|id| id + 1);
+    assert!(!let_in(&app), "of that reply alone");
+    app.nora.assist.let_in = written;
     let again = DocActionKind::Execute { command: "draft.write".into(), params: json!({"text": "Bye"}) };
     assert_eq!(shared_mailbox_of(&app, &again), None);
     // A new conversation asks again; the person's own mailbox never asks.
-    app.nora.assist.trusted.clear();
+    on_actions(&mut app, vec![PanelAction::NewConversation]);
+    assert!(!let_in(&app));
     assert_eq!(shared_mailbox_of(&app, &again).as_deref(), Some(ME));
     app.services.nora.as_mut().unwrap().mailboxes[0].shared = false;
     assert_eq!(shared_mailbox_of(&app, &again), None);
@@ -385,7 +392,7 @@ fn a_yes_on_the_card_writes_only_where_it_named_when_she_asked() {
     assert_eq!(seen["ok"], false, "{seen}");
     assert!(seen["error"].as_str().unwrap().contains("window changed"));
     assert!(app.session.compose.is_none(), "nothing opened");
-    assert!(app.nora.assist.trusted.is_empty(), "nothing let in");
+    assert!(app.nora.assist.trusted.is_empty() && !let_in(&app), "nothing let in");
 }
 
 #[test]

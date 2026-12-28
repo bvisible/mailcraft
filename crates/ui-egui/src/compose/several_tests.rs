@@ -160,6 +160,22 @@ fn every_message_with_changes_is_saved_by_itself_every_five_minutes_for_every_ki
     assert!(!a.session.mailbox.messages.values().any(|m| m.draft && m.account == microsoft));
 }
 
+// //// Neoffice — a hosting page's tab keeps nothing between visits (`draft_autosave_tick`).
+#[test]
+fn a_hosting_pages_tab_saves_a_message_being_written_every_twenty_seconds() {
+    let mut a = app();
+    a.session.keeps_local = false;
+    let start = a.session.now();
+    let account = account(&mut a, "one@example.org", "microsoft");
+    a.execute("mail.new", json!({"account": account, "subject": "Slowly"})).unwrap();
+    a.execute("compose.set", json!({"body": "One"})).unwrap();
+    tick_at(&mut a, start, 0);
+    tick_at(&mut a, start, 19);
+    assert!(a.session.all_composing().all(|c| c.dirty));
+    tick_at(&mut a, start, 20);
+    assert!(a.session.all_composing().all(|c| !c.dirty && c.draft.is_some()));
+}
+
 #[test]
 fn a_microsoft_accounts_drafts_saved_by_themselves_wait_to_go_up() {
     let mut a = app();

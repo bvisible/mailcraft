@@ -1527,6 +1527,8 @@ pub struct UiState {
     pub full_chrome: bool,
     // //// Neoffice — the text's format in a row over the actions of the message being written (compose/light.rs).
     pub compose_format: bool,
+    // //// Neoffice — the months and the calendars beside the days, in a window with the side menu, which has a place of its own (calendar_view.rs).
+    pub calendar_months: bool,
     /// A message's body on a light page in the light theme's colours, as its sender made it, also
     /// when the window is dark: the reading pane and a message's own window, not its header.
     pub light_messages: bool,
@@ -1754,6 +1756,7 @@ impl Default for UiState {
             reading_in_pane: false,
             full_chrome: false,
             compose_format: false,
+            calendar_months: true,
             light_messages: false,
             light_compose: false,
             check_spelling_as_you_type: true,
@@ -1893,6 +1896,13 @@ pub const UI_COMMANDS: &[(&str, &str, &str, &str)] = &[
         "Show the Tabs and the Ribbon",
         "View › Layout",
         r#"{"value"?: bool (default: toggle)} — in a hosting page's tab, the title row, the tabs, the ribbon and the status bar, which Mail does without there"#,
+    ),
+    // //// Neoffice — beside the side menu, which the folder pane's command shows and hides there (calendar_view.rs).
+    (
+        "ui.calendarMonths",
+        "Show the Months and the Calendars",
+        "View › Layout",
+        r#"{"value"?: bool (default: toggle)} — in a window with the side menu, the months and the calendars beside the days"#,
     ),
     // //// Neoffice — the text's format over the actions of the message being written (compose/light.rs).
     (
@@ -4565,6 +4575,10 @@ impl MailApp {
                 Ok(json!({"value": value}))
             }
             "ui.composeFormat" => match flip(&mut self.ui.compose_format, p) {
+                Ok(value) => Ok(value),
+                Err(e) => return Some(Err(e)),
+            },
+            "ui.calendarMonths" => match flip(&mut self.ui.calendar_months, p) {
                 Ok(value) => Ok(value),
                 Err(e) => return Some(Err(e)),
             },
@@ -8044,10 +8058,12 @@ impl MailApp {
     /// It is saved as the owner's Save Draft is, which leaves what is written in it as it was: a
     /// message an agent is writing doesn't become the owner's by being saved (#577).
     pub(crate) fn draft_autosave_tick(&mut self, ctx: &egui::Context) {
-        const EVERY_SECS: i64 = 5 * 60;
+        // //// Neoffice — a hosting page's tab keeps nothing between visits: what was written since the last save goes with the page, so it is
+        // //// Neoffice — saved every twenty seconds there (upstream's five minutes elsewhere).
+        let every_secs: i64 = if self.session.keeps_local { 5 * 60 } else { 20 };
         let due: Vec<u64> = self.session.all_composing().filter(|c| c.dirty).map(|c| c.id).collect();
         if due.is_empty() {
-            // The five minutes start again with the next change.
+            // The wait starts again with the next change.
             self.draft_saved_at = None;
             return;
         }
@@ -8058,7 +8074,8 @@ impl MailApp {
         // question, an agent's question), nothing is saved behind the answer: once it is given,
         // a save that is due comes at once.
         let asked = matches!(self.dialog, Some(dialogs::Dialog::DiscardDraft { .. })) || self.windows.asks() || !self.asking.is_empty();
-        if !(0..EVERY_SECS).contains(&waited) && !asked {
+        // //// Neoffice — (`every_secs`: twenty seconds in a hosting page's tab.)
+        if !(0..every_secs).contains(&waited) && !asked {
             self.draft_saved_at = Some(now);
             for compose in due {
                 // (No command: no agent or script can save one in the background, #286. One that
@@ -8068,7 +8085,8 @@ impl MailApp {
                 }
             }
         } else if !asked {
-            let left = u64::try_from(EVERY_SECS.saturating_sub(waited)).unwrap_or(1).max(1);
+            // //// Neoffice — (the same.)
+            let left = u64::try_from(every_secs.saturating_sub(waited)).unwrap_or(1).max(1);
             ctx.request_repaint_after(std::time::Duration::from_secs(left));
         }
     }

@@ -132,6 +132,9 @@ pub(crate) struct Assist {
     held: Option<Held>,
     /// The shared mailboxes the person let her write in, in this conversation (their addresses).
     trusted: Vec<String>,
+    /// The message being written where the person let her write, and she did: her own words, said while she waited, still say she
+    /// hasn't. Until what they do next in the pane.
+    let_in: Option<u64>,
     /// The pane's width as the person left it (330 at first): a narrow window narrows the pane under another id, and
     /// this width comes back once there is room again.
     width: f32,
@@ -206,6 +209,7 @@ impl Default for Assist {
             changes: Vec::new(),
             held: None,
             trusted: Vec::new(),
+            let_in: None,
             width: WIDTH,
             questions: false,
             questions_done_at: None,
@@ -439,6 +443,7 @@ pub(crate) fn side(app: &mut MailApp, ui: &mut Ui) {
         egui::Panel::right("nora_assistant").default_size(app.nora.assist.width).size_range(240.0..=widest).resizable(true)
     };
     // No margin: the panel paints its own canvas and head; the side panel's line is the only one between it and the mail.
+    let let_in = let_in(app);
     let starters = super::starters::of(app);
     let greeting = super::starters::greeting(app);
     let drawn = panel.show_separator_line(false).frame(egui::Frame::NONE.fill(t.surface).inner_margin(INSET)).show(ui, |ui| {
@@ -446,6 +451,8 @@ pub(crate) fn side(app: &mut MailApp, ui: &mut Ui) {
         ui.painter().rect_filled(whole, 0.0, t.panel);
         if let Some(mailbox) = &held {
             egui::Frame::NONE.inner_margin(Margin::same(10)).show(ui, |ui| answered = shared_card(ui, &t, mailbox));
+        } else if let_in {
+            egui::Frame::NONE.inner_margin(Margin::same(10)).show(ui, |ui| written_card(ui, &t));
         }
         // The panel paints over all the room it is given: under the card, a room of its own, under an id of its own (the
         // card coming and going moves neither its text box nor where its conversation was scrolled to).
@@ -620,6 +627,9 @@ fn on_actions(app: &mut MailApp, actions: Vec<PanelAction>) -> Vec<Output> {
     // The conversation's clock first: a message is stamped with it.
     let now = now_ms().max(0.0) as u64;
     let mut outputs = app.nora.assist.session.handle(Input::Tick { now_ms: now });
+    if !actions.is_empty() {
+        app.nora.assist.let_in = None;
+    }
     for action in actions {
         if matches!(action, PanelAction::Send(_)) {
             // Where the person is, as of the message: told to Nora with it.
@@ -671,6 +681,26 @@ fn shared_card(ui: &mut Ui, t: &Tokens, mailbox: &str) -> Option<bool> {
             });
         });
     answer
+}
+
+/// Whether the reply being written is the one she wrote in on the person's yes.
+fn let_in(app: &MailApp) -> bool {
+    let reply = app.session.compose.as_ref().filter(|c| matches!(c.mode, ComposeMode::Reply | ComposeMode::ReplyAll));
+    reply.is_some_and(|c| app.nora.assist.let_in == Some(c.id))
+}
+
+/// Where that card was, once she wrote in the reply.
+fn written_card(ui: &mut Ui, t: &Tokens) {
+    let tone = look::tone(t);
+    egui::Frame::NONE
+        .fill(tone.fill)
+        .stroke(Stroke::new(1.0, tone.border))
+        .corner_radius(egui::CornerRadius::same(6))
+        .inner_margin(Margin::same(8))
+        .show(ui, |ui| {
+            ui.set_width(ui.available_width());
+            ui.add(egui::Label::new(RichText::new(tl!("Nora's draft is in the reply: read it before sending.")).color(t.text)).wrap());
+        });
 }
 
 /// The mailbox shared with the person that what Nora asked would write into a message of, when they haven't let her
@@ -739,7 +769,9 @@ pub(crate) fn answer_held(app: &mut MailApp, yes: bool) {
         Err(tl!("The window changed since Nora asked: nothing was written. Ask her again.").to_string())
     } else {
         app.nora.assist.trusted.push(held.mailbox.clone());
-        play(app, &held.kind)
+        let written = play(app, &held.kind);
+        app.nora.assist.let_in = if written.is_ok() { app.session.compose_id() } else { None };
+        written
     };
     let outputs = app.nora.assist.session.handle(Input::DocumentResult { id: held.id, result });
     perform(app, outputs);

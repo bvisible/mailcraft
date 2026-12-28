@@ -15314,7 +15314,7 @@ msgid "Nora's background assistants are not part of this site's plan."
 msgstr ""
 
 #. interface
-#: crates/ui-egui/src/nora/flow.rs
+#: crates/ui-egui/src/nora/assist.rs crates/ui-egui/src/nora/flow.rs
 msgid "Nora's draft is in the reply: read it before sending."
 msgstr ""
 
@@ -21504,8 +21504,8 @@ msgstr "共有予定表の下にコピーを表示する"
 msgid "Show the Favorites from Outlook in the folder pane"
 msgstr "Outlook のお気に入りをフォルダー ウィンドウに表示する"
 
-#. interface
-#: crates/ui-egui/src/light_heads.rs
+#. command label, interface
+#: crates/ui-egui/src/lib.rs crates/ui-egui/src/light_heads.rs
 msgid "Show the Months and the Calendars"
 msgstr ""
 

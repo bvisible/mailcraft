@@ -71,6 +71,26 @@ fn the_calendar_has_a_head_of_its_own_and_none_of_the_rows_over_it() {
     assert!(next.min.x < 1000.0, "the head ends where the months begin: {next:?}");
 }
 
+/// Beside the side menu, the folder pane's command is the menu's: the months have their own.
+#[test]
+fn hiding_the_side_menu_leaves_the_months_and_the_calendars() {
+    let mut h = window("view.calendar", 1280.0);
+    h.state_mut().services.host_menu = None;
+    h.run_steps(3);
+    assert!(crate::nav::side_menu::on(h.state()));
+    let shown = |h: &Window| (h.state().session.view.folder_pane, crate::calendar_view::months_shown(h.state()));
+    let next = |h: &Window| h.state().hit.rect("calendarGo", crate::ribbon::hit_id("view.next")).unwrap().max.x;
+    assert_eq!(shown(&h), (true, true));
+    let _ = h.state_mut().run("view.folderPane", json!({}));
+    h.run_steps(3);
+    assert_eq!(shown(&h), (false, true), "the menu alone went");
+    let beside = next(&h);
+    let _ = h.state_mut().execute("ui.calendarMonths", json!({}));
+    h.run_steps(3);
+    assert_eq!(shown(&h), (false, false));
+    assert!(next(&h) > beside + 100.0, "the days have the room of the months");
+}
+
 #[test]
 fn a_narrow_calendar_keeps_its_days_and_has_the_views_in_its_menu() {
     let h = window("view.calendar", 700.0);

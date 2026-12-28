@@ -190,8 +190,9 @@ arboard = { version = "3.7", default-features = false }
 # //// Neoffice — recorder closes it when the page is out of sight, for the dictation of her pane (crates/ui-egui/src/nora/assist.rs).
 # //// Neoffice — 8fe8f1ff (craft-libs version-15): the recorder also lets the microphone go when the panel is no longer drawn, when the
 # //// Neoffice — page is left (`pagehide`) and when the browser refuses its recorder; an app's tests can open the panel's microphone.
-craft-nora ={ git = "https://github.com/bvisible/craft-libs", rev = "dc7f3aea2f80bcc7b099c65d8fb0f204cf0e95c5" }
-craft-nora-ui = { git = "https://github.com/bvisible/craft-libs", rev = "dc7f3aea2f80bcc7b099c65d8fb0f204cf0e95c5" }
+# //// Neoffice — a1799bb4 (craft-libs version-15): in a narrow card, the buttons of Nora's draft are under whom it is to, not over it.
+craft-nora ={ git = "https://github.com/bvisible/craft-libs", rev = "a1799bb4e3dc4e617481fe43a6b735462dcc56b2" }
+craft-nora-ui = { git = "https://github.com/bvisible/craft-libs", rev = "a1799bb4e3dc4e617481fe43a6b735462dcc56b2" }
 
 [workspace.lints.rust]
 unsafe_code = "forbid"

@@ -497,6 +497,7 @@ const SAFE: &[&str] = &[
     "ui.readingInPane",
     "ui.fullChrome",
     "ui.composeFormat",
+    "ui.calendarMonths",
     "ui.ribbonMode",
     // Marks drawn over a message or a signature while it is edited. They are not part of it (#1278).
     "ui.showFormattingMarks",

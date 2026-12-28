@@ -14840,7 +14840,7 @@ msgid "Nora's background assistants are not part of this site's plan."
 msgstr ""
 
 #. interface
-#: crates/ui-egui/src/nora/flow.rs
+#: crates/ui-egui/src/nora/assist.rs crates/ui-egui/src/nora/flow.rs
 msgid "Nora's draft is in the reply: read it before sending."
 msgstr ""
 
@@ -20957,8 +20957,8 @@ msgstr "Afficher la copie sous Calendriers partagés"
 msgid "Show the Favorites from Outlook in the folder pane"
 msgstr "Afficher les favoris d'Outlook dans le volet des dossiers"
 
-#. interface
-#: crates/ui-egui/src/light_heads.rs
+#. command label, interface
+#: crates/ui-egui/src/lib.rs crates/ui-egui/src/light_heads.rs
 msgid "Show the Months and the Calendars"
 msgstr ""
 

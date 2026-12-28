@@ -74,8 +74,9 @@ pub(crate) fn calendar(app: &mut MailApp, ui: &mut Ui, title: impl Fn(&MailApp) 
             ui.separator();
         }
         mi(ui, app, "New Meeting", "calendar.newMeeting", json!({}));
-        let pane = app.session.view.folder_pane;
-        mi_check(ui, app, "Show the Months and the Calendars", pane, "view.folderPane", json!({}));
+        let command = if crate::nav::side_menu::on(app) { "ui.calendarMonths" } else { "view.folderPane" };
+        let pane = crate::calendar_view::months_shown(app);
+        mi_check(ui, app, "Show the Months and the Calendars", pane, command, json!({}));
         ui.separator();
         crate::light_chrome::menu(ui, app);
     });

@@ -115,7 +115,8 @@ pub fn show(app: &mut MailApp, ui: &mut Ui) {
     {
         store_slot(ui.ctx(), None);
     }
-    if app.session.view.folder_pane {
+    // //// Neoffice — (`months_shown`: hiding the side menu, which the folder pane's command does there, took the calendars away too.)
+    if months_shown(app) {
         side_pane(app, ui);
     }
     egui::CentralPanel::default().frame(egui::Frame::NONE.fill(t.surface)).show(ui, |ui| {
@@ -1160,6 +1161,11 @@ impl Blocks {
 }
 
 // ---- side pane ----
+
+// //// Neoffice — the months and the calendars, whose own command it is beside the side menu (`ui.calendarMonths`).
+pub(crate) fn months_shown(app: &MailApp) -> bool {
+    if crate::nav::side_menu::on(app) { app.ui.calendar_months } else { app.session.view.folder_pane }
+}
 
 fn side_pane(app: &mut MailApp, ui: &mut Ui) {
     let t = Tokens::get(ui.ctx());
