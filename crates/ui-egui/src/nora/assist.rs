@@ -682,7 +682,11 @@ fn on_actions(app: &mut MailApp, actions: Vec<PanelAction>) -> Vec<Output> {
     for action in actions {
         if matches!(action, PanelAction::Send(_)) {
             // A write that still waits for their click was for the request before, and so for another message.
-            outputs.extend(drop_held(app, window_changed()));
+            outputs.extend(drop_held(
+                app,
+                tl!("The window changed since Nora asked: nothing was written. Ask her again. What Nora wrote stays in her pane, to copy or to put in a message.")
+                    .to_string(),
+            ));
             aim::asked(app);
             // Where the person is, as of the message: told to Nora with it.
             let context = context_of(app);
@@ -825,7 +829,8 @@ pub(crate) fn answer_held(app: &mut MailApp, yes: bool) {
         ))
     } else if target_of(app, &held.kind) != held.target {
         // The card named where she was to write when she asked: another message or mailbox since is not what was let in.
-        Err(window_changed())
+        Err(tl!("The window changed since Nora asked: nothing was written. Ask her again. What Nora wrote stays in her pane, to copy or to put in a message.")
+            .to_string())
     } else {
         app.nora.assist.trusted.push(held.mailbox.clone());
         let written = play(app, &held.kind);
@@ -835,12 +840,6 @@ pub(crate) fn answer_held(app: &mut MailApp, yes: bool) {
     let result = settle(app, &held.kind, result);
     let outputs = app.nora.assist.session.handle(Input::DocumentResult { id: held.id, result });
     perform(app, outputs);
-}
-
-/// Why a write that waited for the person's click no longer goes where its card said.
-fn window_changed() -> String {
-    tl!("The window changed since Nora asked: nothing was written. Ask her again. What Nora wrote stays in her pane, to copy or to put in a message.")
-        .to_string()
 }
 
 /// A write waiting for the person's click that will not happen (they stopped her, started anew, closed the pane, or
@@ -1337,9 +1336,15 @@ fn reply(app: &mut MailApp, text: &str, all: bool) -> Result<Value, String> {
     reply_to(app, message, &text, all)
 }
 
+// (The desk's guard knows our refusals by their shape in this file: one is written whole in its `Err`, in `drop_held`, or alone in a
+// function like this one.)
+/// Why a reply that did not open has no text of hers.
+fn not_opened() -> String {
+    tl!("The reply could not be opened. What Nora wrote stays in her pane, to copy or to put in a message.").to_string()
+}
+
 /// The reply to `message`, opened with `text` at its top.
 fn reply_to(app: &mut MailApp, message: Id, text: &str, all: bool) -> Result<Value, String> {
-    let not_opened = || tl!("The reply could not be opened. What Nora wrote stays in her pane, to copy or to put in a message.").to_string();
     // (Deleted since.)
     if app.session.mailbox.message(message).is_none() {
         return Err(not_opened());

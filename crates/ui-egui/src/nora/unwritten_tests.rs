@@ -345,9 +345,24 @@ fn literals(source: &str) -> impl Iterator<Item = &str> {
     source.split("tl!(").skip(1).filter_map(|rest| rest.trim_start().strip_prefix('"')?.split_once('"').map(|(text, _)| text))
 }
 
-/// The refusals that say her text is in the pane, as `assist.rs` holds them.
-fn refusals_with_the_text_kept() -> Vec<&'static str> {
+/// The refusals that say her text is in the pane, as `assist.rs` holds them, each once.
+fn refusals_with_the_text_kept() -> std::collections::BTreeSet<&'static str> {
     literals(include_str!("assist.rs")).filter(|text| reason_of_kept(text).is_some_and(|reason| !reason.is_empty())).collect()
+}
+
+/// The server collects these sentences from the source, by the shapes it knows (`neoffice_theme/editor_sentences.py`): in an `Err`, in
+/// `drop_held`, or alone in a function. One written another way would be read by its guard as a document's words, and Nora would speak
+/// of a blocking.
+#[test]
+fn each_refusal_is_written_where_the_server_finds_it() {
+    let flat = |text: &str| text.split_whitespace().collect::<String>();
+    let source = flat(include_str!("assist.rs"));
+    for text in refusals_with_the_text_kept().into_iter().filter(|text| !text.contains('{')) {
+        let sentence = format!("tl!(\"{}\"", flat(text));
+        let whole = format!("->String{{{sentence}).to_string()}}");
+        let found = [format!("Err({sentence}"), format!("drop_held(app,{sentence}"), whole].iter().any(|shape| source.contains(shape));
+        assert!(found, "{text}");
+    }
 }
 
 /// A refusal the person settles is one sentence of this window's, with its reason and where the text is: the server hands Nora such a
