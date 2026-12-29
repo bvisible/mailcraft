@@ -37,6 +37,7 @@ pub(crate) mod ask_bar;
 pub(crate) mod assist;
 mod band;
 mod flow;
+pub(crate) mod forward;
 pub(crate) mod look;
 mod observe;
 mod own_text;

@@ -24,6 +24,7 @@ use mailcraft_engine::ComposeMode;
 use mailcraft_model::{Message, format_list};
 use serde_json::{Map, Value, json};
 
+use super::assist::aim;
 use super::own_text;
 use crate::MailApp;
 
@@ -51,10 +52,11 @@ const MAX_LINE: usize = 300;
 pub(crate) fn observation(app: &MailApp) -> Value {
     let mut out = Map::new();
     out.insert("app".into(), json!("mail"));
-    let writing = app.session.compose.as_ref();
-    let focus = app.session.sel.focus().and_then(|id| app.session.mailbox.messages.get(&id).cloned());
-    // The message a reply or a forward is written to is the one Nora is asked about, whatever is selected.
-    let open = writing.and_then(|c| c.source).and_then(|id| app.session.mailbox.messages.get(&id).cloned()).or(focus);
+    // What the person was looking at when they asked, whatever they opened since. The message a reply or a forward is written to is
+    // the one Nora is asked about, whatever is selected.
+    let writing = aim::writing(app);
+    let message = |id: mailcraft_model::Id| app.session.mailbox.messages.get(&id).cloned();
+    let open = writing.and_then(|c| c.source).and_then(message).or_else(|| aim::aim(app).reading.and_then(message));
     let view = match (writing, &open) {
         (Some(_), _) => "writing",
         (None, Some(_)) => "reading",

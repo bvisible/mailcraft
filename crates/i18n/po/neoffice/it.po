@@ -5627,6 +5627,12 @@ msgstr "Nuovo messaggio con questo testo"
 msgid "Nora's text is copied."
 msgstr "Il testo di Nora è stato copiato."
 
+msgid "For {name}"
+msgstr "Per {name}"
+
+msgid "Nora is still working on your last request. Ask again when she is done."
+msgstr "Nora sta ancora elaborando l’ultima richiesta. Riprovare al termine dell’operazione."
+
 msgid "Nora wrote in another message. Yours is still open, as you left it."
 msgstr "Nora ha scritto in un altro messaggio. Il messaggio in corso resta aperto, com’era."
 

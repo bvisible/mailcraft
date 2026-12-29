@@ -14,16 +14,20 @@ use super::super::testing::*;
 use super::*;
 use crate::MailApp;
 
-type Window = egui_kittest::Harness<'static, MailApp>;
+pub(super) type Window = egui_kittest::Harness<'static, MailApp>;
 
 const TEXT: &str = "Hello Grace,\n\nHere is the quote you asked for.\n\nAda";
-const TITLE: &str = "Nora's text is in no message yet";
+pub(super) const TITLE: &str = "Nora's text is in no message yet";
 
 fn window(app: MailApp) -> Window {
+    window_of(app, vec2(1440.0, 900.0))
+}
+
+pub(super) fn window_of(app: MailApp, size: egui::Vec2) -> Window {
     let mut h = egui_kittest::Harness::builder()
         .with_accessibility_check(false)
         .allow_missing_glyphs()
-        .with_size(vec2(1440.0, 900.0))
+        .with_size(size)
         .with_step_dt(1.0 / 60.0)
         .build_ui_state(
             |ui, app: &mut MailApp| {
@@ -38,14 +42,14 @@ fn window(app: MailApp) -> Window {
 }
 
 /// A hosting page's window with Nora's pane open.
-fn hosted() -> (Window, Calls) {
+pub(super) fn hosted() -> (Window, Calls) {
     let (mut app, calls, _) = page(true);
     app.session.keeps_local = false;
     app.run("ui.noraAssistant", json!({"open": true})).unwrap();
     (window(app), calls)
 }
 
-fn answer(calls: &Calls, method: &str, message: Value) {
+pub(super) fn answer(calls: &Calls, method: &str, message: Value) {
     let mut kept = calls.0.borrow_mut();
     let (call, to) = kept.iter_mut().rev().find(|(call, to)| call.method == method && to.is_some()).expect("a call of that method");
     let body = json!({ "message": message }).to_string();
@@ -66,7 +70,7 @@ fn turn(h: &mut Window, calls: &Calls, actions: Value, reply: &str) {
 }
 
 /// Nora's last words, and the end of her turn.
-fn over(h: &mut Window, reply: &str) {
+pub(super) fn over(h: &mut Window, reply: &str) {
     let app = h.state_mut();
     let outputs = app.nora.assist.session.handle(Input::Cancel);
     perform(app, outputs);
@@ -74,13 +78,13 @@ fn over(h: &mut Window, reply: &str) {
     h.run_steps(4);
 }
 
-fn click(h: &mut Window, label: &str) {
+pub(super) fn click(h: &mut Window, label: &str) {
     let at = h.get_by_label(label).rect().center();
     crate::people_view::testing::click(h, at, egui::PointerButton::Primary, 1);
     h.run_steps(4);
 }
 
-fn write_action(command: &str, params: Value) -> Value {
+pub(super) fn write_action(command: &str, params: Value) -> Value {
     json!([{"action": "doc_execute", "callback_id": "c1", "command": command, "params": params}])
 }
 
@@ -201,7 +205,8 @@ fn a_text_she_put_in_another_way_is_not_said_missing() {
     assert!(h.query_by_label(TITLE).is_none());
 }
 
-/// The way in follows the window: the message open now, the reply to the message still being read, or a new one with her recipients.
+/// The card's way in is where her text was meant to go, whatever the window shows since: the reply to that message, or a new one with
+/// her recipients.
 #[test]
 fn the_card_puts_her_text_where_it_was_meant_to_go() {
     let (mut app, _calls, _) = page(true);
@@ -209,20 +214,27 @@ fn the_card_puts_her_text_where_it_was_meant_to_go() {
     let new = DocActionKind::Execute { command: "draft.new".into(), params: json!({"text": "Bye", "to": "alan@example.org", "subject": "S"}) };
     unwritten::keep(&mut app, &new, "why");
     unwritten::keep(&mut app, &reply, "why");
-    assert_eq!(unwritten::shown(&app).unwrap().1, Some(unwritten::Way::Reply { all: true }));
-    // Another message is read since: her reply was not for it.
+    let e1 = id_of(&app, "E1");
+    let way = |app: &MailApp| unwritten::shown(app).unwrap().1;
+    assert_eq!(way(&app), Some(unwritten::Way::Reply(e1, true)));
+    // Another message is read since: her reply is still for the one it was written for, until that one is gone.
     app.execute("mail.select", json!({"id": id_of(&app, "E2")})).unwrap();
-    assert_eq!(unwritten::shown(&app).unwrap().1, Some(unwritten::Way::New));
+    assert_eq!(way(&app), Some(unwritten::Way::Reply(e1, true)));
+    app.run("mail.reply", json!({"id": e1})).unwrap();
+    assert_eq!(way(&app), app.session.compose_id().map(unwritten::Way::Open));
+    app.execute("compose.discard", json!({})).unwrap();
     unwritten::act(&mut app, unwritten::Asked::Close);
+    assert_eq!(way(&app), Some(unwritten::Way::New));
     unwritten::act(&mut app, unwritten::Asked::Put(unwritten::Way::New));
     let c = app.session.compose.as_ref().unwrap();
     assert_eq!((c.to.as_str(), c.subject.as_str()), ("alan@example.org", "S"));
-    unwritten::keep(&mut app, &reply, "why");
-    assert_eq!(unwritten::shown(&app).unwrap().1, Some(unwritten::Way::Open));
+    // With that message open, neither goes into it: it is to somebody else.
+    unwritten::keep(&mut app, &new, "why");
+    assert_eq!(way(&app), Some(unwritten::Way::New));
     // One too long for a message is there to copy, and a new conversation starts with none.
     let long = DocActionKind::TypeText { text: "x".repeat(MAX_REPLY + 1), paragraphs: false };
     unwritten::keep(&mut app, &long, "why");
-    assert_eq!(unwritten::shown(&app).unwrap().1, None);
+    assert_eq!(way(&app), None);
     on_actions(&mut app, vec![PanelAction::NewConversation]);
     assert!(unwritten::shown(&app).is_none());
 }
@@ -234,7 +246,7 @@ fn a_text_not_let_into_a_shared_mailbox_is_kept() {
     h.state_mut().services.nora.as_mut().unwrap().mailboxes[0].shared = true;
     let app = h.state_mut();
     let reply = DocActionKind::Execute { command: "draft.reply".into(), params: json!({"text": TEXT}) };
-    app.nora.assist.held = Some(Held { id: 1, kind: reply, mailbox: ME.into(), target: None, since: now_ms() });
+    app.nora.assist.held = Some(Held { id: 1, kind: reply, mailbox: ME.into(), whom: None, target: None, since: now_ms() });
     answer_held(app, false);
     h.run_steps(4);
     assert!(h.query_by_label(TITLE).is_some() && h.query_by_label(TEXT).is_some());
@@ -368,13 +380,13 @@ fn a_refusal_the_person_settles_is_one_sentence_that_says_where_the_text_is() {
     let why = settle(&mut app, &answer, result).unwrap_err();
     refused(&app, &why);
     // The one that names the mailbox ends the same way, and its reason is read alone too.
-    app.nora.assist.held = Some(Held { id: 1, kind: write, mailbox: ME.into(), target: None, since: now_ms() });
+    app.nora.assist.held = Some(Held { id: 1, kind: write, mailbox: ME.into(), whom: None, target: None, since: now_ms() });
     answer_held(&mut app, false);
     assert_eq!(unwritten::shown(&app).unwrap().0.why, format!("You didn't let Nora write in {ME}: nothing was written."));
 }
 
 /// The cards in French, light and dark, to PNG files in `NORA_UNWRITTEN_SHOTS`: her text that is in no message (none open, then one
-/// open, then in a narrow pane), and the two messages side by side, hers in front, then behind the one being typed in.
+/// open), the two messages side by side, hers in front, then behind the one being typed in, and a shared mailbox's two cards.
 #[test]
 #[ignore = "draws to PNG files: NORA_UNWRITTEN_SHOTS=<folder> cargo test -p mailcraft-ui-egui --lib -- --ignored unwritten_screens"]
 fn unwritten_screens_in_french() {
@@ -404,6 +416,22 @@ fn unwritten_screens_in_french() {
         shot(&mut h, "1-texte-garde");
         mine(&mut h);
         shot(&mut h, "2-texte-garde-message-ouvert");
+        // A mailbox shared with the person: the card that waits for them, then their no; both say who her text is for.
+        let (mut h, calls) = hosted();
+        french(&mut h);
+        h.state_mut().services.nora.as_mut().unwrap().mailboxes[0].shared = true;
+        assert!(ask(h.state_mut(), "R\u{e9}ponds que c\u{2019}est pr\u{ea}t"));
+        answer(&calls, "nora.api.chat.start_or_resume_thread", json!({"thread_id": "t1", "sent_at": 100.0}));
+        poll(h.state_mut());
+        poll(h.state_mut());
+        answer(&calls, "nora.api.chat.get_messages", json!({"messages": []}));
+        let actions = write_action("draft.reply", json!({"text": text}));
+        answer(&calls, "nora.api.chat.get_browser_actions", json!({"actions": actions, "timestamp": 101.0}));
+        poll(h.state_mut());
+        shot(&mut h, "5-boite-partagee");
+        answer_held(h.state_mut(), false);
+        over(&mut h, "");
+        shot(&mut h, "6-refus-pour-qui");
         for typing in [false, true] {
             let (mut h, calls) = hosted();
             french(&mut h);

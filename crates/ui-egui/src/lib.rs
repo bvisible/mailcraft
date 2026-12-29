@@ -3846,6 +3846,11 @@ impl MailApp {
         if id == "edit.undo" && self.session.undo_send_wait().is_some() && self.session.undo_send_latest() {
             return self.run("compose.undoSend", json!({}));
         }
+        // //// Neoffice — the second press of a double click on Send never sends the message that took the sent one's place, unread:
+        // //// Neoffice — upstream shows the next one at once, its Send under the pointer (`nora/forward.rs`).
+        if nora::forward::too_soon(self, id, &params) {
+            return Ok(json!({"pending": "cameForward"}));
+        }
         // (Whether one occurrence or the series was meant when a recurring item was opened.)
         let params = dialogs::as_opened(self, id, params);
         // A print's header in the interface language.
@@ -4275,6 +4280,8 @@ impl MailApp {
         let signature_change = signature_files::before_command(self, id, &params);
         signature_files::prepare(self);
         let r = self.session.run(id, &params);
+        // //// Neoffice — which message took the place of one that went (`nora/forward.rs`).
+        nora::forward::note(self, &before);
         if r.is_ok() {
             signature_files::after_command(self, id, &params, signature_change);
         }

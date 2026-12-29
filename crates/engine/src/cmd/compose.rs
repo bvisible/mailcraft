@@ -798,6 +798,15 @@ fn reply_line(s: &Session, m: &Message, from: &str, sent_as: bool) -> Vec<Addres
     to
 }
 
+// //// Neoffice — asked before the reply is opened: the cards of Nora's pane say who her text is for (ui-egui `nora/unwritten.rs`).
+/// Who a reply to the message `id` goes to, as Reply addresses it.
+pub fn answered(s: &Session, id: Id) -> Vec<Address> {
+    let Some(m) = s.mailbox.message(id) else { return Vec::new() };
+    let sent_as = own_sent_copy_from(s, m);
+    let from = sent_as.clone().unwrap_or_else(|| reply_from(s, m));
+    reply_line(s, m, &from, sent_as.is_some())
+}
+
 fn respond(s: &mut Session, v: &Value, mode: ComposeMode) -> CmdResult {
     let place = read_in(v)?;
     // A forward carries every file; a reply only quotes the text and the pictures it shows.

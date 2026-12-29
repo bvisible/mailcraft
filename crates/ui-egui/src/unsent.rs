@@ -6,7 +6,7 @@
 //! tells it, `apps/mailcraft-web/src/host_dirty.rs`, and the desk's page asks the browser's « Leave site? » while it says so).
 //!
 //! - A message being written that has changes not saved, as closing the desktop window asks about
-//!   ([`MailApp::close_requested`]).
+//!   ([`MailApp::close_requested`]), and a text of Nora's that went into no message ([`crate::nora::assist`]).
 //! - An appointment or a meeting whose window has changes not saved ([`crate::windows`]), and a form a dialog holds
 //!   with something typed into it: an appointment's, a contact's.
 //! - In a tab that keeps nothing of its own between visits ([`mailcraft_engine::Session::keeps_local`] false): what the person
@@ -30,7 +30,8 @@ use crate::dialogs::Dialog;
 impl MailApp {
     /// Whether leaving the window now would lose something the person wrote (see the module's documentation).
     pub fn unsent_work(&self) -> bool {
-        let writing = self.session.compose.as_ref().is_some_and(|c| c.dirty);
+        // (Every message being written, those put aside for another too; and a text of Nora's her pane holds, in no message yet.)
+        let writing = self.session.all_composing().any(|c| c.dirty) || crate::nora::assist::holds_text(self);
         let forms = self.windows.unsaved() > 0 || matches!(&self.dialog, Some(Dialog::Form(form)) if form.holds_unsent());
         writing || forms || (!self.session.keeps_local && self.written_waits_to_go()) || self.notes_unsent()
     }

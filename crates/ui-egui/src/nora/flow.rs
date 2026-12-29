@@ -198,6 +198,8 @@ pub(crate) struct Nora {
     pub(crate) said: Option<Said>,
     /// Her pane: the conversation with her beside the window ([`super::assist`]).
     pub(crate) assist: super::assist::Assist,
+    /// The message being written that took the place of the one in front, gone, and when ([`super::forward`]).
+    pub(crate) came_forward: Option<(u64, f64)>,
     /// Her ready replies under the message being read, and « My style » ([`super::ready`]).
     pub(crate) ready: super::ready::ReadyState,
     /// « Trier avec Nora »: what the server says of each mailbox's filing, the flow in her pane, the activation card
@@ -321,6 +323,10 @@ fn summarize(app: &mut MailApp, p: &Value) -> Result<Value, String> {
     };
     let request = super::starters::request(about).ok_or_else(|| "`as` is \"short\", \"detailed\" or \"actions\"".to_string())?;
     let m = subject(app, p)?;
+    // What she is writing is about the message of the request before: her pane's own box waits for her too.
+    if app.nora.assist.busy() {
+        return Err(tl!("Nora is still working on your last request. Ask again when she is done.").to_string());
+    }
     if app.session.sel.focus() != Some(m.id) {
         app.run("mail.select", json!({"id": m.id}))?;
     }

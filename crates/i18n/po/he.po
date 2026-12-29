@@ -8539,6 +8539,11 @@ msgid "For the times of this account's mail in the list and the reading pane. Wi
 msgstr "לשעות הדואר של חשבון זה ברשימה ובחלונית הקריאה. בלעדיו, הן לפי קובץ › אפשרויות."
 
 #. interface
+#: crates/ui-egui/src/nora/unwritten.rs
+msgid "For {name}"
+msgstr ""
+
+#. interface
 #: crates/ui-egui/src/ews_setup.rs
 #, fuzzy
 msgid "Forget"
@@ -15261,6 +15266,11 @@ msgstr ""
 #. interface
 #: crates/ui-egui/src/nora/band.rs crates/ui-egui/src/nora/flow.rs
 msgid "Nora is rewriting the text…"
+msgstr ""
+
+#. interface
+#: crates/ui-egui/src/nora/flow.rs
+msgid "Nora is still working on your last request. Ask again when she is done."
 msgstr ""
 
 #. interface

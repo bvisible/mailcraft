@@ -10,16 +10,19 @@
 
 use craft_nora::{DocActionKind, WhyUnplayed};
 use egui::{Margin, RichText, Stroke, Ui};
-use mailcraft_model::Id;
+use mailcraft_model::{Id, format_list};
 use serde_json::{Map, Value, json};
 
 use super::super::{MAX_REPLY, look, observe};
-use super::{COMMANDS, Place, new_message, reason_of_kept, reply, write};
+use super::{COMMANDS, Place, aim, new_message, reason_of_kept, reply_to, uncover, write_in};
 use crate::MailApp;
+use crate::i18n::fmt;
 use crate::theme::{Tokens, semibold};
 
 /// The most texts of hers kept at once, the oldest let go first; the card shows the latest.
 const MAX_KEPT: usize = 5;
+/// The most characters of the line that says who a text is for.
+const MAX_WHOM: usize = 200;
 
 /// A text of Nora's that went into no message.
 #[derive(Clone, Debug, PartialEq)]
@@ -27,19 +30,31 @@ pub(super) struct Unwritten {
     pub(super) text: String,
     /// Why, in the interface's language and in words of mail.
     pub(super) why: String,
-    /// The recipients and the subject she gave a new message.
-    fields: Value,
-    /// The message her reply was to, and whether it was to everyone.
-    answers: Option<(Id, bool)>,
+    goes: Goes,
+    /// The request it was written for, by its number.
+    turn: u64,
+    /// Refused for how she asked: she asks again by herself, in another way.
+    again: bool,
+}
+
+/// Where a text of hers was meant to go.
+#[derive(Clone, Debug, PartialEq)]
+enum Goes {
+    /// Into the reply to that message, to everyone or not.
+    Reply(Id, bool),
+    /// Into a new message, with the recipients and the subject she gave.
+    New(Value),
+    /// Into the message being written, when there was one, for a request about the message `about`.
+    Open { into: Option<u64>, about: Option<Id> },
 }
 
 /// Where the card's first button puts the text.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(super) enum Way {
-    /// At the top of the message being written.
-    Open,
-    /// In a reply to the message it was meant for, still the one being read.
-    Reply { all: bool },
+    /// At the top of that message being written.
+    Open(u64),
+    /// In a reply to the message it was meant for, whatever is being read now.
+    Reply(Id, bool),
     /// In a new message, with the recipients and the subject she gave.
     New,
 }
@@ -59,18 +74,20 @@ pub(super) struct Beside {
     pub(super) theirs: u64,
 }
 
-/// The texts an action of hers was to write, each with what else it said.
+/// The texts an action of hers was to write, each with where it was to go.
 fn texts(app: &MailApp, kind: &DocActionKind) -> Vec<Unwritten> {
+    let about = aim::aim(app).reading;
     let one = |text: &str, command: &str, params: &Value| {
         let text = observe::clean(text).trim().to_string();
-        let fields: Map<String, Value> = if command == "draft.new" {
-            ["to", "cc", "subject"].iter().filter_map(|key| Some((key.to_string(), params.get(*key).filter(|v| v.is_string())?.clone()))).collect()
-        } else {
-            Map::new()
+        let goes = match (command, about) {
+            ("draft.new", _) => {
+                let given = |key: &&str| Some((key.to_string(), params.get(*key).filter(|v| v.is_string())?.clone()));
+                Goes::New(Value::Object(["to", "cc", "subject"].iter().filter_map(given).collect::<Map<String, Value>>()))
+            }
+            ("draft.reply", Some(message)) => Goes::Reply(message, params.get("all").and_then(Value::as_bool) == Some(true)),
+            _ => Goes::Open { into: aim::writing(app).map(|c| c.id), about },
         };
-        let answers = (command == "draft.reply").then(|| app.session.sel.focus()).flatten();
-        let all = params.get("all").and_then(Value::as_bool) == Some(true);
-        (!text.is_empty()).then(|| Unwritten { text, why: String::new(), fields: Value::Object(fields), answers: answers.map(|id| (id, all)) })
+        (!text.is_empty()).then(|| Unwritten { text, why: String::new(), goes, turn: app.nora.assist.turn, again: false })
     };
     let command = |command: &str, params: &Value| {
         COMMANDS.contains(&command).then(|| params.get("text").and_then(Value::as_str)).flatten().and_then(|text| one(text, command, params))
@@ -83,6 +100,21 @@ fn texts(app: &MailApp, kind: &DocActionKind) -> Vec<Unwritten> {
     }
 }
 
+/// Who the text of an action of hers is for, as the cards say it: whom Reply would write to, else the recipients she gave.
+pub(super) fn whom_of(app: &MailApp, kind: &DocActionKind) -> Option<String> {
+    texts(app, kind).first().and_then(|text| whom(app, &text.goes))
+}
+
+fn whom(app: &MailApp, goes: &Goes) -> Option<String> {
+    let whom = match goes {
+        Goes::Reply(message, _) => format_list(&mailcraft_engine::cmd::compose::answered(&app.session, *message)),
+        Goes::New(fields) => fields.get("to")?.as_str()?.to_string(),
+        Goes::Open { into, .. } => app.session.composing_by_id((*into)?)?.to.clone(),
+    };
+    let whom: String = whom.trim().chars().map(|c| if c.is_control() { ' ' } else { c }).take(MAX_WHOM).collect();
+    (!whom.is_empty()).then_some(whom)
+}
+
 /// The same words, whatever the line breaks.
 fn same(a: &str, b: &str) -> bool {
     a.split_whitespace().eq(b.split_whitespace())
@@ -90,6 +122,10 @@ fn same(a: &str, b: &str) -> bool {
 
 /// What `kind` was to write didn't go in, and `why`: kept for the person.
 pub(super) fn keep(app: &mut MailApp, kind: &DocActionKind, why: &str) {
+    keep_as(app, kind, why, false);
+}
+
+fn keep_as(app: &mut MailApp, kind: &DocActionKind, why: &str, again: bool) {
     let texts = texts(app, kind);
     let kept = &mut app.nora.assist.unwritten;
     for text in texts {
@@ -97,20 +133,41 @@ pub(super) fn keep(app: &mut MailApp, kind: &DocActionKind, why: &str) {
         if kept.len() >= MAX_KEPT {
             kept.remove(0);
         }
-        kept.push(Unwritten { why: why.to_string(), ..text });
+        kept.push(Unwritten { why: why.to_string(), again, ..text });
     }
 }
 
-/// The texts `kind` was to write went in (she tried again another way): no longer kept.
+/// The texts `kind` was to write went in: what she had tried in their place is no longer kept, in the same words or in others (she
+/// often words it anew, and the card would then offer to write it twice).
 pub(super) fn written(app: &mut MailApp, kind: &DocActionKind) {
     let written = texts(app, kind);
-    app.nora.assist.unwritten.retain(|k| !written.iter().any(|w| same(&w.text, &k.text)));
+    let mut kept = std::mem::take(&mut app.nora.assist.unwritten);
+    kept.retain(|k| !written.iter().any(|w| same(&w.text, &k.text) || in_its_place(app, k, w)));
+    app.nora.assist.unwritten = kept;
+}
+
+/// Whether `written` stands for `kept`: it went where that one was to go, or she asked again for what she had asked the wrong way. A
+/// text for somebody else stays.
+fn in_its_place(app: &MailApp, kept: &Unwritten, written: &Unwritten) -> bool {
+    let same_turn = kept.turn == written.turn;
+    let named = |goes: &Goes| if let Goes::New(fields) = goes { fields.get("to").cloned() } else { None };
+    let place = match (&kept.goes, &written.goes) {
+        (Goes::Reply(a, _), Goes::Reply(b, _)) => a == b,
+        (Goes::Reply(a, _), Goes::Open { into: Some(c), .. }) => app.session.composing_by_id(*c).is_some_and(|c| c.source == Some(*a)),
+        (Goes::New(a), Goes::New(b)) => {
+            named(&kept.goes).is_some() && a.get("to") == b.get("to") && (same_turn || a.get("subject") == b.get("subject"))
+        }
+        (Goes::Open { into: Some(a), .. }, Goes::Open { into: Some(b), .. }) => a == b && same_turn,
+        _ => false,
+    };
+    let nowhere = matches!(kept.goes, Goes::Open { into: None, .. }) || (matches!(kept.goes, Goes::New(_)) && named(&kept.goes).is_none());
+    place || (kept.again && same_turn && nowhere)
 }
 
 /// The texts `kind` was to write didn't go in, for the reason Nora is given: kept with it as the person reads it.
 pub(super) fn refused(app: &mut MailApp, kind: &DocActionKind, why: &str) {
     let shown = for_the_person(app, why);
-    keep(app, kind, &shown);
+    keep_as(app, kind, &shown, reason_of_kept(why).is_none());
 }
 
 /// Whether `kind` writes a text of hers.
@@ -121,7 +178,7 @@ pub(super) fn has_text(app: &MailApp, kind: &DocActionKind) -> bool {
 /// The reason as the person reads it.
 fn for_the_person(app: &MailApp, why: &str) -> String {
     match plain(why) {
-        Some(_) if app.session.compose.is_none() => tl!("No message was being written for Nora to write in.").to_string(),
+        Some(_) if aim::writing(app).is_none() => tl!("No message was being written for Nora to write in.").to_string(),
         Some(plain) => plain,
         None => reason_of_kept(why).unwrap_or(why).to_string(),
     }
@@ -144,35 +201,50 @@ pub(super) fn keep_unplayed(app: &mut MailApp) {
     }
 }
 
-/// The text the card shows: the latest, once Nora is done (she may still put it in another way).
-pub(super) fn shown(app: &MailApp) -> Option<(Unwritten, Option<Way>)> {
+/// The text the card shows: the latest, once Nora is done (she may still put it in another way); where it can go, and who it is for.
+pub(super) fn shown(app: &MailApp) -> Option<(Unwritten, Option<Way>, Option<String>)> {
     if app.nora.assist.session.is_busy() {
         return None;
     }
     let kept = app.nora.assist.unwritten.last()?;
-    Some((kept.clone(), way(app, kept)))
+    Some((kept.clone(), way(app, kept), whom(app, &kept.goes)))
 }
 
-/// Where the text can go now; nowhere for one longer than a message takes from her.
+/// Where the text can go now: where it was meant to, never into a message to somebody else that happens to be open. Nowhere for one
+/// longer than a message takes from her.
 fn way(app: &MailApp, kept: &Unwritten) -> Option<Way> {
     if app.session.signature_edit.is_some() || kept.text.chars().nth(MAX_REPLY).is_some() {
         return None;
     }
-    if app.session.compose.is_some() {
-        return Some(Way::Open);
-    }
-    match kept.answers {
-        Some((message, all)) if app.session.sel.focus() == Some(message) => Some(Way::Reply { all }),
-        _ => Some(Way::New),
+    let open = |id: u64| app.session.composing_by_id(id).map(|c| Way::Open(c.id));
+    let way = match &kept.goes {
+        Goes::Reply(message, all) => match aim::reply_to(app, *message) {
+            Some(c) => Some(Way::Open(c.id)),
+            None => app.session.mailbox.message(*message).map(|_| Way::Reply(*message, *all)),
+        },
+        Goes::New(_) => None,
+        Goes::Open { into: Some(into), .. } => open(*into),
+        Goes::Open { into: None, about } => {
+            app.session.compose.as_ref().filter(|c| c.source.is_none() || c.source == *about).map(|c| Way::Open(c.id))
+        }
+    };
+    Some(way.unwrap_or(Way::New))
+}
+
+/// The line of a card that says who a text of hers is for.
+pub(super) fn whom_line(ui: &mut Ui, t: &Tokens, whom: Option<&str>) {
+    if let Some(whom) = whom {
+        ui.add(egui::Label::new(RichText::new(fmt(tl!("For {name}"), &[("name", whom)])).color(t.text_dim)).wrap());
     }
 }
 
 /// The card: what happened, the text to read and select, and what the person can do with it.
-pub(super) fn card(ui: &mut Ui, t: &Tokens, kept: &Unwritten, way: Option<Way>, tallest: f32) -> Option<Asked> {
+pub(super) fn card(ui: &mut Ui, t: &Tokens, kept: &Unwritten, way: Option<Way>, whom: Option<&str>, tallest: f32) -> Option<Asked> {
     let mut asked = None;
     frame(t).show(ui, |ui| {
         ui.set_width(ui.available_width());
         ui.add(egui::Label::new(RichText::new(tl!("Nora's text is in no message yet")).font(semibold(12.5)).color(t.text)).wrap());
+        whom_line(ui, t, whom);
         ui.add(egui::Label::new(RichText::new(&kept.why).color(t.text)).wrap());
         ui.add_space(4.0);
         egui::Frame::NONE.fill(t.panel).corner_radius(egui::CornerRadius::same(4)).inner_margin(Margin::same(8)).show(ui, |ui| {
@@ -186,8 +258,8 @@ pub(super) fn card(ui: &mut Ui, t: &Tokens, kept: &Unwritten, way: Option<Way>, 
         ui.horizontal_wrapped(|ui| {
             if let Some(way) = way {
                 let words = match way {
-                    Way::Open => tl!("Put it in the open message"),
-                    Way::Reply { .. } => tl!("Reply with this text"),
+                    Way::Open(_) => tl!("Put it in the open message"),
+                    Way::Reply(..) => tl!("Reply with this text"),
                     Way::New => tl!("New message with this text"),
                 };
                 if ui.button(words).clicked() {
@@ -221,9 +293,9 @@ pub(super) fn act(app: &mut MailApp, asked: Asked) {
             let Some(kept) = app.nora.assist.unwritten.pop() else { return };
             let changes = app.nora.assist.changes.len();
             let put = match way {
-                Way::Open => write(app, Place::Top, &kept.text),
-                Way::Reply { all } => reply(app, &kept.text, all),
-                Way::New => new_message(app, &kept.text, &kept.fields),
+                Way::Open(id) => write_in(app, Some(id), Place::Top, &kept.text).inspect(|_| show(app, id)),
+                Way::Reply(message, all) => reply_to(app, message, &kept.text, all),
+                Way::New => new_message(app, &kept.text, if let Goes::New(fields) = &kept.goes { fields } else { &Value::Null }),
             };
             // The person's own act: the message's Undo takes it back, not the pane's, which counts Nora's.
             app.nora.assist.changes.truncate(changes);
@@ -231,6 +303,8 @@ pub(super) fn act(app: &mut MailApp, asked: Asked) {
                 let why = for_the_person(app, &why);
                 app.status(why.clone());
                 app.nora.assist.unwritten.push(Unwritten { why, ..kept });
+            } else {
+                uncover(app);
             }
         }
     }
@@ -259,6 +333,13 @@ pub(super) fn opened_beside(app: &mut MailApp, theirs: Option<u64>, typing: bool
         show(app, theirs);
     }
     app.nora.assist.beside = Some(Beside { hers, theirs });
+}
+
+/// She wrote in the message `into`, and `shown`, the one the person went to meanwhile, is still the one shown.
+pub(super) fn stand_beside(app: &mut MailApp, into: Option<u64>, shown: Option<u64>) {
+    if let (Some(hers), Some(theirs)) = (into, shown.filter(|shown| Some(*shown) != into)) {
+        app.nora.assist.beside = Some(Beside { hers, theirs });
+    }
 }
 
 /// The message being written `compose` is the one shown.
