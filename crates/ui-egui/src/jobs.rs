@@ -164,6 +164,8 @@ impl MailApp {
         self.jmap_sent.clear();
         self.jmap_refused.clear();
         self.jmap_calm.clear();
+        // //// Neoffice — and the credentials the host was given meanwhile, counted for those accounts.
+        self.jmap_turned_down = Default::default();
         self.graph_problems.clear();
         self.session.driver.round.queue.clear();
         self.session.driver.round.inbox_queue.clear();

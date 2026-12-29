@@ -202,6 +202,8 @@
 
 use std::cell::RefCell;
 use std::collections::HashMap;
+use std::sync::Arc;
+use std::sync::atomic::{AtomicU64, Ordering};
 
 use mailcraft_jmap::Auth;
 use wasm_bindgen::{JsCast as _, JsValue};
@@ -569,6 +571,8 @@ pub struct HostCredentials {
     /// Address (lower case) → the address of the session resource of the server the page handed the mailbox over on:
     /// its credential opens that server and no other.
     sessions: HashMap<String, String>,
+    /// How many times the page gave a new credential, for the window ([`mailcraft_ui_egui::Services::jmap_renewals`]).
+    renewals: Arc<AtomicU64>,
 }
 
 impl HostCredentials {
@@ -577,7 +581,13 @@ impl HostCredentials {
             secrets: RefCell::new(secrets(accounts)),
             usernames: accounts.iter().map(|a| (a.email.to_lowercase(), a.username.clone())).collect(),
             sessions: accounts.iter().map(|a| (a.email.to_lowercase(), a.session.trim().to_string())).collect(),
+            renewals: Default::default(),
         }
+    }
+
+    /// The count of the credentials the page gave anew.
+    pub fn renewals(&self) -> Arc<AtomicU64> {
+        self.renewals.clone()
     }
 }
 
@@ -612,7 +622,10 @@ impl Credentials for HostCredentials {
         // The job that asks is the one the answer is for: there is no other start of it to see to (renewal::next's
         // generations are for a runner that keeps its mailboxes waiting).
         match renewal::next(answer.as_ref(), &email, 0, Some(0), 0, 1) {
-            renewal::Next::SignIn => self.auth(&email).map_or(Renewal::Reload, Renewal::Given),
+            renewal::Next::SignIn => self.auth(&email).map_or(Renewal::Reload, |auth| {
+                self.renewals.fetch_add(1, Ordering::Relaxed);
+                Renewal::Given(auth)
+            }),
             renewal::Next::AskLater => Renewal::Later,
             renewal::Next::Reload | renewal::Next::Skip => Renewal::Reload,
         }

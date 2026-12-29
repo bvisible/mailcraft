@@ -649,6 +649,8 @@ fn hosted_app(accounts: &[crate::host::HostAccount], kept: Option<Mailbox>, inbo
     services.account_settings = accounts.iter().filter_map(|a| Some((a.email.to_lowercase(), crate::hosted::settings_page(a)?))).collect();
     services.accounts_home = crate::hosted::accounts_home(crate::host::accounts_home(), accounts);
     let credentials = std::rc::Rc::new(crate::host::HostCredentials::new(accounts));
+    // //// Neoffice — a mailbox turned down is asked again once the page gave a new credential (jmap_job.rs of the window).
+    services.jmap_renewals = credentials.renewals();
     // //// Neoffice — the rules, categories, signatures and lists these mailboxes' server keeps are read now, and put when they come (kept.rs).
     crate::kept::start(&session.mailbox, accounts, credentials.clone(), ctx.clone());
     // //// Neoffice — the kind of sender of these mailboxes' Inbox messages is asked of their server for the window's tabs (streams.rs).

@@ -298,7 +298,7 @@ A file this fork adds says so in its first lines. `.github/workflows/neoffice-ma
   upstream's `apps/mailcraft-web/src/fetch.rs` (the fork's transport is `browser_fetch.rs`, declared as `fetch` in `main.rs`), the desktop's `jmap_mail_flow.rs` and
   the command line's `tests/jmap_loopback.rs` (tests of upstream's client and window run); `MailRun::Jmap` is not a
   variant here (the fork's run is `jmap_rx`, called off and let go when another mailbox opens, as upstream's is), and the
-  `Services` fields `jmap`, `jmap_fetch` and `jmap_host_credentials` are the fork's. What is the same work is upstream's:
+  `Services` fields `jmap`, `jmap_fetch`, `jmap_host_credentials` and `jmap_renewals` (`ask_renewed_again`) are the fork's. What is the same work is upstream's:
   the dispatch of a fetch by account kind (`graph_fetch.rs`: `Way`, `hand_over`, `take_in`, with the fork's JMAP request
   and intake plugged in, marked), the check of whose answer a JMAP result is, its server included (`receiving` in
   `cmd/jmap_mail.rs`, used by the fork's intake of a run and of messages fetched whole, `cmd/jmap_fetch.rs`; the fork's

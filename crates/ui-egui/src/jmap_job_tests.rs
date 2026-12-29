@@ -541,6 +541,83 @@ fn a_server_that_turns_the_secret_down_ends_the_run_with_a_plain_line_and_no_run
     assert!(app.session.sync_status.starts_with("The server refused the sign-in."), "{}", app.session.sync_status);
 }
 
+/// The host's run got a new credential from the page and its server turned that one down too.
+fn renewed_and_refused(app: &MailApp, asked: &Asked, run: usize) {
+    app.services.jmap_renewals.fetch_add(1, Ordering::Relaxed);
+    answer(asked, run, JmapMailResult { auth_refused: true, ..piece(false) });
+}
+
+#[test]
+fn a_mailbox_turned_down_is_read_again_once_the_host_was_given_a_new_credential() {
+    let (mut app, id, asked) = window(true, true);
+    app.session.driver.set_auto_sync(true);
+    app.session.prefs.sync_minutes = 5;
+    app.execute("ui.sync", json!({"account": id})).unwrap();
+    renewed_and_refused(&app, &asked, 0);
+    app.poll_jmap();
+    app.session.driver.round.last_auto = crate::now_ms();
+    for _ in 0..4 {
+        app.auto_sync();
+    }
+    assert_eq!(jobs(&asked), 1, "the credential of its own run is the one that was refused");
+    assert!(app.has_sync_problems() && !app.can_sync_quietly(id));
+
+    // Another job of the host's (the calendar, a message opened) was given one since.
+    app.services.jmap_renewals.fetch_add(1, Ordering::Relaxed);
+    app.auto_sync();
+    app.auto_sync();
+    assert_eq!(jobs(&asked), 2, "the mailbox is asked again, by itself");
+    answer(&asked, 1, the_end());
+    app.poll_jmap();
+    assert!(app.session.sync_status.starts_with("Up to date — "), "{}", app.session.sync_status);
+    assert!(!app.has_sync_problems() && app.can_sync_quietly(id), "nothing of the refusal is left on screen");
+}
+
+#[test]
+fn an_owner_who_wants_no_run_by_itself_has_none_after_a_renewal() {
+    let (mut app, id, asked) = window(true, true);
+    app.execute("ui.sync", json!({"account": id})).unwrap();
+    renewed_and_refused(&app, &asked, 0);
+    app.poll_jmap();
+    app.auto_sync();
+    app.services.jmap_renewals.fetch_add(1, Ordering::Relaxed);
+    app.auto_sync();
+    app.auto_sync();
+    assert_eq!(jobs(&asked), 1);
+}
+
+#[test]
+fn two_mailboxes_refused_for_good_do_not_renew_for_each_other_for_ever() {
+    let (mut app, first, asked) = window(true, true);
+    let added = app.execute("account.add", json!({"email": "bob@example.org", "kind": "jmap", "jmap": {"session": SESSION, "bearer": true}}));
+    let second = added.unwrap()["id"].as_u64().unwrap();
+    app.session.driver.set_auto_sync(true);
+    app.session.prefs.sync_minutes = 5;
+    let mut answered = 0;
+    let mut turn_down = |app: &mut MailApp, frames: usize| {
+        for _ in 0..frames {
+            app.session.driver.round.last_auto = crate::now_ms();
+            app.auto_sync();
+            while answered < jobs(&asked) {
+                renewed_and_refused(app, &asked, answered);
+                answered += 1;
+                app.poll_jmap();
+            }
+        }
+        answered
+    };
+    for account in [first, second] {
+        app.execute("ui.sync", json!({"account": account})).unwrap();
+        turn_down(&mut app, 1);
+    }
+    assert_eq!(turn_down(&mut app, 200), 4, "the owner's two, then one more each");
+    // Ten minutes later, one more each and no more.
+    for last in app.jmap_turned_down.asked_again.values_mut() {
+        *last -= super::ASK_RENEWED_AGAIN_MS;
+    }
+    assert_eq!(turn_down(&mut app, 200), 6);
+}
+
 #[test]
 fn a_password_the_server_refuses_is_forgotten_so_that_the_next_try_asks_again() {
     let (mut app, id, asked) = window(false, false);

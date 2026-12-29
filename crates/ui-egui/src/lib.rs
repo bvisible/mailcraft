@@ -673,6 +673,9 @@ pub struct Services {
     /// itself): the owner is never asked for a password for a JMAP account, no job carries a secret
     /// ([`jmap_job::JmapJob::secret`]), and a Send/Receive that starts by itself can always go ahead.
     pub jmap_host_credentials: bool,
+    // //// Neoffice — a mailbox turned down is asked again once the host was given a new credential (jmap_job.rs, `ask_renewed_again`).
+    /// How many credentials that host was given anew since it opened, counted by the host as each comes.
+    pub jmap_renewals: std::sync::Arc<std::sync::atomic::AtomicU64>,
     // //// Neoffice — Nora, the assistant of the Neoffice server, reached through the hosting page (nora.rs).
     /// Web, in a Neoffice page: reach Nora, the assistant of the Neoffice server, which drafts a reply,
     /// translates a message and rewrites the owner's text when the owner asks ([`nora`]). Absent
@@ -3024,6 +3027,8 @@ pub struct MailApp {
     // //// Neoffice — JMAP servers that asked to be left alone.
     /// For a JMAP account whose server said it was busy: when (in ms) a run may start by itself for what waits to go.
     jmap_calm: std::collections::HashMap<Id, f64>,
+    // //// Neoffice — what a new credential of the host's changes for the mailboxes in `jmap_refused` (jmap_job.rs).
+    jmap_turned_down: jmap_job::TurnedDown,
     // //// Neoffice — what the window knows of Nora while it runs: her calls in flight, a translation shown, the last word on what she did (nora.rs).
     pub(crate) nora: nora::Nora,
     // //// Neoffice — the Échanges pane's state, and what it asks of the host (exchanges.rs).
@@ -3434,6 +3439,7 @@ impl MailApp {
             // //// Neoffice — see the fields.
             jmap_sent: Default::default(),
             jmap_calm: Default::default(),
+            jmap_turned_down: Default::default(),
             // //// Neoffice — nothing asked of Nora yet.
             nora: Default::default(),
             // //// Neoffice — the Échanges pane is shut.
@@ -6467,7 +6473,10 @@ impl MailApp {
         // //// Neoffice — a JMAP run under way keeps the next one waiting, and a build with only a JMAP runner can run rounds too.
         let busy = self.sync_rx.is_some() || self.graph_rx.is_some() || self.jmap_rx.is_some() || self.signing_in.is_some() || self.approving();
         // (Working offline, nothing starts by itself either: mail waits in the Outbox.)
-        if !self.services.can_sync() || busy || self.dialog.is_some() || self.offline() {
+        let idle = self.services.can_sync() && !busy && self.dialog.is_none() && !self.offline();
+        // //// Neoffice — a mailbox turned down before the host was given a new credential takes its turn again.
+        self.ask_renewed_again(idle, now_ms());
+        if !idle {
             return;
         }
         // The round's Inbox passes come before anything else of it (#276); neither starts while

@@ -25,6 +25,9 @@
 //!
 //! **A server that turns the secret down** ends the run with a plain line, and no run starts by
 //! itself for that account until the owner asks for one: asking again would only be refused again.
+//! Where the host holds the credentials, one it was given since (another mailbox's job renewed it, the
+//! page signed in again) is a reason to ask: the mailbox has a quiet run of its own, which clears what the
+//! refused one left on screen ([`MailApp::ask_renewed_again`]).
 //!
 //! **What the owner changes here** (a read mark, a flag, a move, a delete, Deleted Items emptied) is what the
 //! engine counts as waiting to go ([`MailApp::waiting_to_go`]); the window notices it within a couple of seconds
@@ -45,6 +48,7 @@
 //! secret at hand (nobody has signed in this session) it is not started, and the reading pane says
 //! the message is not on this computer yet.
 
+use std::collections::HashMap;
 use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::mpsc::TryRecvError;
@@ -69,6 +73,19 @@ const MAX_CHANGES_COMPARED: usize = mailcraft_model::sync::MAX_MESSAGE_CHANGES;
 
 /// The longest, in seconds, that a server's wish to be left alone keeps the window from starting runs for what waits.
 const MAX_CALM_SECONDS: u64 = 900;
+
+/// The shortest time, in milliseconds, between two runs that start by themselves for a mailbox its server turned down, however
+/// many credentials the host is given meanwhile: two mailboxes refused for good would else renew, each for the other, for ever.
+const ASK_RENEWED_AGAIN_MS: f64 = 600_000.0;
+
+/// The JMAP accounts turned down where the host holds the credentials ([`MailApp::ask_renewed_again`]).
+#[derive(Default)]
+pub(crate) struct TurnedDown {
+    /// How many credentials the host had been given when each was turned down ([`crate::Services::jmap_renewals`]).
+    renewals: HashMap<Id, u64>,
+    /// When (in ms) a run last started by itself for each.
+    asked_again: HashMap<Id, f64>,
+}
 
 /// What the host is asked to do for one run of a JMAP account ([`crate::Services::jmap`]).
 pub struct JmapJob {
@@ -221,6 +238,38 @@ impl MailApp {
         self.jmap_rx = Some((account, quiet, pieces));
         self.session.sync_status = if pushing { tl!("Sending your changes…") } else { tl!("Sending and receiving…") }.to_string();
         Ok(json!({"started": true, "account": account, "jmap": true}))
+    }
+
+    /// Put in line the JMAP accounts whose server turned the credential down before the host was given a new one: their
+    /// refusal is of the old one, and nothing else would take its line off the screen (neoffice-maintenance#3156). One run
+    /// each by itself in [`ASK_RENEWED_AGAIN_MS`]; one that is refused again counts from the credentials given by then, its
+    /// own among them. Called as the window looks for what to start (`auto_sync`), `idle` when something may.
+    pub(crate) fn ask_renewed_again(&mut self, idle: bool, now: f64) {
+        self.jmap_turned_down.renewals.retain(|account, _| self.jmap_refused.contains(account));
+        if self.jmap_refused.is_empty() || !self.services.jmap_host_credentials {
+            return;
+        }
+        let given = self.services.jmap_renewals.load(Ordering::Relaxed);
+        let refused: Vec<Id> = self.jmap_refused.iter().copied().filter(|account| self.is_jmap(*account)).collect();
+        let mut again = false;
+        for account in refused {
+            let since = *self.jmap_turned_down.renewals.entry(account).or_insert(given);
+            let waited = self.jmap_turned_down.asked_again.get(&account).is_none_or(|last| now - last >= ASK_RENEWED_AGAIN_MS);
+            if !idle || given <= since || !waited || !self.session.driver.auto_sync() {
+                continue;
+            }
+            self.jmap_refused.remove(&account);
+            self.jmap_turned_down.renewals.remove(&account);
+            self.jmap_turned_down.asked_again.insert(account, now);
+            if !self.session.driver.round.is_queued(account) {
+                self.session.driver.round.queue.push_back((account, true));
+                again = true;
+            }
+        }
+        if again {
+            let round: Vec<Id> = self.session.driver.round.queue.iter().map(|(account, _)| *account).collect();
+            self.session.sync_progress.begin(&round);
+        }
     }
 
     /// The secret a JMAP account's run is opened with, when one is at hand: the one typed this
