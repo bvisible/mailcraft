@@ -1279,7 +1279,7 @@ dependencies = [
 [[package]]
 name = "craft-nora"
 version = "0.1.0"
-source = "git+https://github.com/bvisible/craft-libs?rev=b321585d8f5d2dcdeddd0921b509ff5228c3d5f4#b321585d8f5d2dcdeddd0921b509ff5228c3d5f4"
+source = "git+https://github.com/bvisible/craft-libs?rev=8f393d604784d29c8e6626e10dbd3af35e985fd7#8f393d604784d29c8e6626e10dbd3af35e985fd7"
 dependencies = [
  "serde",
  "serde_json",
@@ -1288,7 +1288,7 @@ dependencies = [
 [[package]]
 name = "craft-nora-ui"
 version = "0.1.0"
-source = "git+https://github.com/bvisible/craft-libs?rev=b321585d8f5d2dcdeddd0921b509ff5228c3d5f4#b321585d8f5d2dcdeddd0921b509ff5228c3d5f4"
+source = "git+https://github.com/bvisible/craft-libs?rev=8f393d604784d29c8e6626e10dbd3af35e985fd7#8f393d604784d29c8e6626e10dbd3af35e985fd7"
 dependencies = [
  "craft-nora",
  "egui",

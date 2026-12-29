@@ -1032,11 +1032,6 @@ msgid "A message has no pages to look at: Nora reads it with doc_observe."
 msgstr ""
 
 #. interface
-#: crates/ui-egui/src/nora/assist.rs
-msgid "A message is being written already: Nora writes into it with draft.write, or you close it first."
-msgstr ""
-
-#. interface
 #: crates/ui-egui/src/i18n/run_words/rows.rs
 msgid "A message may have been sent, although it was taken out of the Outbox meanwhile. Look in Sent."
 msgstr ""
@@ -1274,7 +1269,7 @@ msgstr ""
 
 #. interface
 #: crates/ui-egui/src/nora/assist.rs
-msgid "A signature is open in File › Signatures: what Nora writes would go into it. Close it first."
+msgid "A signature is open in File › Signatures: what Nora writes would go into it. Close it first. What Nora wrote stays in her pane, to copy or to put in a message."
 msgstr ""
 
 #. interface
@@ -2492,11 +2487,6 @@ msgstr "在此期间打开了另一个邮箱，因此未做任何更改。请针
 msgid "Another mailbox was opened: the import stopped."
 msgstr "打开了另一个邮箱，导入已停止。"
 
-#. interface
-#: crates/ui-egui/src/nora/assist.rs
-msgid "Another message is being written: Nora writes into it with draft.write, or you close it first."
-msgstr ""
-
 #. interface, what a command says
 #: crates/engine/src/cmd/calendar.rs crates/ui-egui/src/meeting_dialogs.rs
 #, fuzzy
@@ -3520,6 +3510,11 @@ msgstr "返回邮件"
 #, fuzzy
 msgid "Back to account settings"
 msgstr "返回账户设置"
+
+#. interface
+#: crates/ui-egui/src/nora/unwritten.rs
+msgid "Back to my message"
+msgstr ""
 
 #. interface
 #: crates/ui-egui/src/mail_view/header.rs
@@ -4950,7 +4945,7 @@ msgid "Clock"
 msgstr "时钟"
 
 #. android, interface, ribbon
-#: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/AttachmentsView.kt apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/CalendarEditor.kt apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/IncomingLayers.kt crates/ui-egui/src/account_setup.rs crates/ui-egui/src/account_setup/exchange.rs crates/ui-egui/src/compose.rs crates/ui-egui/src/compose/light.rs crates/ui-egui/src/dialogs.rs crates/ui-egui/src/exchanges_pane.rs crates/ui-egui/src/find_replace.rs crates/ui-egui/src/folder_properties.rs crates/ui-egui/src/forms.rs crates/ui-egui/src/import_pst.rs crates/ui-egui/src/mail_view/done.rs crates/ui-egui/src/mail_view/new_senders.rs crates/ui-egui/src/mail_view/reading_over.rs crates/ui-egui/src/mailbox_encryption.rs crates/ui-egui/src/meeting_dialogs.rs crates/ui-egui/src/meeting_dialogs/share.rs crates/ui-egui/src/merge_contacts.rs crates/ui-egui/src/nora/ask_bar.rs crates/ui-egui/src/nora/assist.rs crates/ui-egui/src/nora/ready.rs crates/ui-egui/src/nora/sorting_view.rs crates/ui-egui/src/reminders.rs crates/ui-egui/src/report_problem.rs crates/ui-egui/src/ribbon.rs crates/ui-egui/src/senders.rs crates/ui-egui/src/spelling_dialog.rs crates/ui-egui/src/stream_correct.rs crates/ui-egui/src/symbol.rs crates/ui-egui/src/sync_panel.rs crates/ui-egui/src/tasks_view.rs crates/ui-egui/src/view_source.rs
+#: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/AttachmentsView.kt apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/CalendarEditor.kt apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/IncomingLayers.kt crates/ui-egui/src/account_setup.rs crates/ui-egui/src/account_setup/exchange.rs crates/ui-egui/src/compose.rs crates/ui-egui/src/compose/light.rs crates/ui-egui/src/dialogs.rs crates/ui-egui/src/exchanges_pane.rs crates/ui-egui/src/find_replace.rs crates/ui-egui/src/folder_properties.rs crates/ui-egui/src/forms.rs crates/ui-egui/src/import_pst.rs crates/ui-egui/src/mail_view/done.rs crates/ui-egui/src/mail_view/new_senders.rs crates/ui-egui/src/mail_view/reading_over.rs crates/ui-egui/src/mailbox_encryption.rs crates/ui-egui/src/meeting_dialogs.rs crates/ui-egui/src/meeting_dialogs/share.rs crates/ui-egui/src/merge_contacts.rs crates/ui-egui/src/nora/ask_bar.rs crates/ui-egui/src/nora/assist.rs crates/ui-egui/src/nora/ready.rs crates/ui-egui/src/nora/sorting_view.rs crates/ui-egui/src/nora/unwritten.rs crates/ui-egui/src/reminders.rs crates/ui-egui/src/report_problem.rs crates/ui-egui/src/ribbon.rs crates/ui-egui/src/senders.rs crates/ui-egui/src/spelling_dialog.rs crates/ui-egui/src/stream_correct.rs crates/ui-egui/src/symbol.rs crates/ui-egui/src/sync_panel.rs crates/ui-egui/src/tasks_view.rs crates/ui-egui/src/view_source.rs
 #, fuzzy
 msgid "Close"
 msgstr "关闭"
@@ -5343,7 +5338,7 @@ msgid "Copies a short message with the address of Microsoft's page where an admi
 msgstr "复制一条短消息，其中包含 Microsoft 授权页面的地址。贵组织管理员可在该页面为整个组织批准 MailCraft。程序不会发送消息，请自行粘贴到邮件或聊天中。"
 
 #. command label, interface, name, ribbon
-#: crates/engine/src/cmd/format.rs crates/ui-egui/src/calendar_view.rs crates/ui-egui/src/dialogs.rs crates/ui-egui/src/lib.rs crates/ui-egui/src/mailbox_encryption.rs crates/ui-egui/src/menubar.rs crates/ui-egui/src/ribbon.rs crates/ui-egui/src/view_source.rs
+#: crates/engine/src/cmd/format.rs crates/ui-egui/src/calendar_view.rs crates/ui-egui/src/dialogs.rs crates/ui-egui/src/lib.rs crates/ui-egui/src/mailbox_encryption.rs crates/ui-egui/src/menubar.rs crates/ui-egui/src/nora/unwritten.rs crates/ui-egui/src/ribbon.rs crates/ui-egui/src/view_source.rs
 #, fuzzy
 msgid "Copy"
 msgstr "复制"
@@ -13869,6 +13864,11 @@ msgid "Needs my reply"
 msgstr ""
 
 #. interface
+#: crates/ui-egui/src/nora/unwritten.rs
+msgid "NeoMail could not do what Nora asked."
+msgstr ""
+
+#. interface
 #: crates/ui-egui/src/nora/assist.rs
 msgid "NeoMail doesn't print or export a message for Nora: you print it from the message's own window."
 msgstr ""
@@ -14136,6 +14136,11 @@ msgstr "仅显示“新邮件”，仅主要邮件"
 #, fuzzy
 msgid "New message"
 msgstr "新邮件"
+
+#. interface
+#: crates/ui-egui/src/nora/unwritten.rs
+msgid "New message with this text"
+msgstr ""
 
 #. interface
 #: crates/ui-egui/src/account_setup.rs crates/ui-egui/src/signatures.rs
@@ -14640,7 +14645,12 @@ msgstr ""
 
 #. interface
 #: crates/ui-egui/src/nora/assist.rs
-msgid "No message is open: open the message to answer first."
+msgid "No message is open: open the message to answer first. What Nora wrote stays in her pane, to copy or to put in a message."
+msgstr ""
+
+#. interface
+#: crates/ui-egui/src/nora/unwritten.rs
+msgid "No message was being written for Nora to write in."
 msgstr ""
 
 #. interface
@@ -15141,7 +15151,7 @@ msgstr ""
 
 #. interface
 #: crates/ui-egui/src/nora/assist.rs
-msgid "Nora is already waiting for your answer on the card of her pane."
+msgid "Nora is already waiting for your answer on the card of her pane. What Nora wrote stays in her pane, to copy or to put in a message."
 msgstr ""
 
 #. interface
@@ -15287,6 +15297,11 @@ msgstr ""
 msgid "Nora would keep:"
 msgstr ""
 
+#. interface
+#: crates/ui-egui/src/nora/unwritten.rs
+msgid "Nora wrote in another message. Yours is still open, as you left it."
+msgstr ""
+
 #. command label
 #: crates/ui-egui/src/lib.rs
 msgid "Nora's Questions"
@@ -15303,6 +15318,11 @@ msgid "Nora's draft is in the reply: read it before sending."
 msgstr ""
 
 #. interface
+#: crates/ui-egui/src/nora/unwritten.rs
+msgid "Nora's message is ready. It is open beside yours."
+msgstr ""
+
+#. interface
 #: crates/ui-egui/src/nora/assist.rs crates/ui-egui/src/nora/flow.rs
 msgid "Nora's pane needs a hosting page that reaches her conversation (NeoMail in Neoffice)."
 msgstr ""
@@ -15314,7 +15334,22 @@ msgstr ""
 
 #. interface
 #: crates/ui-egui/src/nora/assist.rs
-msgid "Nora's request waited too long for your answer: nothing was written."
+msgid "Nora's request waited too long for your answer: nothing was written. What Nora wrote stays in her pane, to copy or to put in a message."
+msgstr ""
+
+#. interface
+#: crates/ui-egui/src/nora/unwritten.rs
+msgid "Nora's text came after her pane had stopped waiting for it."
+msgstr ""
+
+#. interface
+#: crates/ui-egui/src/nora/unwritten.rs
+msgid "Nora's text is copied."
+msgstr ""
+
+#. interface
+#: crates/ui-egui/src/nora/unwritten.rs
+msgid "Nora's text is in no message yet"
 msgstr ""
 
 #. interface
@@ -18039,6 +18074,11 @@ msgid "Put it back where it was"
 msgstr ""
 
 #. interface
+#: crates/ui-egui/src/nora/unwritten.rs
+msgid "Put it in the open message"
+msgstr ""
+
+#. interface
 #: crates/ui-egui/src/import_pst.rs
 #, fuzzy
 msgid "Put the calendar items"
@@ -19053,6 +19093,11 @@ msgstr "以会议回复"
 #. command label, interface
 #: crates/ui-egui/src/lib.rs crates/ui-egui/src/nora/pane.rs
 msgid "Reply with Nora"
+msgstr ""
+
+#. interface
+#: crates/ui-egui/src/nora/unwritten.rs
+msgid "Reply with this text"
 msgstr ""
 
 #. ribbon
@@ -20114,6 +20159,11 @@ msgstr "安全性"
 #. interface
 #: crates/ui-egui/src/nora/ask_bar.rs
 msgid "See"
+msgstr ""
+
+#. interface
+#: crates/ui-egui/src/nora/unwritten.rs
+msgid "See Nora's message"
 msgstr ""
 
 #. interface
@@ -24786,7 +24836,7 @@ msgstr "消息已复制到剪贴板，请将其粘贴到发给组织管理员的
 
 #. interface
 #: crates/ui-egui/src/nora/assist.rs
-msgid "The message is still being downloaded: ask again in a moment."
+msgid "The message is still being downloaded: ask again in a moment. What Nora wrote stays in her pane, to copy or to put in a message."
 msgstr ""
 
 #. what a command says
@@ -24809,7 +24859,7 @@ msgstr "邮件没有说明它来自哪里。"
 
 #. interface
 #: crates/ui-egui/src/nora/assist.rs
-msgid "The message starts with its signature: leave a line above it for Nora's text."
+msgid "The message starts with its signature: leave a line above it for Nora's text. What Nora wrote stays in her pane, to copy or to put in a message."
 msgstr ""
 
 #. interface
@@ -24943,7 +24993,7 @@ msgstr "发件服务器识别您所用的名称"
 
 #. interface
 #: crates/ui-egui/src/nora/assist.rs
-msgid "The new message could not be opened."
+msgid "The new message could not be opened. What Nora wrote stays in her pane, to copy or to put in a message."
 msgstr ""
 
 #. interface
@@ -25203,7 +25253,7 @@ msgstr "无法保存更新后的登录信息。该信息仅在本次会话中保
 
 #. interface
 #: crates/ui-egui/src/nora/assist.rs
-msgid "The reply could not be opened."
+msgid "The reply could not be opened. What Nora wrote stays in her pane, to copy or to put in a message."
 msgstr ""
 
 #. interface
@@ -26321,7 +26371,7 @@ msgstr ""
 
 #. interface
 #: crates/ui-egui/src/nora/assist.rs
-msgid "The window changed since Nora asked: nothing was written. Ask her again."
+msgid "The window changed since Nora asked: nothing was written. Ask her again. What Nora wrote stays in her pane, to copy or to put in a message."
 msgstr ""
 
 #. interface
@@ -28033,6 +28083,11 @@ msgstr "MailCraft 在此系统上找不到可存放带私钥的 S/MIME 证书的
 msgid "This tab was in the background: Nora could not act in your message."
 msgstr ""
 
+#. interface
+#: crates/ui-egui/src/nora/unwritten.rs
+msgid "This tab was in the background: Nora could not write in it in time."
+msgstr ""
+
 #. android
 #: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/TaskDraft.kt
 #, fuzzy
@@ -29372,6 +29427,11 @@ msgid "What Nora keeps of your writing"
 msgstr ""
 
 #. interface
+#: crates/ui-egui/src/nora/assist.rs
+msgid "What Nora wrote stays in her pane, to copy or to put in a message."
+msgstr ""
+
+#. interface
 #: crates/ui-egui/src/nora/starters.rs
 msgid "What came in since yesterday?"
 msgstr ""
@@ -30088,7 +30148,7 @@ msgstr "您未同意将登录信息发送到自动设置所指定的服务器。
 
 #. interface
 #: crates/ui-egui/src/nora/assist.rs
-msgid "You didn't let Nora write in {mailbox}: nothing was written."
+msgid "You didn't let Nora write in {mailbox}: nothing was written. What Nora wrote stays in her pane, to copy or to put in a message."
 msgstr ""
 
 #. interface

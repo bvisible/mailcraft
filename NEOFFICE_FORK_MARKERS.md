@@ -474,7 +474,12 @@ A file this fork adds says so in its first lines. `.github/workflows/neoffice-ma
   the pane stands in the place of the message being read, as Spark has it, and the message comes back when it closes or
   the window widens; a message being written stays beside it (`mail_view.rs`: `pane_in_message_place`, `reading_at_right`,
   `Beside::Pane`, `MessageRoom::message`, and the hits `folderPane`, `mailList` and `readingPane` of what stands beside
-  what; tests in `nora/pane_tests.rs`).
+  what; tests in `nora/pane_tests.rs`). What she wrote that could go into no message (nothing being written, a shared mailbox
+  the person said no for, a tab in the background: craft-libs `e07da9ac`, `take_unplayed`) stays in the pane, on a card that says
+  why, with the text to read, copy or put in a message (`nora/unwritten.rs`, tests in `nora/unwritten_tests.rs`); a message or a
+  reply she opens while the person is writing another opens beside it, theirs untouched and one click away, and waits behind
+  it while they type; a refusal is said to the person without her commands' names (craft-libs `8f393d60`,
+  `with_refusal_words`).
 - In a hosting page's tab (nothing kept here, `Session::keeps_local` false): the mark at the top left of the title bar is
   Neoffice's icon (`crates/ui-egui/src/host_mark.rs`, the hunk in `chrome.rs`), `assets/neoffice/neoffice-icon-64.png`,
   the design system's `assets/logo/favicon.png` (`bvisible/neoffice-design-system`) copied byte for byte, and the browser

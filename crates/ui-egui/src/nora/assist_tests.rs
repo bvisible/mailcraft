@@ -312,8 +312,10 @@ fn a_new_message_takes_her_recipients_subject_and_text_and_waits_for_the_person(
     assert_eq!(c.subject, "Le devis  Bcc: x@evil.example", "a header's value stays on its line");
     assert!(c.bcc.is_empty());
     assert!(body(&app).starts_with("Bonjour Grace,\n\nVoici le devis."));
-    // A message already being written is not replaced.
-    assert!(execute(&mut app, "draft.new", &json!({"text": "Again"})).is_err());
+    // A message already being written is not replaced: the next one opens beside it (`unwritten_tests.rs`).
+    let first = app.session.compose_id().unwrap();
+    execute(&mut app, "draft.new", &json!({"text": "Again"})).unwrap();
+    assert!(app.session.compose_id() != Some(first) && app.session.composing_by_id(first).is_some());
 }
 
 #[test]
@@ -445,7 +447,7 @@ fn one_write_waits_at_a_time_and_every_way_into_a_shared_mailbox_asks() {
     app.run("mail.reply", json!({})).unwrap();
     let typed = DocActionKind::TypeText { text: "Hi".into(), paragraphs: false };
     assert_eq!(shared_mailbox_of(&app, &typed).as_deref(), Some(ME));
-    assert_eq!(shared_mailbox_of(&app, &new), None, "refused anyway over a message being written");
+    assert_eq!(shared_mailbox_of(&app, &new).as_deref(), Some(ME), "beside a message being written too");
     let print = play(&mut app, &DocActionKind::Print).unwrap_err();
     assert!(print.contains("print"), "{print}");
 }

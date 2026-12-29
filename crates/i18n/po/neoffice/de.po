@@ -1991,11 +1991,11 @@ msgstr "Ein Postfach, das mit Ihnen geteilt wird"
 msgid "Write from {mailbox}"
 msgstr "Aus {mailbox} schreiben"
 
-msgid "Nora is already waiting for your answer on the card of her pane."
-msgstr "Nora wartet bereits auf Ihre Antwort auf der Karte in ihrem Panel."
+msgid "Nora is already waiting for your answer on the card of her pane. What Nora wrote stays in her pane, to copy or to put in a message."
+msgstr "Nora wartet bereits auf Ihre Antwort auf der Karte in ihrem Panel. Was Nora geschrieben hat, bleibt in ihrem Bereich, zum Kopieren oder um es in eine Nachricht zu setzen."
 
-msgid "You didn't let Nora write in {mailbox}: nothing was written."
-msgstr "Sie haben Nora nicht erlaubt, in {mailbox} zu schreiben: Es wurde nichts geschrieben."
+msgid "You didn't let Nora write in {mailbox}: nothing was written. What Nora wrote stays in her pane, to copy or to put in a message."
+msgstr "Sie haben Nora nicht erlaubt, in {mailbox} zu schreiben: Es wurde nichts geschrieben. Was Nora geschrieben hat, bleibt in ihrem Bereich, zum Kopieren oder um es in eine Nachricht zu setzen."
 
 msgid "A signature is open in File › Signatures: what Nora does would go into it. Close it first."
 msgstr "Eine Signatur ist in Datei › Signaturen geöffnet: Was Nora tut, würde darin landen. Schliessen Sie sie zuerst."
@@ -2030,29 +2030,23 @@ msgstr "Sagen Sie, was geschrieben werden soll: `text` ist leer."
 msgid "That is too long to write in one go: {count} characters at most."
 msgstr "Das ist zu lang, um es auf einmal zu schreiben: höchstens {count} Zeichen."
 
-msgid "A signature is open in File › Signatures: what Nora writes would go into it. Close it first."
-msgstr "Eine Signatur ist in Datei › Signaturen geöffnet: Was Nora schreibt, würde darin landen. Schliessen Sie sie zuerst."
+msgid "A signature is open in File › Signatures: what Nora writes would go into it. Close it first. What Nora wrote stays in her pane, to copy or to put in a message."
+msgstr "Eine Signatur ist in Datei › Signaturen geöffnet: Was Nora schreibt, würde darin landen. Schliessen Sie sie zuerst. Was Nora geschrieben hat, bleibt in ihrem Bereich, zum Kopieren oder um es in eine Nachricht zu setzen."
 
 msgid "Your text is longer than Nora reads of it ({count} characters): she can't write over it whole, only above or after it."
 msgstr "Ihr Text ist länger, als Nora ihn liest ({count} Zeichen): Nora kann ihn nicht ganz überschreiben, sondern nur darüber oder danach schreiben."
 
-msgid "The message starts with its signature: leave a line above it for Nora's text."
-msgstr "Die Nachricht beginnt mit ihrer Signatur: Lassen Sie eine Zeile darüber frei für Noras Text."
+msgid "The message starts with its signature: leave a line above it for Nora's text. What Nora wrote stays in her pane, to copy or to put in a message."
+msgstr "Die Nachricht beginnt mit ihrer Signatur: Lassen Sie eine Zeile darüber frei für Noras Text. Was Nora geschrieben hat, bleibt in ihrem Bereich, zum Kopieren oder um es in eine Nachricht zu setzen."
 
-msgid "Another message is being written: Nora writes into it with draft.write, or you close it first."
-msgstr "Eine andere Nachricht wird gerade verfasst: Nora schreibt mit draft.write hinein, oder Sie schliessen sie zuerst."
+msgid "No message is open: open the message to answer first. What Nora wrote stays in her pane, to copy or to put in a message."
+msgstr "Keine Nachricht ist geöffnet: Öffnen Sie zuerst die Nachricht, die beantwortet werden soll. Was Nora geschrieben hat, bleibt in ihrem Bereich, zum Kopieren oder um es in eine Nachricht zu setzen."
 
-msgid "No message is open: open the message to answer first."
-msgstr "Keine Nachricht ist geöffnet: Öffnen Sie zuerst die Nachricht, die beantwortet werden soll."
+msgid "The message is still being downloaded: ask again in a moment. What Nora wrote stays in her pane, to copy or to put in a message."
+msgstr "Die Nachricht wird noch heruntergeladen: Versuchen Sie es gleich noch einmal. Was Nora geschrieben hat, bleibt in ihrem Bereich, zum Kopieren oder um es in eine Nachricht zu setzen."
 
-msgid "The message is still being downloaded: ask again in a moment."
-msgstr "Die Nachricht wird noch heruntergeladen: Versuchen Sie es gleich noch einmal."
-
-msgid "The reply could not be opened."
-msgstr "Die Antwort konnte nicht geöffnet werden."
-
-msgid "A message is being written already: Nora writes into it with draft.write, or you close it first."
-msgstr "Eine Nachricht wird bereits verfasst: Nora schreibt mit draft.write hinein, oder Sie schliessen sie zuerst."
+msgid "The reply could not be opened. What Nora wrote stays in her pane, to copy or to put in a message."
+msgstr "Die Antwort konnte nicht geöffnet werden. Was Nora geschrieben hat, bleibt in ihrem Bereich, zum Kopieren oder um es in eine Nachricht zu setzen."
 
 msgid "`{field}` is too long."
 msgstr "`{field}` ist zu lang."
@@ -2060,8 +2054,8 @@ msgstr "`{field}` ist zu lang."
 msgid "`{field}` is text."
 msgstr "`{field}` muss Text sein."
 
-msgid "The new message could not be opened."
-msgstr "Die neue Nachricht konnte nicht geöffnet werden."
+msgid "The new message could not be opened. What Nora wrote stays in her pane, to copy or to put in a message."
+msgstr "Die neue Nachricht konnte nicht geöffnet werden. Was Nora geschrieben hat, bleibt in ihrem Bereich, zum Kopieren oder um es in eine Nachricht zu setzen."
 
 msgid "Selecting works in the message being written, and none is: Nora reads a message with doc_observe."
 msgstr "Das Auswählen wirkt auf die gerade verfasste Nachricht, und es gibt keine: Nora liest eine Nachricht mit doc_observe."
@@ -2081,11 +2075,11 @@ msgstr "Nora möchte in einer Nachricht von {mailbox} schreiben, einem Postfach,
 msgid "You stopped Nora: nothing was written."
 msgstr "Sie haben Nora gestoppt: Es wurde nichts geschrieben."
 
-msgid "The window changed since Nora asked: nothing was written. Ask her again."
-msgstr "Das Fenster hat sich seit Noras Anfrage geändert: Es wurde nichts geschrieben. Fragen Sie Nora erneut."
+msgid "The window changed since Nora asked: nothing was written. Ask her again. What Nora wrote stays in her pane, to copy or to put in a message."
+msgstr "Das Fenster hat sich seit Noras Anfrage geändert: Es wurde nichts geschrieben. Fragen Sie Nora erneut. Was Nora geschrieben hat, bleibt in ihrem Bereich, zum Kopieren oder um es in eine Nachricht zu setzen."
 
-msgid "Nora's request waited too long for your answer: nothing was written."
-msgstr "Noras Anfrage hat zu lange auf Ihre Antwort gewartet: Es wurde nichts geschrieben."
+msgid "Nora's request waited too long for your answer: nothing was written. What Nora wrote stays in her pane, to copy or to put in a message."
+msgstr "Noras Anfrage hat zu lange auf Ihre Antwort gewartet: Es wurde nichts geschrieben. Was Nora geschrieben hat, bleibt in ihrem Bereich, zum Kopieren oder um es in eine Nachricht zu setzen."
 
 msgid "NeoMail doesn't print or export a message for Nora: you print it from the message's own window."
 msgstr "NeoMail druckt oder exportiert keine Nachricht für Nora: Sie drucken sie direkt aus dem Fenster der Nachricht."
@@ -5581,3 +5575,46 @@ msgstr "Textformatierung anzeigen"
 
 msgid "Paste with Ctrl+V (⌘V on a Mac): the browser did not let NeoMail read the clipboard."
 msgstr "Fügen Sie mit Ctrl+V (⌘V auf dem Mac) ein: Der Browser hat NeoMail nicht erlaubt, die Zwischenablage zu lesen."
+
+# What Nora wrote that went into no message, and her message beside the person's (nora/unwritten.rs).
+msgid "Nora's text is in no message yet"
+msgstr "Der Text von Nora steht noch in keiner Nachricht"
+
+msgid "No message was being written for Nora to write in."
+msgstr "Es war keine Nachricht in Arbeit, in die Nora hätte schreiben können."
+
+msgid "NeoMail could not do what Nora asked."
+msgstr "NeoMail konnte nicht ausführen, was Nora verlangte."
+
+msgid "This tab was in the background: Nora could not write in it in time."
+msgstr "Dieser Tab war im Hintergrund: Nora konnte nicht rechtzeitig darin schreiben."
+
+msgid "Nora's text came after her pane had stopped waiting for it."
+msgstr "Der Text von Nora kam, nachdem ihr Bereich nicht mehr darauf wartete."
+
+msgid "What Nora wrote stays in her pane, to copy or to put in a message."
+msgstr "Was Nora geschrieben hat, bleibt in ihrem Bereich, zum Kopieren oder um es in eine Nachricht zu setzen."
+
+msgid "Put it in the open message"
+msgstr "In die offene Nachricht einfügen"
+
+msgid "Reply with this text"
+msgstr "Mit diesem Text antworten"
+
+msgid "New message with this text"
+msgstr "Neue Nachricht mit diesem Text"
+
+msgid "Nora's text is copied."
+msgstr "Der Text von Nora wurde kopiert."
+
+msgid "Nora wrote in another message. Yours is still open, as you left it."
+msgstr "Nora hat in eine andere Nachricht geschrieben. Ihre bleibt offen, so wie Sie sie verlassen haben."
+
+msgid "Nora's message is ready. It is open beside yours."
+msgstr "Die Nachricht von Nora ist fertig. Sie ist neben Ihrer geöffnet."
+
+msgid "Back to my message"
+msgstr "Zurück zu meiner Nachricht"
+
+msgid "See Nora's message"
+msgstr "Die Nachricht von Nora ansehen"

@@ -32,6 +32,9 @@
 //! that mailbox's drafts (a draft being written goes up to its server by itself), never in silence. Their yes holds
 //! for that mailbox until the conversation is new; their no tells her nothing was written.
 //!
+//! What she wrote that could go into no message is never lost ([`unwritten`]): the pane shows it with why, to copy or to put in
+//! a message. A message the person is writing stays open beside the one she opens.
+//!
 //! The cards of her conversation (an appointment to put in their calendar, a mailbox to write a draft from) wait
 //! for the person's answer in the pane, and a card's Open or a link of a reply opens a page of the instance through
 //! the hosting page ([`super::Host::open`]). What she is refused is said in the interface's language.
@@ -51,7 +54,7 @@ use craft_nora::{
 };
 use craft_nora_ui::{ActivityWords, CorrectionWords, NoraLabels, NoraPanel, PaneWords, PanelAction, ResumeWords, VoiceWords};
 use egui::{Margin, RichText, Stroke, Ui};
-use mailcraft_engine::ComposeMode;
+use mailcraft_engine::{Compose, ComposeMode};
 use mailcraft_model::Id;
 use mailcraft_model::RichText as MailText;
 use serde_json::{Value, json};
@@ -135,6 +138,10 @@ pub(crate) struct Assist {
     /// The message being written where the person let her write, and she did: her own words, said while she waited, still say she
     /// hasn't. Until what they do next in the pane.
     let_in: Option<u64>,
+    /// What she wrote that went into no message, the latest last, until it does or the person closes its card.
+    unwritten: Vec<unwritten::Unwritten>,
+    /// The message she opened beside the one the person is writing.
+    beside: Option<unwritten::Beside>,
     /// The pane's width as the person left it (330 at first): a narrow window narrows the pane under another id, and
     /// this width comes back once there is room again.
     width: f32,
@@ -170,11 +177,11 @@ struct Held {
     since: f64,
 }
 
-/// What a write of Nora's goes into: the message being written (its kind and source), the message being read that a
+/// What a write of Nora's goes into: the message being written (its id), the message being read that a
 /// reply opens from, or the folder in view that a new message opens from.
 #[derive(Clone, Copy, Debug, PartialEq)]
 enum Spot {
-    Writing(ComposeMode, Option<Id>),
+    Writing(u64),
     Reading(Id),
     Folder(Id),
 }
@@ -186,12 +193,11 @@ struct Call {
     answer: Receiver<NoraAnswer>,
 }
 
-/// One write of Nora's: the message it went into (by its kind and source, the way the window tells one
-/// message being written from another), and its text, formatting included, before and once written.
+/// One write of Nora's: the message being written it went into, by its id, and its text, formatting included, before and once
+/// written.
 #[derive(Clone, Debug, PartialEq)]
 struct Change {
-    mode: ComposeMode,
-    source: Option<Id>,
+    compose: u64,
     before: MailText,
     after: MailText,
 }
@@ -210,6 +216,8 @@ impl Default for Assist {
             held: None,
             trusted: Vec::new(),
             let_in: None,
+            unwritten: Vec::new(),
+            beside: None,
             width: WIDTH,
             questions: false,
             questions_done_at: None,
@@ -239,7 +247,7 @@ struct Home {
 /// The panel that draws her conversation: its own head (her sphere and her name, New conversation, and the close button the
 /// pane has no other of: [`side`]), in the interface's language. No microphone until [`side`] finds a host that carries a dictation.
 fn panel() -> NoraPanel {
-    let mut panel = NoraPanel::new().with_error_words(error_words);
+    let mut panel = NoraPanel::new().with_error_words(error_words).with_refusal_words(refusal_words);
     panel.closable = true;
     panel.dictation = false;
     panel
@@ -444,6 +452,12 @@ pub(crate) fn side(app: &mut MailApp, ui: &mut Ui) {
     };
     // No margin: the panel paints its own canvas and head; the side panel's line is the only one between it and the mail.
     let let_in = let_in(app);
+    // What she wrote that is in no message, and hers beside the person's: over her conversation, not over her questions or a sorting.
+    let in_conversation = !asking && !in_flow;
+    let unwritten = if in_conversation { unwritten::shown(app) } else { None };
+    let beside = if in_conversation { unwritten::beside(app) } else { None };
+    let mut asked = None;
+    let mut switched = false;
     let starters = super::starters::of(app);
     let greeting = super::starters::greeting(app);
     let drawn = panel.show_separator_line(false).frame(egui::Frame::NONE.fill(t.surface).inner_margin(INSET)).show(ui, |ui| {
@@ -451,6 +465,12 @@ pub(crate) fn side(app: &mut MailApp, ui: &mut Ui) {
         ui.painter().rect_filled(whole, 0.0, t.panel);
         if let Some(mailbox) = &held {
             egui::Frame::NONE.inner_margin(Margin::same(10)).show(ui, |ui| answered = shared_card(ui, &t, mailbox));
+        } else if let Some((kept, way)) = &unwritten {
+            // The conversation keeps most of the pane, whatever the length of the text.
+            let tallest = (whole.height() * 0.3).clamp(60.0, 260.0);
+            egui::Frame::NONE.inner_margin(Margin::same(10)).show(ui, |ui| asked = unwritten::card(ui, &t, kept, *way, tallest));
+        } else if let Some((_, hers)) = beside {
+            egui::Frame::NONE.inner_margin(Margin::same(10)).show(ui, |ui| switched = unwritten::beside_card(ui, &t, hers));
         } else if let_in {
             egui::Frame::NONE.inner_margin(Margin::same(10)).show(ui, |ui| written_card(ui, &t));
         }
@@ -602,6 +622,12 @@ pub(crate) fn side(app: &mut MailApp, ui: &mut Ui) {
     if let Some(yes) = answered {
         answer_held(app, yes);
     }
+    if let Some(asked) = asked {
+        unwritten::act(app, asked);
+    }
+    if let (true, Some((both, hers))) = (switched, beside) {
+        unwritten::show(app, if hers { both.theirs } else { both.hers });
+    }
 }
 
 /// What of `r` is outside its corners rounded at `radius`, in `color`.
@@ -642,6 +668,8 @@ fn on_actions(app: &mut MailApp, actions: Vec<PanelAction>) -> Vec<Output> {
         if action == PanelAction::NewConversation {
             app.nora.assist.changes.clear();
             app.nora.assist.trusted.clear();
+            app.nora.assist.unwritten.clear();
+            app.nora.assist.beside = None;
         }
         // A write waiting for the person's click goes with the turn it belongs to: she is told nothing was written.
         if matches!(action, PanelAction::NewConversation | PanelAction::Stop) {
@@ -691,21 +719,15 @@ fn let_in(app: &MailApp) -> bool {
 
 /// Where that card was, once she wrote in the reply.
 fn written_card(ui: &mut Ui, t: &Tokens) {
-    let tone = look::tone(t);
-    egui::Frame::NONE
-        .fill(tone.fill)
-        .stroke(Stroke::new(1.0, tone.border))
-        .corner_radius(egui::CornerRadius::same(6))
-        .inner_margin(Margin::same(8))
-        .show(ui, |ui| {
-            ui.set_width(ui.available_width());
-            ui.add(egui::Label::new(RichText::new(tl!("Nora's draft is in the reply: read it before sending.")).color(t.text)).wrap());
-        });
+    unwritten::frame(t).show(ui, |ui| {
+        ui.set_width(ui.available_width());
+        ui.add(egui::Label::new(RichText::new(tl!("Nora's draft is in the reply: read it before sending.")).color(t.text)).wrap());
+    });
 }
 
 /// The mailbox shared with the person that what Nora asked would write into a message of, when they haven't let her
 /// write in it in this conversation: its address. `None` for what writes nothing, for a message of their own mailboxes,
-/// and for what the pane refuses anyway (a reply while another message is being written, a new one over it).
+/// and for what the pane refuses anyway.
 fn shared_mailbox_of(app: &MailApp, kind: &DocActionKind) -> Option<String> {
     let (account, _) = target_of(app, kind)?;
     let host = app.services.nora.as_ref()?;
@@ -716,28 +738,29 @@ fn shared_mailbox_of(app: &MailApp, kind: &DocActionKind) -> Option<String> {
 }
 
 /// Where what Nora asked would write, as the window is now: the account of its mailbox and the message or folder it
-/// goes into. `None` for what writes nothing, and for what the pane refuses anyway (a reply while another message is
-/// being written, a new one over it).
+/// goes into. `None` for what writes nothing, and for what the pane refuses anyway (a write with no message being written).
 fn target_of(app: &MailApp, kind: &DocActionKind) -> Option<(Id, Spot)> {
     let compose = app.session.compose.as_ref();
     match kind {
-        DocActionKind::TypeText { .. } => compose.map(|c| (c.account, Spot::Writing(c.mode, c.source))),
+        DocActionKind::TypeText { .. } => compose.map(|c| (c.account, Spot::Writing(c.id))),
         DocActionKind::Execute { command, .. } => match command.as_str() {
-            "draft.write" => compose.map(|c| (c.account, Spot::Writing(c.mode, c.source))),
+            "draft.write" => compose.map(|c| (c.account, Spot::Writing(c.id))),
             // The reply being written, or the one that opens from the mailbox of the message being read.
             "draft.reply" => match compose {
-                Some(c) if matches!(c.mode, ComposeMode::Reply | ComposeMode::ReplyAll) => Some((c.account, Spot::Writing(c.mode, c.source))),
-                Some(_) => None,
-                None => {
+                Some(c) if matches!(c.mode, ComposeMode::Reply | ComposeMode::ReplyAll) => Some((c.account, Spot::Writing(c.id))),
+                _ => {
                     let message = app.session.sel.focus()?;
                     Some((app.session.mailbox.message(message)?.account, Spot::Reading(message)))
                 }
             },
-            // A new message opens from the mailbox of the folder in view (`mail.new`).
-            "draft.new" if compose.is_none() => {
-                let folder = app.session.view.folder;
-                Some((app.session.mailbox.folder(folder)?.account, Spot::Folder(folder)))
-            }
+            // The new message with nothing in it yet, or one that opens from the mailbox of the folder in view (`mail.new`).
+            "draft.new" => match compose.filter(|c| is_blank(c)) {
+                Some(c) => Some((c.account, Spot::Writing(c.id))),
+                None => {
+                    let folder = app.session.view.folder;
+                    Some((app.session.mailbox.folder(folder)?.account, Spot::Folder(folder)))
+                }
+            },
             _ => None,
         },
         _ => None,
@@ -747,7 +770,11 @@ fn target_of(app: &MailApp, kind: &DocActionKind) -> Option<(Id, Spot)> {
 /// Nora's write into a message of a shared mailbox waits for the person's answer on the pane's card, one at a time.
 fn hold(app: &mut MailApp, id: u64, kind: DocActionKind, mailbox: String) -> Vec<Output> {
     if app.nora.assist.held.is_some() {
-        let refused = Err(tl!("Nora is already waiting for your answer on the card of her pane.").to_string());
+        let refused = Err(tl!(
+            "Nora is already waiting for your answer on the card of her pane. What Nora wrote stays in her pane, to copy or to put in a message."
+        )
+        .to_string());
+        let refused = settle(app, &kind, refused);
         return app.nora.assist.session.handle(Input::DocumentResult { id, result: refused });
     }
     let target = target_of(app, &kind);
@@ -763,16 +790,20 @@ fn hold(app: &mut MailApp, id: u64, kind: DocActionKind, mailbox: String) -> Vec
 pub(crate) fn answer_held(app: &mut MailApp, yes: bool) {
     let Some(held) = app.nora.assist.held.take() else { return };
     let result = if !yes {
-        Err(fmt(tl!("You didn't let Nora write in {mailbox}: nothing was written."), &[("mailbox", &held.mailbox)]))
+        Err(fmt(
+            tl!("You didn't let Nora write in {mailbox}: nothing was written. What Nora wrote stays in her pane, to copy or to put in a message."),
+            &[("mailbox", &held.mailbox)],
+        ))
     } else if target_of(app, &held.kind) != held.target {
         // The card named where she was to write when she asked: another message or mailbox since is not what was let in.
-        Err(tl!("The window changed since Nora asked: nothing was written. Ask her again.").to_string())
+        Err(tl!("The window changed since Nora asked: nothing was written. Ask her again. What Nora wrote stays in her pane, to copy or to put in a message.").to_string())
     } else {
         app.nora.assist.trusted.push(held.mailbox.clone());
         let written = play(app, &held.kind);
         app.nora.assist.let_in = if written.is_ok() { app.session.compose_id() } else { None };
         written
     };
+    let result = settle(app, &held.kind, result);
     let outputs = app.nora.assist.session.handle(Input::DocumentResult { id: held.id, result });
     perform(app, outputs);
 }
@@ -780,10 +811,12 @@ pub(crate) fn answer_held(app: &mut MailApp, yes: bool) {
 /// A write waiting for the person's click that will not happen (they stopped her, started anew, closed the pane, or
 /// let it wait too long): Nora is told `why`, and nothing is written. What the conversation asks next.
 fn drop_held(app: &mut MailApp, why: String) -> Vec<Output> {
-    match app.nora.assist.held.take() {
-        Some(held) => app.nora.assist.session.handle(Input::DocumentResult { id: held.id, result: Err(why) }),
-        None => Vec::new(),
+    let Some(held) = app.nora.assist.held.take() else { return Vec::new() };
+    // They let it wait: what she was to write is kept. Stopping her, they did without it.
+    if reason_of_kept(&why).is_some() {
+        unwritten::refused(app, &held.kind, &why);
     }
+    app.nora.assist.session.handle(Input::DocumentResult { id: held.id, result: Err(why) })
 }
 
 /// The panel's words, in the interface's language. Its button says Ask, not Send: in a mail program, Send
@@ -882,6 +915,12 @@ fn error_words(error: &NoraError) -> String {
     }
 }
 
+/// An action of Nora's the window refused, as the person reads it: nothing when her text is on the card (unwritten.rs), which says why.
+fn refusal_words(why: &str) -> Option<String> {
+    let on_the_card = reason_of_kept(why).is_some() || why == no_draft();
+    (!on_the_card).then(|| unwritten::plain(why).unwrap_or_else(|| why.to_string()))
+}
+
 /// A server's sentence as the pane shows it: on one line, [`MAX_SAID`] characters at most.
 fn said(text: &str) -> String {
     let flat: String = text.chars().take(MAX_SAID + 1).map(|c| if c.is_control() { ' ' } else { c }).collect();
@@ -911,8 +950,13 @@ pub(crate) fn poll(app: &mut MailApp) {
     let mut outputs = app.nora.assist.session.handle(Input::Tick { now_ms: now.max(0.0) as u64 });
     outputs.extend(deliver(app, now));
     if app.nora.assist.held.as_ref().is_some_and(|held| now - held.since > HELD_MS) {
-        outputs.extend(drop_held(app, tl!("Nora's request waited too long for your answer: nothing was written.").to_string()));
+        outputs.extend(drop_held(
+            app,
+            tl!("Nora's request waited too long for your answer: nothing was written. What Nora wrote stays in her pane, to copy or to put in a message.")
+                .to_string(),
+        ));
     }
+    unwritten::keep_unplayed(app);
     perform(app, outputs);
     // The host wakes the window when an answer comes; the conversation's own clock says when to read again.
     let wake = app.nora.assist.session.next_wake_ms().map(|at| at.saturating_sub(now.max(0.0) as u64));
@@ -970,6 +1014,7 @@ fn perform(app: &mut MailApp, outputs: Vec<Output>) {
                     Some(mailbox) => next.extend(hold(app, call.id, call.kind, mailbox)),
                     None => {
                         let result = play(app, &call.kind);
+                        let result = settle(app, &call.kind, result);
                         next.extend(app.nora.assist.session.handle(Input::DocumentResult { id: call.id, result }));
                     }
                 },
@@ -1024,6 +1069,9 @@ fn send(app: &mut MailApp, request: HttpRequest) -> Vec<Output> {
 fn play(app: &mut MailApp, kind: &DocActionKind) -> Result<Value, String> {
     // While a signature is open in File › Signatures, the composer's commands work in it.
     if app.session.signature_edit.is_some() && *kind != DocActionKind::Observe {
+        if unwritten::has_text(app, kind) {
+            return Err(signature_open());
+        }
         return Err(tl!("A signature is open in File › Signatures: what Nora does would go into it. Close it first.").to_string());
     }
     match kind {
@@ -1099,6 +1147,32 @@ impl Place {
     }
 }
 
+/// How the refusal of a write the person has to settle ends: her text is in the pane (unwritten.rs), so Nora doesn't repeat it. Each of
+/// those refusals is one sentence of this file with its reason, whole: the server hands her those without its guard, which reads every
+/// other error (`editor_sentences.py` in the theme). A refusal she settles herself ([`no_draft`]) doesn't say it: she writes again.
+fn kept_in_the_pane() -> &'static str {
+    tl!("What Nora wrote stays in her pane, to copy or to put in a message.")
+}
+
+/// A refusal's reason, without [`kept_in_the_pane`]; nothing when it doesn't end so.
+fn reason_of_kept(why: &str) -> Option<&str> {
+    why.strip_suffix(kept_in_the_pane()).map(str::trim_end)
+}
+
+/// What came of an action of hers, for the conversation.
+fn settle(app: &mut MailApp, kind: &DocActionKind, result: Result<Value, String>) -> Result<Value, String> {
+    match &result {
+        Ok(_) => unwritten::written(app, kind),
+        Err(why) => unwritten::refused(app, kind, why),
+    }
+    result
+}
+
+/// A write while a signature is open in File › Signatures, where the composer's commands work.
+fn signature_open() -> String {
+    tl!("A signature is open in File › Signatures: what Nora writes would go into it. Close it first. What Nora wrote stays in her pane, to copy or to put in a message.").to_string()
+}
+
 /// What Nora is told, and the person sees, when she writes with no message being written.
 fn no_draft() -> String {
     tl!("No message is being written: Nora opens the reply with draft.reply (it writes the text too), or a new message with draft.new.").to_string()
@@ -1121,10 +1195,10 @@ fn written(text: &str) -> Result<String, String> {
 fn write(app: &mut MailApp, place: Place, text: &str) -> Result<Value, String> {
     let text = written(text)?;
     if app.session.signature_edit.is_some() {
-        return Err(tl!("A signature is open in File › Signatures: what Nora writes would go into it. Close it first.").to_string());
+        return Err(signature_open());
     }
     let Some(c) = app.session.compose.as_ref() else { return Err(no_draft()) };
-    let (mode, source) = (c.mode, c.source);
+    let compose = c.id;
     let before = c.body.text().clone();
     let kept = c.body.selection();
     let own = own_text::own_text(c.body.text());
@@ -1149,7 +1223,7 @@ fn write(app: &mut MailApp, place: Place, text: &str) -> Result<Value, String> {
         _ => match first {
             // Pasted into a paragraph of the signature, its first line would be the signature's.
             Some((true, _)) => {
-                return Err(tl!("The message starts with its signature: leave a line above it for Nora's text.").to_string());
+                return Err(tl!("The message starts with its signature: leave a line above it for Nora's text. What Nora wrote stays in her pane, to copy or to put in a message.").to_string());
             }
             Some((false, false)) => (0, 0, format!("{text}\n\n")),
             _ => (0, 0, text),
@@ -1173,7 +1247,7 @@ fn write(app: &mut MailApp, place: Place, text: &str) -> Result<Value, String> {
         let _ = app.execute("compose.select", json!({"from": moved(kept.anchor), "to": moved(kept.head)}));
     }
     let changes = &mut app.nora.assist.changes;
-    changes.push(Change { mode, source, before, after });
+    changes.push(Change { compose, before, after });
     if changes.len() > MAX_CHANGES {
         changes.remove(0);
     }
@@ -1197,18 +1271,18 @@ fn mode_name(mode: ComposeMode) -> &'static str {
 }
 
 /// `draft.reply`: Nora's reply at the top of the reply to the message being read, opened when it isn't yet
-/// (Reply, or Reply All with `all`). A reply already being written takes it at its top.
+/// (Reply, or Reply All with `all`). A reply already being written takes it at its top; another message being written stays
+/// open beside the reply.
 fn reply(app: &mut MailApp, text: &str, all: bool) -> Result<Value, String> {
     let text = written(text)?;
-    if let Some(c) = app.session.compose.as_ref() {
-        if matches!(c.mode, ComposeMode::Reply | ComposeMode::ReplyAll) {
-            return write(app, Place::Top, &text);
-        }
-        return Err(tl!("Another message is being written: Nora writes into it with draft.write, or you close it first.").to_string());
+    if app.session.compose.as_ref().is_some_and(|c| matches!(c.mode, ComposeMode::Reply | ComposeMode::ReplyAll)) {
+        return write(app, Place::Top, &text);
     }
     let Some(message) = app.session.sel.focus() else {
-        return Err(tl!("No message is open: open the message to answer first.").to_string());
+        return Err(tl!("No message is open: open the message to answer first. What Nora wrote stays in her pane, to copy or to put in a message.")
+            .to_string());
     };
+    let (theirs, typing) = (app.session.compose_id(), unwritten::typing_elsewhere(app));
     let opened = app.run(if all { "mail.replyAll" } else { "mail.reply" }, json!({"id": message}))?;
     let replying =
         app.session.compose.as_ref().is_some_and(|c| matches!(c.mode, ComposeMode::Reply | ComposeMode::ReplyAll) && c.source == Some(message));
@@ -1217,21 +1291,32 @@ fn reply(app: &mut MailApp, text: &str, all: bool) -> Result<Value, String> {
         if let Some(o) = answer.as_object_mut() {
             o.insert("opened".into(), json!(if all { "replyAll" } else { "reply" }));
         }
+        unwritten::opened_beside(app, theirs, typing, &mut answer);
         return Ok(answer);
     }
     match opened.get("pending").and_then(Value::as_str) {
-        Some(_) => Err(tl!("The message is still being downloaded: ask again in a moment.").to_string()),
-        None => Err(tl!("The reply could not be opened.").to_string()),
+        Some(_) => Err(tl!(
+            "The message is still being downloaded: ask again in a moment. What Nora wrote stays in her pane, to copy or to put in a message."
+        )
+        .to_string()),
+        None => Err(tl!("The reply could not be opened. What Nora wrote stays in her pane, to copy or to put in a message.").to_string()),
     }
 }
 
+/// Whether a new message being written has nothing of the person's in it yet: no recipient, subject, text nor attachment.
+fn is_blank(c: &Compose) -> bool {
+    let fields = [&c.to, &c.cc, &c.bcc, &c.subject];
+    c.mode == ComposeMode::New
+        && c.attachments.is_empty()
+        && fields.iter().all(|field| field.trim().is_empty())
+        && own_text::own_text(c.body.text()).text.trim().is_empty()
+}
+
 /// `draft.new`: a new message, with the recipients and subject Nora gives (`to`, `cc`, `subject`), and her
-/// text in it. Nothing is sent.
+/// text in it. Nothing is sent. The person's new message with nothing in it yet takes it; one they are writing in stays open
+/// beside hers (the engine saves it to Drafts first).
 fn new_message(app: &mut MailApp, text: &str, params: &Value) -> Result<Value, String> {
     let text = written(text)?;
-    if app.session.compose.is_some() {
-        return Err(tl!("A message is being written already: Nora writes into it with draft.write, or you close it first.").to_string());
-    }
     let mut fields = serde_json::Map::new();
     for key in ["to", "cc", "subject"] {
         match params.get(key) {
@@ -1249,14 +1334,22 @@ fn new_message(app: &mut MailApp, text: &str, params: &Value) -> Result<Value, S
             Some(_) => return Err(fmt(tl!("`{field}` is text."), &[("field", key)])),
         }
     }
-    app.run("mail.new", Value::Object(fields))?;
+    let (theirs, typing) = (app.session.compose_id(), unwritten::typing_elsewhere(app));
+    if app.session.compose.as_ref().is_some_and(is_blank) {
+        if !fields.is_empty() {
+            app.execute("compose.set", Value::Object(fields))?;
+        }
+    } else {
+        app.run("mail.new", Value::Object(fields))?;
+    }
     if app.session.compose.as_ref().is_none_or(|c| c.mode != ComposeMode::New) {
-        return Err(tl!("The new message could not be opened.").to_string());
+        return Err(tl!("The new message could not be opened. What Nora wrote stays in her pane, to copy or to put in a message.").to_string());
     }
     let mut answer = write(app, Place::Top, &text)?;
     if let Some(o) = answer.as_object_mut() {
         o.insert("opened".into(), json!("new"));
     }
+    unwritten::opened_beside(app, theirs, typing, &mut answer);
     Ok(answer)
 }
 
@@ -1295,22 +1388,27 @@ fn select(app: &mut MailApp, text: &str, occurrence: u32) -> Result<Value, Strin
 /// (the person's typing since is theirs, and the composer's own Undo is there for it).
 fn undo(app: &mut MailApp) -> Result<Value, String> {
     let Some(change) = app.nora.assist.changes.pop() else { return Err(tl!("Nora has written nothing here to take back.").to_string()) };
-    let still = app.session.compose.as_ref().filter(|c| c.mode == change.mode && c.source == change.source).map(|c| c.body.text().clone());
+    let body = |app: &MailApp| app.session.composing_by_id(change.compose).map(|c| c.body.text().clone());
+    let still = body(app);
     if still.as_ref() != Some(&change.after) {
         // What she wrote before lies under the person's typing too.
         app.nora.assist.changes.clear();
         return Err(tl!("The message changed since Nora wrote in it: undo your own way with the message's Undo.").to_string());
     }
-    app.execute("compose.undo", json!({}))?;
+    // (In the message she wrote in, also when the person went back to theirs beside it.)
+    app.execute("compose.undo", json!({"compose": change.compose}))?;
     // The step taken back must be hers: anything else is put back as it was.
-    let back = app.session.compose.as_ref().map(|c| c.body.text().clone());
+    let back = body(app);
     if back.as_ref() != Some(&change.before) {
-        let _ = app.execute("compose.redo", json!({}));
+        let _ = app.execute("compose.redo", json!({"compose": change.compose}));
         app.nora.assist.changes.clear();
         return Err(tl!("The message changed since Nora wrote in it: undo your own way with the message's Undo.").to_string());
     }
     Ok(json!({"undone": true}))
 }
+
+#[path = "unwritten.rs"]
+mod unwritten;
 
 #[cfg(test)]
 #[path = "dictation_tests.rs"]
@@ -1321,3 +1419,6 @@ mod pane_tests;
 #[cfg(test)]
 #[path = "assist_tests.rs"]
 mod tests;
+#[cfg(test)]
+#[path = "unwritten_tests.rs"]
+mod unwritten_tests;

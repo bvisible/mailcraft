@@ -1022,3 +1022,76 @@ msgstr "Deze pagina bewaart op deze computer geen postvak om te versleutelen: uw
 
 msgid "This page lists your folders in its own menu"
 msgstr "Deze pagina toont uw mappen in haar eigen menu"
+
+# What Nora wrote that went into no message, and her message beside the person's (nora/unwritten.rs).
+msgid "Nora's text is in no message yet"
+msgstr "De tekst van Nora staat nog in geen enkel bericht"
+
+msgid "No message was being written for Nora to write in."
+msgstr "Er werd geen bericht opgesteld waarin Nora kon schrijven."
+
+msgid "NeoMail could not do what Nora asked."
+msgstr "NeoMail kon niet doen wat Nora vroeg."
+
+msgid "This tab was in the background: Nora could not write in it in time."
+msgstr "Dit tabblad stond op de achtergrond: Nora kon er op tijd niet in schrijven."
+
+msgid "Nora's text came after her pane had stopped waiting for it."
+msgstr "De tekst van Nora kwam binnen nadat haar paneel was gestopt met wachten."
+
+msgid "What Nora wrote stays in her pane, to copy or to put in a message."
+msgstr "Wat Nora schreef, blijft in haar paneel staan, om te kopiëren of in een bericht te zetten."
+
+msgid "Nora is already waiting for your answer on the card of her pane. What Nora wrote stays in her pane, to copy or to put in a message."
+msgstr "Nora wacht al op uw antwoord op de kaart van haar paneel. Wat Nora schreef, blijft in haar paneel staan, om te kopiëren of in een bericht te zetten."
+
+msgid "You didn't let Nora write in {mailbox}: nothing was written. What Nora wrote stays in her pane, to copy or to put in a message."
+msgstr "U hebt Nora niet toegestaan te schrijven in {mailbox}: er is niets geschreven. Wat Nora schreef, blijft in haar paneel staan, om te kopiëren of in een bericht te zetten."
+
+msgid "The window changed since Nora asked: nothing was written. Ask her again. What Nora wrote stays in her pane, to copy or to put in a message."
+msgstr "Het venster is veranderd sinds Nora vroeg: er is niets geschreven. Vraag haar opnieuw. Wat Nora schreef, blijft in haar paneel staan, om te kopiëren of in een bericht te zetten."
+
+msgid "Nora's request waited too long for your answer: nothing was written. What Nora wrote stays in her pane, to copy or to put in a message."
+msgstr "Het verzoek van Nora heeft te lang op uw antwoord gewacht: er is niets geschreven. Wat Nora schreef, blijft in haar paneel staan, om te kopiëren of in een bericht te zetten."
+
+msgid "A signature is open in File › Signatures: what Nora writes would go into it. Close it first. What Nora wrote stays in her pane, to copy or to put in a message."
+msgstr "Er staat een handtekening open onder Bestand › Handtekeningen: wat Nora schrijft, zou daarin terechtkomen. Sluit die eerst. Wat Nora schreef, blijft in haar paneel staan, om te kopiëren of in een bericht te zetten."
+
+msgid "The message starts with its signature: leave a line above it for Nora's text. What Nora wrote stays in her pane, to copy or to put in a message."
+msgstr "Het bericht begint met zijn handtekening: laat er boven een regel vrij voor de tekst van Nora. Wat Nora schreef, blijft in haar paneel staan, om te kopiëren of in een bericht te zetten."
+
+msgid "No message is open: open the message to answer first. What Nora wrote stays in her pane, to copy or to put in a message."
+msgstr "Er is geen bericht open: open eerst het bericht om te antwoorden. Wat Nora schreef, blijft in haar paneel staan, om te kopiëren of in een bericht te zetten."
+
+msgid "The message is still being downloaded: ask again in a moment. What Nora wrote stays in her pane, to copy or to put in a message."
+msgstr "Het bericht wordt nog gedownload: vraag het zo dadelijk opnieuw. Wat Nora schreef, blijft in haar paneel staan, om te kopiëren of in een bericht te zetten."
+
+msgid "The reply could not be opened. What Nora wrote stays in her pane, to copy or to put in a message."
+msgstr "Het antwoord kon niet worden geopend. Wat Nora schreef, blijft in haar paneel staan, om te kopiëren of in een bericht te zetten."
+
+msgid "The new message could not be opened. What Nora wrote stays in her pane, to copy or to put in a message."
+msgstr "Het nieuwe bericht kon niet worden geopend. Wat Nora schreef, blijft in haar paneel staan, om te kopiëren of in een bericht te zetten."
+
+msgid "Put it in the open message"
+msgstr "In het open bericht zetten"
+
+msgid "Reply with this text"
+msgstr "Antwoorden met deze tekst"
+
+msgid "New message with this text"
+msgstr "Nieuw bericht met deze tekst"
+
+msgid "Nora's text is copied."
+msgstr "De tekst van Nora is gekopieerd."
+
+msgid "Nora wrote in another message. Yours is still open, as you left it."
+msgstr "Nora heeft in een ander bericht geschreven. Uw bericht staat nog open, zoals u het hebt achtergelaten."
+
+msgid "Nora's message is ready. It is open beside yours."
+msgstr "Het bericht van Nora is klaar. Het staat open naast uw bericht."
+
+msgid "Back to my message"
+msgstr "Terug naar mijn bericht"
+
+msgid "See Nora's message"
+msgstr "Het bericht van Nora bekijken"
