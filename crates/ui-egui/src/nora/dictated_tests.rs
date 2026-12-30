@@ -224,6 +224,23 @@ fn whatever_goes_wrong_with_nora_the_words_stay() {
     assert!(the_card(&h).nora.is_none() && has(&h, "dictateInsert"));
 }
 
+/// Nora takes 8 000 characters at most: the card says so and sends her nothing, and all of what was dictated goes in as it is.
+#[test]
+fn a_dictation_too_long_for_nora_goes_in_as_it_is() {
+    let (mut h, calls) = window(1280.0, writing);
+    let piece = "La porte est posée. ".repeat(250).trim().to_string();
+    for _ in 0..5 {
+        dictate(&mut h, &calls, &piece);
+    }
+    let long = the_card(&h).text().to_string();
+    assert!(long.chars().count() > crate::nora::MAX_REPLY, "longer than anything Nora may write either");
+    click(&mut h, "dictateRework");
+    assert!(asked(&calls, IMPROVE).is_empty(), "nothing is sent to her");
+    assert!(line(&h).contains(&MAX_OWN_TEXT.to_string()), "{}", line(&h));
+    click(&mut h, "dictateInsert");
+    assert!(body(h.state()).contains(&long), "all of it is in the message");
+}
+
 #[test]
 fn a_recording_nobody_could_write_down_is_kept_to_be_tried_again() {
     let (mut h, calls) = window(1280.0, writing);
