@@ -13,7 +13,7 @@ use egui::{Margin, RichText, Stroke, Ui};
 use mailcraft_model::{Id, format_list};
 use serde_json::{Map, Value, json};
 
-use super::super::{MAX_REPLY, look, observe};
+use super::super::{look, observe};
 use super::{COMMANDS, Place, aim, new_message, reason_of_kept, reply_to, uncover, write_in};
 use crate::MailApp;
 use crate::i18n::fmt;
@@ -210,10 +210,10 @@ pub(super) fn shown(app: &MailApp) -> Option<(Unwritten, Option<Way>, Option<Str
     Some((kept.clone(), way(app, kept), whom(app, &kept.goes)))
 }
 
-/// Where the text can go now: where it was meant to, never into a message to somebody else that happens to be open. Nowhere for one
-/// longer than a message takes from her.
+/// Where the text can go now: where it was meant to, never into a message to somebody else that happens to be open. However long: what
+/// Nora may write in one go bounds her, not what the person puts in by their own click.
 fn way(app: &MailApp, kept: &Unwritten) -> Option<Way> {
-    if app.session.signature_edit.is_some() || kept.text.chars().nth(MAX_REPLY).is_some() {
+    if app.session.signature_edit.is_some() {
         return None;
     }
     let open = |id: u64| app.session.composing_by_id(id).map(|c| Way::Open(c.id));

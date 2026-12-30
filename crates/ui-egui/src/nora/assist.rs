@@ -52,7 +52,7 @@ use std::time::Duration;
 use craft_nora::{
     AppKind, CommandPolicy, DocActionKind, DocumentInfo, HttpRequest, HttpResponse, Input, NoraError, NoraSession, Output, PageContext, SessionConfig,
 };
-use craft_nora_ui::{ActivityWords, CorrectionWords, NoraLabels, NoraPanel, PaneWords, PanelAction, ResumeWords, VoiceWords};
+use craft_nora_ui::{ActivityWords, CorrectionWords, HeldWords, NoraLabels, NoraPanel, PaneWords, PanelAction, ResumeWords, VoiceWords};
 use egui::{Margin, RichText, Stroke, Ui};
 use mailcraft_engine::{Compose, ComposeMode};
 use mailcraft_model::Id;
@@ -501,6 +501,8 @@ pub(crate) fn side(app: &mut MailApp, ui: &mut Ui) {
             assist.panel.voice_words = voice_words();
             assist.panel.resume_words = resume_words();
             assist.panel.correction_words = correction_words();
+            assist.panel.held_words = held_words();
+            assist.panel.asks_person = held.is_some();
             assist.panel.closable = true;
             // The microphone over her conversation only: the panel writes the words in the box of the conversation it is given.
             assist.panel.dictation = carries_dictation && !asking && sorting.flow.is_none();
@@ -915,6 +917,14 @@ fn voice_words() -> VoiceWords {
     }
 }
 
+/// What the panel says of a message the person sends while Nora is not done with the one before, in the interface's language.
+fn held_words() -> HeldWords {
+    HeldWords {
+        working: tl!("Nora is still working. Your message stays here: send it when she is done.").into(),
+        asks: tl!("Nora is waiting for your answer on the card. Your message stays here: send it afterwards.").into(),
+    }
+}
+
 /// What the panel says under a request lost to a tab in the background, and its button, in the interface's language.
 fn resume_words() -> ResumeWords {
     ResumeWords { said: tl!("This tab was in the background: Nora could not act in your message.").into(), resume: tl!("Resume").into() }
@@ -1142,7 +1152,7 @@ fn execute(app: &mut MailApp, command: &str, params: &Value) -> Result<Value, St
             };
             reply(app, text()?, all)
         }
-        "draft.new" => new_message(app, text()?, params),
+        "draft.new" => new_message(app, &written(text()?)?, params),
         "draft.write" => {
             let place = match params.get("at").and_then(Value::as_str).unwrap_or("top") {
                 "top" | "start" => Place::Top,
@@ -1216,24 +1226,32 @@ fn no_draft() -> String {
     tl!("No message is being written: Nora opens the reply with draft.reply (it writes the text too), or a new message with draft.new.").to_string()
 }
 
-/// `text` as it goes into a message: line breaks and tabs, no other control characters, and not too much.
-fn written(text: &str) -> Result<String, String> {
+/// `text` as it goes into a message: line breaks and tabs, and no other control characters.
+fn tidy(text: &str) -> Result<String, String> {
     let text = observe::clean(text);
     let text = text.trim_matches('\n');
     if text.trim().is_empty() {
         return Err(tl!("Say what to write: `text` is empty.").to_string());
     }
+    Ok(text.to_string())
+}
+
+/// The same for what Nora writes by herself, which is not too much either. (What the person puts in a message by their own click has
+/// no such bound: they read it on its card, and could as well have copied it.)
+fn written(text: &str) -> Result<String, String> {
+    let text = tidy(text)?;
     if text.chars().nth(MAX_REPLY).is_some() {
         return Err(fmt(tl!("That is too long to write in one go: {count} characters at most."), &[("count", &MAX_REPLY.to_string())]));
     }
-    Ok(text.to_string())
+    Ok(text)
 }
 
 /// Nora's text into the message being written that the request is about, at `place`. One the person has left for another stays behind
 /// it, and the pane says so.
 fn write(app: &mut MailApp, place: Place, text: &str) -> Result<Value, String> {
+    let text = written(text)?;
     let into = aim::writing(app).map(|c| c.id);
-    write_beside(app, into, place, text)
+    write_beside(app, into, place, &text)
 }
 
 fn write_beside(app: &mut MailApp, into: Option<u64>, place: Place, text: &str) -> Result<Value, String> {
@@ -1245,7 +1263,7 @@ fn write_beside(app: &mut MailApp, into: Option<u64>, place: Place, text: &str) 
 
 /// `text` into the message being written `into`, at `place`, as one step Undo takes back.
 fn write_in(app: &mut MailApp, into: Option<u64>, place: Place, text: &str) -> Result<Value, String> {
-    let text = written(text)?;
+    let text = tidy(text)?;
     if app.session.signature_edit.is_some() {
         return Err(signature_open());
     }
@@ -1384,7 +1402,7 @@ fn is_blank(c: &Compose) -> bool {
 /// text in it. Nothing is sent. The person's new message with nothing in it yet takes it; one they are writing in stays open
 /// beside hers (the engine saves it to Drafts first).
 fn new_message(app: &mut MailApp, text: &str, params: &Value) -> Result<Value, String> {
-    let text = written(text)?;
+    let text = tidy(text)?;
     let mut fields = serde_json::Map::new();
     for key in ["to", "cc", "subject"] {
         match params.get(key) {

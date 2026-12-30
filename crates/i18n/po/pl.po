@@ -15391,6 +15391,11 @@ msgid "Nora is still working on your last request. Ask again when she is done."
 msgstr ""
 
 #. interface
+#: crates/ui-egui/src/nora/assist.rs
+msgid "Nora is still working. Your message stays here: send it when she is done."
+msgstr ""
+
+#. interface
 #: crates/ui-egui/src/nora/sorting.rs
 msgid "Nora is taking too long to make the plan. Try again in a moment."
 msgstr ""
@@ -15411,6 +15416,11 @@ msgstr[2] ""
 #. interface
 #: crates/ui-egui/src/nora/flow.rs crates/ui-egui/src/nora/pane.rs
 msgid "Nora is translating the message…"
+msgstr ""
+
+#. interface
+#: crates/ui-egui/src/nora/assist.rs
+msgid "Nora is waiting for your answer on the card. Your message stays here: send it afterwards."
 msgstr ""
 
 #. interface

@@ -5741,3 +5741,9 @@ msgstr "Zurück zu meiner Nachricht"
 
 msgid "See Nora's message"
 msgstr "Die Nachricht von Nora ansehen"
+
+msgid "Nora is still working. Your message stays here: send it when she is done."
+msgstr "Nora arbeitet noch. Ihre Nachricht bleibt hier: Senden Sie sie, wenn sie fertig ist."
+
+msgid "Nora is waiting for your answer on the card. Your message stays here: send it afterwards."
+msgstr "Nora wartet auf Ihre Antwort auf der Karte. Ihre Nachricht bleibt hier: Senden Sie sie danach."

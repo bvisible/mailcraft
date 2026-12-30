@@ -1218,3 +1218,9 @@ msgstr "Terug naar mijn bericht"
 
 msgid "See Nora's message"
 msgstr "Het bericht van Nora bekijken"
+
+msgid "Nora is still working. Your message stays here: send it when she is done."
+msgstr "Nora is nog bezig. Uw bericht blijft hier staan: verstuur het als ze klaar is."
+
+msgid "Nora is waiting for your answer on the card. Your message stays here: send it afterwards."
+msgstr "Nora wacht op uw antwoord op de kaart. Uw bericht blijft hier staan: verstuur het daarna."

@@ -231,12 +231,58 @@ fn the_card_puts_her_text_where_it_was_meant_to_go() {
     // With that message open, neither goes into it: it is to somebody else.
     unwritten::keep(&mut app, &new, "why");
     assert_eq!(way(&app), Some(unwritten::Way::New));
-    // One too long for a message is there to copy, and a new conversation starts with none.
-    let long = DocActionKind::TypeText { text: "x".repeat(MAX_REPLY + 1), paragraphs: false };
-    unwritten::keep(&mut app, &long, "why");
-    assert_eq!(way(&app), None);
+    // A new conversation starts with none.
     on_actions(&mut app, vec![PanelAction::NewConversation]);
     assert!(unwritten::shown(&app).is_none());
+}
+
+/// More than Nora may write in one go: she is refused, and told why; the person's own click puts all of it in the reply.
+#[test]
+fn a_text_too_long_for_her_goes_in_by_the_persons_click() {
+    let (mut h, calls) = hosted();
+    let app = h.state_mut();
+    let e1 = id_of(app, "E1");
+    app.execute("mail.select", json!({"id": e1})).unwrap();
+    let long = format!("Hello Grace,\n\n{}the end.", "A line of it.\n".repeat(MAX_REPLY / 10));
+    for (command, params) in [("draft.reply", json!({"text": long})), ("draft.new", json!({"text": long, "to": "grace@example.org"}))] {
+        let app = h.state_mut();
+        let kind = DocActionKind::Execute { command: command.into(), params: params.clone() };
+        let why = execute(app, command, &params).unwrap_err();
+        assert!(why.contains("too long to write in one go"), "{command}: {why}");
+        assert!(app.session.compose.is_none(), "{command}: nothing written");
+        unwritten::refused(app, &kind, &why);
+        h.run_steps(4);
+        assert!(h.query_by_label(&why).is_some(), "{command}: the card says so");
+        click(&mut h, if command == "draft.reply" { "Reply with this text" } else { "New message with this text" });
+        assert!(h.query_by_label(TITLE).is_none(), "{command}: it is in a message");
+        assert!(body(h.state()).starts_with(&long), "{command}: whole");
+        h.state_mut().execute("compose.discard", json!({})).unwrap();
+        h.run_steps(4);
+    }
+    drop(calls);
+}
+
+/// Enter does not send while Nora works; while she waits for the person's click on the card, the pane says that it is their turn.
+#[test]
+fn a_message_sent_while_the_card_waits_says_to_answer_it_first() {
+    let (mut h, calls) = hosted();
+    let app = h.state_mut();
+    assert!(ask(app, "Write to Grace"));
+    app.nora.assist.panel.set_draft("And to Alan");
+    app.nora.assist.panel.focus_input();
+    h.run_steps(4);
+    let (works, asks) = (held_words().working, held_words().asks);
+    assert!(h.query_by_label(&works).is_none() && h.query_by_label(&asks).is_none());
+    h.key_press(egui::Key::Enter);
+    h.run_steps(4);
+    assert!(h.query_by_label(&works).is_some() && h.query_by_label(&asks).is_none(), "she works");
+    let app = h.state_mut();
+    let reply = DocActionKind::Execute { command: "draft.reply".into(), params: json!({"text": TEXT}) };
+    app.nora.assist.held = Some(Held { id: 1, kind: reply, mailbox: ME.into(), whom: None, target: None, since: now_ms() });
+    h.run_steps(4);
+    assert!(h.query_by_label(&asks).is_some() && h.query_by_label(&works).is_none(), "she waits for them");
+    assert_eq!(h.state().nora.assist.panel.draft(), "And to Alan");
+    drop(calls);
 }
 
 /// The person's no on the card of a shared mailbox, or no answer to it: her text, which that card doesn't show, is not lost.

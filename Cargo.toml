@@ -194,8 +194,9 @@ arboard = { version = "3.7", default-features = false }
 # //// Neoffice — e07da9ac (craft-libs version-15): a write of Nora's refused before the window saw it is handed over (`take_unplayed`), so that
 # //// Neoffice — her pane can show the text instead of losing it; 8f393d60: a refused action is said in NeoMail's words, not in Nora's.
 # //// Neoffice — ceebfd10: the microphone stops by itself in a silence, and an app can have one of its own (nora/dictated.rs).
-craft-nora ={ git = "https://github.com/bvisible/craft-libs", rev = "ceebfd106b151a10ffb542d99d6c37bdd8a2b7b9" }
-craft-nora-ui = { git = "https://github.com/bvisible/craft-libs", rev = "ceebfd106b151a10ffb542d99d6c37bdd8a2b7b9" }
+# //// Neoffice — a576e8d1 (craft-libs version-15): a message sent while Nora works, or while her card waits, says why it stays in the box.
+craft-nora ={ git = "https://github.com/bvisible/craft-libs", rev = "a576e8d1dc1ac923236f0a3a8f6949889dff616f" }
+craft-nora-ui = { git = "https://github.com/bvisible/craft-libs", rev = "a576e8d1dc1ac923236f0a3a8f6949889dff616f" }
 
 [workspace.lints.rust]
 unsafe_code = "forbid"

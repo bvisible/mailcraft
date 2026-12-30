@@ -5761,3 +5761,9 @@ msgstr "Torna al mio messaggio"
 
 msgid "See Nora's message"
 msgstr "Vedi il messaggio di Nora"
+
+msgid "Nora is still working. Your message stays here: send it when she is done."
+msgstr "Nora sta ancora lavorando. Il suo messaggio resta qui: lo invii quando avrà finito."
+
+msgid "Nora is waiting for your answer on the card. Your message stays here: send it afterwards."
+msgstr "Nora aspetta la sua risposta sulla scheda. Il suo messaggio resta qui: lo invii dopo."
