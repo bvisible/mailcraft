@@ -673,6 +673,82 @@ fn escape_stops_the_microphone_and_not_the_message() {
     assert!(h.state().session.compose.is_some(), "its message stays open");
 }
 
+fn press(h: &mut Window, key: egui::Key) {
+    h.key_press(key);
+    h.run_steps(3);
+}
+
+fn keyboard(h: &Window) -> Option<egui::Id> {
+    h.ctx.memory(|m| m.focused())
+}
+
+#[test]
+fn with_the_keyboard_alone_a_dictation_is_made_reworked_and_put_in() {
+    let (mut h, calls) = window(1280.0, writing);
+    let microphone = at(&h, "dictate");
+    // (Shift and Tab from the subject go round to the buttons of the message.)
+    let on_it = |h: &Window| h.ctx.memory(|m| m.focused()).and_then(|id| h.ctx.read_response(id)).is_some_and(|r| r.rect == microphone);
+    h.get_by_role_and_label(egui::accesskit::Role::Button, "Dictate").focus();
+    h.run_steps(2);
+    assert!(on_it(&h));
+    press(&mut h, egui::Key::Enter);
+    assert!(h.state().nora.dictated.voice.listening());
+    h.state_mut().nora.dictated.voice.inject(Recorded::Audio { bytes: b"ABCD".to_vec(), mime: "audio/webm".into() });
+    h.run_steps(4);
+    assert!(on_it(&h), "while the words are written, the keyboard is not the message's");
+    answer(&mut h, &calls, DICTATION, 200, words(SAID));
+    assert_eq!(keyboard(&h), Some(view::text_id(the_card(&h))), "in what was said");
+    press(&mut h, egui::Key::Tab);
+    press(&mut h, egui::Key::Tab);
+    press(&mut h, egui::Key::Enter);
+    let stop = at(&h, "dictateStopRework");
+    let holds = keyboard(&h).and_then(|id| h.ctx.read_response(id)).expect("something has the keyboard");
+    assert_eq!(holds.rect, stop, "what can be pressed while Nora works");
+    answer(&mut h, &calls, IMPROVE, 200, improved(HERS));
+    assert_eq!(keyboard(&h), Some(view::text_id(the_card(&h))), "in her version");
+    press(&mut h, egui::Key::Tab);
+    press(&mut h, egui::Key::Enter);
+    assert_eq!(body(h.state()), HERS, "and nothing of the keys is in the message");
+}
+
+#[test]
+fn the_space_that_puts_it_in_is_not_typed_after_it() {
+    let (mut h, calls) = window(1280.0, writing);
+    dictate(&mut h, &calls, SAID);
+    let said = view::text_id(the_card(&h));
+    h.ctx.memory_mut(|m| m.request_focus(said));
+    h.run_steps(2);
+    press(&mut h, egui::Key::Tab);
+    h.event(egui::Event::Text(" ".to_string()));
+    press(&mut h, egui::Key::Space);
+    assert_eq!(body(h.state()), SAID);
+}
+
+#[test]
+fn a_rework_stopped_with_the_keyboard_gives_it_back_to_the_words() {
+    let (mut h, calls) = window(1280.0, writing);
+    dictate(&mut h, &calls, SAID);
+    let said = view::text_id(the_card(&h));
+    h.ctx.memory_mut(|m| m.request_focus(said));
+    h.run_steps(2);
+    press(&mut h, egui::Key::Tab);
+    press(&mut h, egui::Key::Tab);
+    press(&mut h, egui::Key::Enter);
+    press(&mut h, egui::Key::Enter);
+    assert_eq!(keyboard(&h), Some(said));
+    assert_eq!(the_card(&h).text(), SAID);
+}
+
+#[test]
+fn asked_with_the_mouse_it_leaves_the_keyboard_where_the_person_writes() {
+    let (mut h, calls) = window(1280.0, writing);
+    dictate(&mut h, &calls, SAID);
+    let before = keyboard(&h);
+    rework(&mut h, &calls, HERS);
+    assert_ne!(before, Some(view::text_id(the_card(&h))));
+    assert_eq!(keyboard(&h), before);
+}
+
 #[test]
 fn on_a_phone_all_of_it_is_in_the_window() {
     let (mut h, calls) = window(390.0, writing);

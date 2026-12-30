@@ -41,6 +41,60 @@ impl Out {
     }
 }
 
+/// Where the text of a card, or of Nora's version of it, has the keyboard.
+pub(super) fn text_id(card: &Card) -> egui::Id {
+    egui::Id::unique(("dictated_text", card.key, card.mine))
+}
+
+fn pressed_id() -> egui::Id {
+    egui::Id::unique("dictated_pressed")
+}
+
+/// A button of a dictation was pressed with the keyboard: it is gone while the words are written or reworked, and a keyboard that
+/// nothing has is the message's, where the next Tab and the next Enter would be typed. What holds it meanwhile is kept here
+/// (`hold`), until the words are there (`hand_over`).
+fn pressed(resp: &Response) {
+    if resp.has_focus() {
+        resp.ctx.data_mut(|d| d.insert_temp(pressed_id(), Some(resp.id)));
+    }
+}
+
+/// Whether the keyboard is still where the dictation left it, and not where the person took it.
+fn held(ui: &Ui) -> bool {
+    let from = ui.ctx().data(|d| d.get_temp::<Option<egui::Id>>(pressed_id()).flatten());
+    // (Nothing has it in the frame after: what stands where the button was is no button.)
+    from.is_some() && ui.ctx().memory(|m| m.focused().is_none() || m.focused() == from)
+}
+
+/// The button that is there meanwhile has the keyboard.
+fn hold(ui: &Ui, resp: &Response) {
+    if held(ui) && !resp.has_focus() {
+        resp.request_focus();
+        ui.ctx().data_mut(|d| d.insert_temp(pressed_id(), Some(resp.id)));
+    }
+}
+
+/// The words that were waited for are there: the keyboard is in them, and their buttons one Tab further.
+fn hand_over(ui: &Ui, card: &Card) {
+    if held(ui) {
+        ui.ctx().memory_mut(|m| m.request_focus(text_id(card)));
+    }
+    ui.ctx().data_mut(|d| d.remove_temp::<Option<egui::Id>>(pressed_id()));
+}
+
+/// The Enter or the space that pressed a button is the button's alone: the message, drawn later in the same frame, may have the
+/// keyboard by then, and would type it too.
+fn take_key(ui: &Ui) {
+    crate::keys::take_enter_out(ui.ctx(), ui.layer_id());
+    ui.input_mut(|i| {
+        i.events.retain(|e| match e {
+            egui::Event::Key { key: egui::Key::Space, pressed: true, .. } => false,
+            egui::Event::Text(typed) => typed != " ",
+            _ => true,
+        });
+    });
+}
+
 fn clock(app: &MailApp, ui: &Ui) -> (String, bool) {
     let now = ui.input(|i| i.time);
     let voice = &app.nora.dictated.voice;
@@ -74,7 +128,9 @@ pub(crate) fn pill(app: &mut MailApp, ui: &mut Ui, touch: bool) {
     let galley = ui.painter().layout_no_wrap(words, medium(13.0), ink);
     let (size, icon, radius) =
         if touch { (vec2(TOUCH, TOUCH), 22.0, 12.0) } else { (vec2(14.0 + 16.0 + 7.0 + galley.size().x + 14.0, PILL_H), 16.0, PILL_H / 2.0) };
-    let (r, resp) = ui.allocate_exact_size(size, if live { Sense::click() } else { Sense::hover() });
+    // (An id of its own: the one a place gives changes when the card comes above it, and the keyboard would be lost.)
+    let (_, r) = ui.allocate_space(size);
+    let resp = ui.interact(r, egui::Id::unique("dictated_microphone"), if live { Sense::click() } else { Sense::focusable_noninteractive() });
     app.hit.add("dictate", 0, r);
     let hovered = live && (resp.hovered() || resp.has_focus());
     let fill = match (listening, hovered) {
@@ -95,9 +151,10 @@ pub(crate) fn pill(app: &mut MailApp, ui: &mut Ui, touch: bool) {
         ui.painter().galley(pos2(mark.x + icon / 2.0 + 7.0, r.center().y - galley.size().y / 2.0), galley, ink);
     }
     let resp = if touch && !listening { resp.on_hover_text(word) } else { resp };
-    // (Without the time, which would be read out each second.)
+    // (Without the time, which would be read out each second. It keeps the keyboard while the words are written.)
     resp.widget_info(|| WidgetInfo::labeled(egui::Role::Button, live, word));
     if resp.clicked() {
+        pressed(&resp);
         act(app, if listening { Act::Stop } else { Act::Speak });
     }
 }
@@ -145,6 +202,9 @@ pub(crate) fn card(app: &mut MailApp, ui: &mut Ui, narrow: bool) {
         app.hit.add(kind, 0, rect);
     }
     if let Some(asked) = out.act {
+        if !matches!(asked, Act::Edit(_)) {
+            take_key(ui);
+        }
         act(app, asked);
         ui.ctx().request_repaint();
     }
@@ -160,6 +220,9 @@ fn inside(app: &MailApp, ui: &mut Ui, t: &Tokens, card: &Card, narrow: bool, out
     let has_text = !card.said.trim().is_empty();
     let reworking = asking(app, card.key, What::Rework);
     if has_text {
+        if app.nora.dictated.voice.settled() && !writing && !reworking {
+            hand_over(ui, card);
+        }
         head(app, ui, t, card, listening || writing || reworking, out);
         text(ui, t, card, !(listening || writing || reworking), out);
     }
@@ -179,7 +242,9 @@ fn inside(app: &MailApp, ui: &mut Ui, t: &Tokens, card: &Card, narrow: bool, out
             let (orb, _) = ui.allocate_exact_size(vec2(18.0, 18.0), Sense::hover());
             look::orb(ui.painter(), orb, look::tone(t).orb);
             say(ui, tl!("Nora is reworking your text…"), regular(13.0), t.text);
-            if link(ui, t, out, tl!("Stop"), "dictateStopRework").clicked() {
+            let stop = link(ui, t, out, tl!("Stop"), "dictateStopRework");
+            hold(ui, &stop);
+            if stop.clicked() {
                 out.act = Some(Act::StopRework);
             }
         });
@@ -266,7 +331,7 @@ fn text(ui: &mut Ui, t: &Tokens, card: &Card, live: bool, out: &mut Out) {
     let mut words = card.text().to_string();
     egui::ScrollArea::vertical().id_salt(("dictated", card.key)).max_height(tallest).show(ui, |ui| {
         let edit = egui::TextEdit::multiline(&mut words)
-            .id(egui::Id::unique(("dictated_text", card.key, card.mine)))
+            .id(text_id(card))
             .frame(egui::Frame::NONE)
             .desired_rows(2)
             .desired_width(f32::INFINITY)
@@ -363,7 +428,11 @@ fn choices(ui: &mut Ui, t: &Tokens, card: &Card, narrow: bool, out: &mut Out) {
     let rework = if hers { tl!("Rework again") } else { tl!("Rework with Nora") };
     let put = |ui: &mut Ui, out: &mut Out, main: bool| {
         let (words, hit) = if main { (insert, "dictateInsert") } else { (rework, "dictateRework") };
-        if choice(ui, t, out, words, main, narrow, hit).clicked() {
+        let resp = choice(ui, t, out, words, main, narrow, hit);
+        if resp.clicked() {
+            if !main {
+                pressed(&resp);
+            }
             out.act = Some(if main { Act::Insert } else { Act::Rework });
         }
     };
