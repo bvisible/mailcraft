@@ -589,3 +589,12 @@ fn every_command_of_the_window_is_refused_by_the_conversations_policy() {
         assert_ne!(policy.check(id), craft_nora::Decision::Deny, "{id}");
     }
 }
+
+/// No network, in the pane: one sentence in the interface's language, never the half that a browser or a host says in its own.
+#[test]
+fn an_unreachable_nora_is_said_in_one_language() {
+    let mute = NoraError::Unreachable(crate::i18n::run_words::NO_REASON.into());
+    assert_eq!(error_words(&mute), "Nora couldn't be reached.");
+    let late = NoraError::Unreachable("it took too long".into());
+    assert_eq!(error_words(&late), "Nora couldn't be reached: it took too long");
+}

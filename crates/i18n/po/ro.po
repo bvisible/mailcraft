@@ -15168,7 +15168,7 @@ msgid "Nora couldn't be reached."
 msgstr ""
 
 #. interface
-#: crates/ui-egui/src/nora/answer.rs crates/ui-egui/src/nora/assist.rs
+#: crates/ui-egui/src/nora/answer.rs
 msgid "Nora couldn't be reached: {reason}"
 msgstr ""
 

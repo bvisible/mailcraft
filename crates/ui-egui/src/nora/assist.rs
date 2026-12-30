@@ -945,7 +945,7 @@ fn error_words(error: &NoraError) -> String {
     }
     match error {
         NoraError::Timeout => tl!("Nora did not answer in time: ask her again.").to_string(),
-        NoraError::Unreachable(why) => fmt(tl!("Nora couldn't be reached: {reason}"), &[("reason", &said(why))]),
+        NoraError::Unreachable(why) => super::answer::not_reached(&said(why)),
         other => fmt(tl!("Nora couldn't answer: {reason}"), &[("reason", &said(&other.to_string()))]),
     }
 }

@@ -189,6 +189,24 @@ fn too_late() -> String {
     mailcraft_ui_egui::tl!("it took too long").to_string()
 }
 
+// //// Neoffice — why a call met no answer. A `TypeError` is all a browser ever says of a network that didn't answer, in
+// English words of its own (« Failed to fetch », « Load failed »): the person read half a sentence in English on her card.
+// It counts as no reason given, which the window says in one whole sentence.
+/// Why there is no answer, from the error the browser gave: its name, when it is one of the page's, and its words.
+#[cfg_attr(not(target_arch = "wasm32"), allow(dead_code))]
+fn unanswered(name: Option<&str>, said: String) -> String {
+    if name == Some("TypeError") { mailcraft_ui_egui::i18n::run_words::NO_REASON.to_string() } else { said }
+}
+
+// //// Neoffice — Neodesk's shell answers « Nora could not be reached » with no status when it met no answer itself: the
+// window's own sentence says it, in the person's language.
+/// What a call brought, as the window takes it: with no status nothing answered, and the host's words of it are not the
+/// person's to read.
+#[cfg_attr(not(target_arch = "wasm32"), allow(dead_code))]
+fn brought(status: u16, body: String) -> String {
+    if status == 0 { mailcraft_ui_egui::i18n::run_words::NO_REASON.to_string() } else { body }
+}
+
 #[cfg(target_arch = "wasm32")]
 pub use browser::{chat, dictation, opener, service, sorting};
 
@@ -270,7 +288,7 @@ mod browser {
             },
         };
         match reached {
-            Ok((status, body)) => NoraAnswer { id: call.id, status, body },
+            Ok((status, body)) => NoraAnswer { id: call.id, status, body: super::brought(status, body) },
             Err(why) => NoraAnswer { id: call.id, status: 0, body: why },
         }
     }
@@ -347,6 +365,14 @@ mod browser {
         said.chars().filter(|c| !c.is_control()).take(200).collect()
     }
 
+    // //// Neoffice — the browser's own words go to the console (see `unanswered` above).
+    /// Why a call that went out met no answer.
+    fn no_answer(e: &JsValue) -> String {
+        let said = reason(e);
+        log::warn!("no answer from Nora: {said}");
+        super::unanswered(e.dyn_ref::<js_sys::Error>().map(|e| String::from(e.name())).as_deref(), said)
+    }
+
     /// One call made by the host (`mailcraftNoraCall(method, argsJson)`), its answer read as a `fetch`'s.
     async fn call_host(owner: &JsValue, function: &js_sys::Function, method: &str, body: &str) -> Result<(u16, String), String> {
         let promise = function.call2(owner, &JsValue::from_str(method), &JsValue::from_str(body)).map_err(|e| reason(&e))?;
@@ -362,7 +388,7 @@ mod browser {
         if let (Some(w), Some(timer)) = (web_sys::window(), handle.get()) {
             w.clear_timeout_with_handle(timer);
         }
-        let answer = answer.map_err(|e| reason(&e))?;
+        let answer = answer.map_err(|e| no_answer(&e))?;
         if answer.as_string().as_deref() == Some(TIMED_OUT) {
             return Err(too_late());
         }
@@ -446,7 +472,7 @@ mod browser {
         // Not followed elsewhere with the page's token: a redirect is an error.
         js_sys::Reflect::set(&init, &JsValue::from_str("redirect"), &JsValue::from_str("error")).map_err(|e| reason(&e))?;
         init.set_signal(Some(signal));
-        let answer = JsFuture::from(window.fetch_with_str_and_init(url, &init)).await.map_err(|e| reason(&e))?;
+        let answer = JsFuture::from(window.fetch_with_str_and_init(url, &init)).await.map_err(|e| no_answer(&e))?;
         let response: web_sys::Response = answer.dyn_into().map_err(|_| "the answer is not a response".to_string())?;
         // Larger than taken, by what it says of itself: refused before a byte is read.
         let length = response.headers().get("Content-Length").ok().flatten().and_then(|v| v.trim().parse::<u64>().ok());
@@ -466,6 +492,22 @@ mod tests {
     use serde_json::json;
 
     use super::*;
+
+    // //// Neoffice — see `unanswered`.
+    /// A network that didn't answer is told by the browser in words of its own: never the person's to read. What the page
+    /// or the host says otherwise is kept.
+    #[test]
+    fn a_network_that_does_not_answer_has_no_words_of_the_browser() {
+        let none = mailcraft_ui_egui::i18n::run_words::NO_REASON;
+        for words in ["Failed to fetch", "Load failed", "NetworkError when attempting to fetch resource."] {
+            assert_eq!(unanswered(Some("TypeError"), words.into()), none, "{words}");
+        }
+        assert_eq!(unanswered(Some("Error"), "the host is closing".into()), "the host is closing");
+        assert_eq!(unanswered(None, none.into()), none);
+        assert_eq!(brought(0, "Nora could not be reached".into()), none, "the host's own way of saying it");
+        assert_eq!(brought(0, String::new()), none);
+        assert_eq!(brought(502, "Bad Gateway".into()), "Bad Gateway");
+    }
 
     #[test]
     fn the_address_asks_for_nora() {
