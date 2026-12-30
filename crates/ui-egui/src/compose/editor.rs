@@ -1800,6 +1800,17 @@ pub(crate) fn show_doc(app: &mut MailApp, ui: &mut Ui, which: Which, min_height:
                 }
                 // The Tab that brought the keyboard here (from the Subject line) is not a tab in the text.
                 Event::Key { key: Key::Tab, pressed: true, .. } if resp.gained_focus() => None,
+                // //// Neoffice — Shift+Tab with no list to go out of goes back to the Subject line, as in Outlook. The body keeps Tab for
+                // //// Neoffice — itself and Shift+Tab did nothing there, so the keyboard alone never left a reply for the buttons under it.
+                Event::Key { key: Key::Tab, pressed: true, modifiers, .. }
+                    if which == Which::Message && modifiers.shift_only() && !in_a_list(&layout, sel, plain) =>
+                {
+                    let subject = super::header_id(app.session.compose_id().unwrap_or_default(), "subject");
+                    if ctx.read_response(subject).is_some() {
+                        ctx.memory_mut(|m| m.request_focus(subject));
+                    }
+                    None
+                }
                 Event::Key { key, pressed: true, modifiers, .. } => {
                     let (asked, vertical) = key_press(&layout, &mut st, sel, plain, key, modifiers, page);
                     if !vertical {
@@ -2453,6 +2464,11 @@ fn paint_spelling(painter: &egui::Painter, p: &Para, at: egui::Pos2, span: std::
             break;
         }
     }
+}
+
+// //// Neoffice — added: what Shift+Tab goes out of (above).
+fn in_a_list(layout: &Layout, sel: Selection, plain: bool) -> bool {
+    !plain && layout.para_at(sel.head).is_some_and(|p| p.source.list != ListKind::None)
 }
 
 /// What a key does: the command, and whether it moved the caret up or down (which keeps the

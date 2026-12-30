@@ -32,10 +32,21 @@ pub(super) fn added(t: &Tokens) -> Color32 {
 #[derive(Default)]
 struct Out {
     act: Option<Act>,
+    /// It was pressed with the keyboard.
+    by_keyboard: bool,
     hits: Vec<(&'static str, Rect)>,
 }
 
 impl Out {
+    /// `resp`, when it is pressed, asks for `act`, which takes it away: the keyboard that pressed it goes where `act` leads.
+    fn asks(&mut self, resp: &Response, act: Act) {
+        if resp.clicked() {
+            pressed(resp);
+            self.by_keyboard = resp.has_focus();
+            self.act = Some(act);
+        }
+    }
+
     fn hit(&mut self, kind: &'static str, rect: Rect) {
         self.hits.push((kind, rect));
     }
@@ -118,6 +129,7 @@ pub(crate) fn pill(app: &mut MailApp, ui: &mut Ui, touch: bool) {
         (false, true) => tl!("Continue dictating"),
         (false, false) => tl!("Dictate"),
     };
+    let card_key = card.map(|card| card.key);
     let time = clock(app, ui).0;
     let words = if listening { format!("{word} {time}") } else { word.to_string() };
     let ink = match (listening, live) {
@@ -140,6 +152,7 @@ pub(crate) fn pill(app: &mut MailApp, ui: &mut Ui, touch: bool) {
     };
     let edge = if listening || touch { Stroke::NONE } else { Stroke::new(1.0, t.border_strong) };
     ui.painter().rect(r, radius, fill, edge, egui::StrokeKind::Inside);
+    look::focus_ring(ui.painter(), &t, r, radius, &resp);
     let mark = if touch { r.center() } else { pos2(r.min.x + 14.0 + icon / 2.0, r.center().y) };
     if listening {
         // A filled square, 10 of the 24 of the icon's grid.
@@ -153,6 +166,10 @@ pub(crate) fn pill(app: &mut MailApp, ui: &mut Ui, touch: bool) {
     let resp = if touch && !listening { resp.on_hover_text(word) } else { resp };
     // (Without the time, which would be read out each second. It keeps the keyboard while the words are written.)
     resp.widget_info(|| WidgetInfo::labeled(egui::Role::Button, live, word));
+    // (A dictation written down again: the link that asked for it is gone.)
+    if card_key.is_some_and(|key| writes(app, key)) {
+        hold(ui, &resp);
+    }
     if resp.clicked() {
         pressed(&resp);
         act(app, if listening { Act::Stop } else { Act::Speak });
@@ -204,6 +221,10 @@ pub(crate) fn card(app: &mut MailApp, ui: &mut Ui, narrow: bool) {
     if let Some(asked) = out.act {
         if !matches!(asked, Act::Edit(_)) {
             take_key(ui);
+        }
+        // (Put aside with the keyboard: the message has it back.)
+        if out.by_keyboard && asked == Act::Aside {
+            app.want_body_focus();
         }
         act(app, asked);
         ui.ctx().request_repaint();
@@ -271,11 +292,10 @@ fn head(app: &MailApp, ui: &mut Ui, t: &Tokens, card: &Card, busy: bool, out: &m
             let aside = crate::widgets::icon_button(ui, "close", tl!("Put aside"), 14.0, true);
             aside.widget_info(|| WidgetInfo::labeled(egui::Role::Button, true, tl!("Put aside")));
             out.hit("dictateAside", aside.rect);
-            if aside.clicked() {
-                out.act = Some(Act::Aside);
-            }
-            if several && link(ui, t, out, tl!("Previous dictation"), "dictatePrevious").clicked() {
-                out.act = Some(Act::Previous);
+            out.asks(&aside, Act::Aside);
+            if several {
+                let previous = link(ui, t, out, tl!("Previous dictation"), "dictatePrevious");
+                out.asks(&previous, Act::Previous);
             }
         });
     });
@@ -303,6 +323,7 @@ fn segment(ui: &mut Ui, t: &Tokens, out: &mut Out, words: &str, on: bool, hit: &
         (false, false) => Color32::TRANSPARENT,
     };
     ui.painter().rect_filled(r, 14.0, fill);
+    look::focus_ring(ui.painter(), t, r, 14.0, &resp);
     ui.painter().galley(r.center() - galley.size() / 2.0, galley, color);
     resp.widget_info(|| WidgetInfo::selected(egui::Role::Button, true, on, words));
     resp
@@ -411,11 +432,13 @@ fn said(ui: &mut Ui, t: &Tokens, card: &Card, line: &Line, alone: bool, out: &mu
         if !line.hint.is_empty() {
             say(ui, line.hint, regular(12.5), t.text_dim);
         }
-        if card.tape.is_some() && link(ui, t, out, tl!("Try again"), "dictateRetry").clicked() {
-            out.act = Some(Act::Retry);
+        if card.tape.is_some() {
+            let again = link(ui, t, out, tl!("Try again"), "dictateRetry");
+            out.asks(&again, Act::Retry);
         }
-        if alone && link(ui, t, out, tl!("Close"), "dictateAside").clicked() {
-            out.act = Some(Act::Aside);
+        if alone {
+            let close = link(ui, t, out, tl!("Close"), "dictateAside");
+            out.asks(&close, Act::Aside);
         }
     };
     ui.scope_builder(place, |ui| ui.horizontal_wrapped(row));
@@ -463,6 +486,7 @@ fn choice(ui: &mut Ui, t: &Tokens, out: &mut Out, words: &str, main: bool, narro
         (false, lit) => (if lit { t.hover } else { t.surface }, Stroke::new(1.0, t.border_strong)),
     };
     ui.painter().rect(r, r.height() / 2.0, fill, edge, egui::StrokeKind::Inside);
+    look::focus_ring(ui.painter(), t, r, r.height() / 2.0, &resp);
     let left = r.center().x - (galley.size().x + orb) / 2.0;
     if !main {
         look::orb(ui.painter(), Rect::from_center_size(pos2(left + 8.0, r.center().y), vec2(16.0, 16.0)), look::tone(t).orb);
@@ -483,11 +507,11 @@ fn kept(app: &MailApp, ui: &mut Ui, t: &Tokens, card: &Card, out: &mut Out) {
     };
     ui.horizontal_wrapped(|ui| {
         say(ui, words, regular(12.5), t.text_dim);
-        if link(ui, t, out, tl!("Review my dictation"), "dictateReview").clicked() {
-            out.act = Some(Act::Review);
-        }
-        if can_undo(app, card) && link(ui, t, out, tl!("Undo"), "dictateUndo").clicked() {
-            out.act = Some(Act::Undo);
+        let review = link(ui, t, out, tl!("Review my dictation"), "dictateReview");
+        out.asks(&review, Act::Review);
+        if can_undo(app, card) {
+            let undo = link(ui, t, out, tl!("Undo"), "dictateUndo");
+            out.asks(&undo, Act::Undo);
         }
     });
 }
@@ -496,6 +520,7 @@ fn link(ui: &mut Ui, t: &Tokens, out: &mut Out, words: &str, hit: &'static str) 
     let resp = ui.add(egui::Label::new(RichText::new(words).font(medium(12.5)).color(t.text).underline()).sense(Sense::click()));
     let resp = resp.on_hover_cursor(egui::CursorIcon::PointingHand);
     out.hit(hit, resp.rect);
+    look::focus_ring(ui.painter(), t, resp.rect.expand2(vec2(3.0, 1.0)), 4.0, &resp);
     resp.widget_info(|| WidgetInfo::labeled(egui::Role::Button, true, words));
     resp
 }

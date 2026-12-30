@@ -235,6 +235,24 @@ fn enter_goes_on_with_a_list_and_ends_it_on_an_empty_item() {
     assert_eq!(plain(&h), "Shopping:\nBread\nMilk\n");
 }
 
+// //// Neoffice — added: the keyboard alone leaves the text (editor.rs).
+#[test]
+fn shift_tab_leaves_the_text_for_the_subject_and_a_list_first() {
+    let mut h = writing();
+    type_in(&mut h, "Milk");
+    h.state_mut().run("format.bullets", json!({})).unwrap();
+    h.run_steps(2);
+    key_with(&mut h, Modifiers::SHIFT, Key::Tab);
+    assert_eq!(kinds(&h), [ListKind::None]);
+    assert!(editor::has_focus(&h.ctx), "out of the list first");
+    key_with(&mut h, Modifiers::SHIFT, Key::Tab);
+    let subject = super::header_id(h.state().session.compose_id().unwrap(), "subject");
+    assert_eq!(h.ctx.memory(|m| m.focused()), Some(subject));
+    assert_eq!(plain(&h), "Milk");
+    key(&mut h, Key::Tab);
+    assert!(editor::has_focus(&h.ctx), "and Tab goes back in it");
+}
+
 #[test]
 fn keyboard_capitalizes_first_words_and_undo_restores_the_original_case() {
     let mut h = writing();

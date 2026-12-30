@@ -105,6 +105,14 @@ pub(crate) enum State {
     Spinning,
 }
 
+/// The ring of the design system (`--focus-ring`) round what has the keyboard, `rect` with its corners of `radius`.
+pub(crate) fn focus_ring(painter: &Painter, t: &Tokens, rect: Rect, radius: f32, resp: &Response) {
+    if resp.has_focus() {
+        let ring = Color32::from_rgba_unmultiplied(0xF5, 0x5D, 0x1A, if t.dark { 107 } else { 97 });
+        painter.rect_stroke(rect.expand(1.5), radius + 1.5, Stroke::new(3.0, ring), egui::StrokeKind::Middle);
+    }
+}
+
 /// A pill of Nora's: `label` (already in the interface's language) after its mark, and a chevron when
 /// it opens a menu. Drawn in the `Ui`'s own layout (a wrapping row wraps it), labelled for the
 /// accessibility tree.
@@ -125,6 +133,7 @@ pub(crate) fn pill(ui: &mut Ui, t: &Tokens, label: &str, mark: Mark, menu: bool,
         let lit = state == State::Live && (resp.hovered() || resp.is_pointer_button_down_on());
         let painter = ui.painter();
         painter.rect(rect, PILL_H / 2.0, if lit { tone.hover } else { tone.fill }, Stroke::new(1.0, tone.border), egui::StrokeKind::Inside);
+        focus_ring(painter, t, rect, PILL_H / 2.0, &resp);
         let m = Rect::from_min_size(pos2(rect.min.x + 10.0, rect.min.y + 5.0), vec2(side, side));
         if state == State::Spinning {
             egui::Spinner::new().size(side).color(tone.text).paint_at(ui, m);

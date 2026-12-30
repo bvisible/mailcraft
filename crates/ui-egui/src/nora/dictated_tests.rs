@@ -817,3 +817,35 @@ fn dictated_screens() {
         shot(&mut h, "10-aside");
     }
 }
+
+#[test]
+fn taken_up_again_with_the_keyboard_it_has_the_keyboard_and_not_a_line_of_the_message() {
+    // (A message with no recipient yet: a keyboard that nothing has is its To line's.)
+    let (mut h, calls) = window(1280.0, |app| {
+        app.run("mail.new", json!({})).unwrap();
+    });
+    for link in ["Review my dictation", "Undo"] {
+        dictate(&mut h, &calls, SAID);
+        click(&mut h, "dictateInsert");
+        h.get_by_role_and_label(egui::accesskit::Role::Button, link).focus();
+        h.run_steps(2);
+        press(&mut h, egui::Key::Enter);
+        assert!(the_card(&h).open);
+        assert_eq!(keyboard(&h), Some(view::text_id(the_card(&h))), "{link}");
+        click(&mut h, "dictateAside");
+    }
+}
+
+#[test]
+fn put_aside_with_the_keyboard_it_gives_it_back_to_the_text() {
+    let (mut h, calls) = window(1280.0, |app| {
+        app.run("mail.new", json!({})).unwrap();
+    });
+    dictate(&mut h, &calls, SAID);
+    h.get_by_role_and_label(egui::accesskit::Role::Button, "Put aside").focus();
+    h.run_steps(2);
+    press(&mut h, egui::Key::Enter);
+    assert!(!the_card(&h).open);
+    assert!(crate::compose::editor::has_focus(&h.ctx));
+    assert_eq!(body(h.state()), "", "the key is not typed in it");
+}
