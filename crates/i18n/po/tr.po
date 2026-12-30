@@ -1268,6 +1268,11 @@ msgid "A sign-in with your own identity provider is never sent to Microsoft's or
 msgstr "Kendi kimlik sağlayıcınızla yapılan bir oturum açma asla Microsoft'un veya Google'ın posta sunucularına gönderilmez: yukarıdaki sunucuları kendi sunucularınızla değiştirin."
 
 #. interface
+#: crates/ui-egui/src/nora/dictated.rs
+msgid "A signature is open in File › Signatures: close it first."
+msgstr ""
+
+#. interface
 #: crates/ui-egui/src/nora/assist.rs
 msgid "A signature is open in File › Signatures: what Nora does would go into it. Close it first."
 msgstr ""
@@ -2170,6 +2175,11 @@ msgstr "Başkalarının Takvimlerini Okumaya İzin Ver"
 #, fuzzy
 msgid "Allow Sending from Shared Mailboxes"
 msgstr "Paylaşılan Posta Kutularından Göndermeye İzin Ver"
+
+#. interface
+#: crates/ui-egui/src/nora/dictated.rs
+msgid "Allow it for this page, then click Dictate."
+msgstr ""
 
 #. android
 #: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/Accounts.kt
@@ -4910,6 +4920,11 @@ msgid "Clear the flag"
 msgstr "Bayrağı temizle"
 
 #. interface
+#: crates/ui-egui/src/nora/dictated.rs
+msgid "Click Dictate to try again."
+msgstr ""
+
+#. interface
 #: crates/ui-egui/src/reading.rs
 msgid "Click for what {name} can be opened with; double-click to open it"
 msgstr ""
@@ -4957,7 +4972,7 @@ msgid "Clock"
 msgstr "Saat"
 
 #. android, interface, ribbon
-#: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/AttachmentsView.kt apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/CalendarEditor.kt apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/IncomingLayers.kt crates/ui-egui/src/account_setup.rs crates/ui-egui/src/account_setup/exchange.rs crates/ui-egui/src/compose.rs crates/ui-egui/src/compose/light.rs crates/ui-egui/src/dialogs.rs crates/ui-egui/src/exchanges_pane.rs crates/ui-egui/src/find_replace.rs crates/ui-egui/src/folder_properties.rs crates/ui-egui/src/forms.rs crates/ui-egui/src/import_pst.rs crates/ui-egui/src/mail_view/done.rs crates/ui-egui/src/mail_view/new_senders.rs crates/ui-egui/src/mail_view/reading_over.rs crates/ui-egui/src/mailbox_encryption.rs crates/ui-egui/src/meeting_dialogs.rs crates/ui-egui/src/meeting_dialogs/share.rs crates/ui-egui/src/merge_contacts.rs crates/ui-egui/src/nora/ask_bar.rs crates/ui-egui/src/nora/assist.rs crates/ui-egui/src/nora/ready.rs crates/ui-egui/src/nora/sorting_view.rs crates/ui-egui/src/nora/unwritten.rs crates/ui-egui/src/reminders.rs crates/ui-egui/src/report_problem.rs crates/ui-egui/src/ribbon.rs crates/ui-egui/src/senders.rs crates/ui-egui/src/spelling_dialog.rs crates/ui-egui/src/stream_correct.rs crates/ui-egui/src/symbol.rs crates/ui-egui/src/sync_panel.rs crates/ui-egui/src/tasks_view.rs crates/ui-egui/src/view_source.rs
+#: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/AttachmentsView.kt apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/CalendarEditor.kt apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/IncomingLayers.kt crates/ui-egui/src/account_setup.rs crates/ui-egui/src/account_setup/exchange.rs crates/ui-egui/src/compose.rs crates/ui-egui/src/compose/light.rs crates/ui-egui/src/dialogs.rs crates/ui-egui/src/exchanges_pane.rs crates/ui-egui/src/find_replace.rs crates/ui-egui/src/folder_properties.rs crates/ui-egui/src/forms.rs crates/ui-egui/src/import_pst.rs crates/ui-egui/src/mail_view/done.rs crates/ui-egui/src/mail_view/new_senders.rs crates/ui-egui/src/mail_view/reading_over.rs crates/ui-egui/src/mailbox_encryption.rs crates/ui-egui/src/meeting_dialogs.rs crates/ui-egui/src/meeting_dialogs/share.rs crates/ui-egui/src/merge_contacts.rs crates/ui-egui/src/nora/ask_bar.rs crates/ui-egui/src/nora/assist.rs crates/ui-egui/src/nora/dictated_view.rs crates/ui-egui/src/nora/ready.rs crates/ui-egui/src/nora/sorting_view.rs crates/ui-egui/src/nora/unwritten.rs crates/ui-egui/src/reminders.rs crates/ui-egui/src/report_problem.rs crates/ui-egui/src/ribbon.rs crates/ui-egui/src/senders.rs crates/ui-egui/src/spelling_dialog.rs crates/ui-egui/src/stream_correct.rs crates/ui-egui/src/symbol.rs crates/ui-egui/src/sync_panel.rs crates/ui-egui/src/tasks_view.rs crates/ui-egui/src/view_source.rs
 #, fuzzy
 msgid "Close"
 msgstr "Kapat"
@@ -5294,6 +5309,11 @@ msgstr "Devam Et"
 #, fuzzy
 msgid "Continue Without It"
 msgstr "Anahtar Olmadan Devam Et"
+
+#. interface
+#: crates/ui-egui/src/nora/dictated_view.rs
+msgid "Continue dictating"
+msgstr ""
 
 #. interface
 #: crates/ui-egui/src/reading.rs
@@ -6521,8 +6541,18 @@ msgid "Diagram"
 msgstr "Diyagram"
 
 #. interface
-#: crates/ui-egui/src/nora/assist.rs
+#: crates/ui-egui/src/nora/assist.rs crates/ui-egui/src/nora/dictated_view.rs
 msgid "Dictate"
+msgstr ""
+
+#. interface
+#: crates/ui-egui/src/nora/dictated_view.rs
+msgid "Dictation inserted. Your original text stays available while this page is open."
+msgstr ""
+
+#. interface
+#: crates/ui-egui/src/nora/dictated_view.rs
+msgid "Dictation put aside. It is not in the message."
 msgstr ""
 
 #. command label
@@ -9755,6 +9785,16 @@ msgid "I carry on tonight."
 msgstr ""
 
 #. interface
+#: crates/ui-egui/src/nora/dictated.rs
+msgid "I could not write what you said."
+msgstr ""
+
+#. interface
+#: crates/ui-egui/src/nora/answer.rs
+msgid "I could not write what you said: {reason}"
+msgstr ""
+
+#. interface
 #: crates/ui-egui/src/nora/sorting_view.rs
 msgid "I delete nothing."
 msgstr ""
@@ -9793,6 +9833,11 @@ msgid "I have not read any message of {address} yet: I read the new mail as it c
 msgstr ""
 
 #. interface
+#: crates/ui-egui/src/nora/dictated.rs
+msgid "I heard nothing."
+msgstr ""
+
+#. interface
 #: crates/ui-egui/src/nora/sorting_view.rs
 msgid "I need to read a little more of your mailbox for a plan by activity: I make it as soon as I have."
 msgstr ""
@@ -9800,6 +9845,11 @@ msgstr ""
 #. interface
 #: crates/ui-egui/src/nora/sorting_view.rs
 msgid "I read the last {days} days of {address}: {mails} messages."
+msgstr ""
+
+#. interface
+#: crates/ui-egui/src/nora/dictated_view.rs
+msgid "I stop by myself when you go quiet."
 msgstr ""
 
 #. interface
@@ -10477,6 +10527,16 @@ msgstr "Resim Ekle"
 #, fuzzy
 msgid "Insert a picture"
 msgstr "Resim ekle"
+
+#. interface
+#: crates/ui-egui/src/nora/dictated_view.rs
+msgid "Insert as is"
+msgstr ""
+
+#. interface
+#: crates/ui-egui/src/nora/dictated_view.rs
+msgid "Insert this version"
+msgstr ""
 
 #. interface
 #: crates/ui-egui/src/auto_replies.rs
@@ -11729,6 +11789,11 @@ msgstr ""
 #, fuzzy
 msgid "List {n}"
 msgstr "Liste {n}"
+
+#. interface
+#: crates/ui-egui/src/nora/dictated_view.rs
+msgid "Listening…"
+msgstr ""
 
 #. android, interface
 #: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/AttachmentsView.kt apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/CalendarScreen.kt apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/CalendarSpeech.kt apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/ComposerScreen.kt apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/MailListScreen.kt apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/PeopleScreen.kt apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/ReadingScreen.kt apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/TaskEditorScreen.kt apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/TasksScreen.kt apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/TodayScreen.kt crates/ui-egui/src/nav.rs
@@ -13765,6 +13830,11 @@ msgid "My commitments"
 msgstr ""
 
 #. interface
+#: crates/ui-egui/src/nora/dictated_view.rs
+msgid "My dictation"
+msgstr ""
+
+#. interface
 #: crates/ui-egui/src/account_setup/help.rs
 #, fuzzy
 msgid "My organisation has to approve MailCraft first: what to do"
@@ -14714,7 +14784,7 @@ msgid "No messages."
 msgstr "İleti yok."
 
 #. interface
-#: crates/ui-egui/src/nora/assist.rs
+#: crates/ui-egui/src/nora/assist.rs crates/ui-egui/src/nora/dictated.rs
 msgid "No microphone found on this computer."
 msgstr ""
 
@@ -15146,7 +15216,7 @@ msgid "Nora found no folder to propose by activity: explain it otherwise, or cho
 msgstr ""
 
 #. interface
-#: crates/ui-egui/src/nora/flow.rs
+#: crates/ui-egui/src/nora/dictated.rs crates/ui-egui/src/nora/flow.rs
 msgid "Nora found nothing to change."
 msgstr ""
 
@@ -15264,6 +15334,11 @@ msgstr ""
 #. interface
 #: crates/ui-egui/src/nora/sorting_view.rs
 msgid "Nora is reading {box}: {read} of {total} messages"
+msgstr ""
+
+#. interface
+#: crates/ui-egui/src/nora/dictated_view.rs
+msgid "Nora is reworking your text…"
 msgstr ""
 
 #. interface
@@ -15401,6 +15476,11 @@ msgstr ""
 #. interface
 #: crates/ui-egui/src/nora/unwritten.rs
 msgid "Nora's text is in no message yet"
+msgstr ""
+
+#. interface
+#: crates/ui-egui/src/nora/dictated_view.rs
+msgid "Nora's version"
 msgstr ""
 
 #. interface
@@ -17883,6 +17963,11 @@ msgstr "Önceki Ay"
 msgid "Previous Page"
 msgstr "Önceki Sayfa"
 
+#. interface
+#: crates/ui-egui/src/nora/dictated_view.rs
+msgid "Previous dictation"
+msgstr ""
+
 #. android
 #: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/MessageSwipe.kt
 #, fuzzy
@@ -18107,6 +18192,11 @@ msgstr "Mor"
 #, fuzzy
 msgid "Purple category"
 msgstr "Mor kategori"
+
+#. interface
+#: crates/ui-egui/src/nora/dictated_view.rs
+msgid "Put aside"
+msgstr ""
 
 #. interface
 #: crates/ui-egui/src/nora/sorting_view.rs
@@ -19377,6 +19467,11 @@ msgid "Review certificate…"
 msgstr "Sertifikayı incele…"
 
 #. interface
+#: crates/ui-egui/src/nora/dictated_view.rs
+msgid "Review my dictation"
+msgstr ""
+
+#. interface
 #: crates/ui-egui/src/account_setup/oauth_settings.rs
 #, fuzzy
 msgid "Revocation address (optional)"
@@ -19393,6 +19488,16 @@ msgstr "İptal durumu denetlenmedi."
 #, fuzzy
 msgid "Revocation:"
 msgstr "İptal durumu:"
+
+#. interface
+#: crates/ui-egui/src/nora/dictated_view.rs
+msgid "Rework again"
+msgstr ""
+
+#. interface
+#: crates/ui-egui/src/nora/dictated_view.rs
+msgid "Rework with Nora"
+msgstr ""
 
 #. ribbon location
 #: crates/ui-egui/src/lib.rs
@@ -22024,7 +22129,7 @@ msgid "Sign-ins in the system's credential store"
 msgstr "Sistemin kimlik bilgisi deposundaki oturum açma bilgileri"
 
 #. android, command label, interface, ribbon
-#: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/SettingsPages.kt crates/engine/src/cmd/compose.rs crates/ui-egui/src/compose/light.rs crates/ui-egui/src/ribbon.rs crates/ui-egui/src/signature_files.rs
+#: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/SettingsPages.kt crates/engine/src/cmd/compose.rs crates/ui-egui/src/compose/light.rs crates/ui-egui/src/ribbon.rs crates/ui-egui/src/ribbon/compose_row.rs crates/ui-egui/src/signature_files.rs
 #, fuzzy
 msgid "Signature"
 msgstr "İmza"
@@ -22628,7 +22733,7 @@ msgid "Still without an answer"
 msgstr ""
 
 #. android, interface
-#: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/SettingsPages.kt crates/ui-egui/src/nora/assist.rs crates/ui-egui/src/senders.rs crates/ui-egui/src/sync_panel.rs
+#: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/SettingsPages.kt crates/ui-egui/src/nora/assist.rs crates/ui-egui/src/nora/dictated_view.rs crates/ui-egui/src/senders.rs crates/ui-egui/src/sync_panel.rs
 #, fuzzy
 msgid "Stop"
 msgstr "Durdur"
@@ -22720,6 +22825,11 @@ msgstr "Durduruldu"
 #, fuzzy
 msgid "Stopped ({line})"
 msgstr "Durduruldu ({line})"
+
+#. interface
+#: crates/ui-egui/src/nora/assist.rs crates/ui-egui/src/nora/dictated.rs
+msgid "Stopped after 3 s of silence. Click the microphone to go on."
+msgstr ""
 
 #. interface
 #: crates/ui-egui/src/import_pst.rs
@@ -24854,6 +24964,11 @@ msgstr "İleti gövdesi, gönderenin oluşturduğu gibi açık bir sayfada çizi
 msgid "The message changed since Nora wrote in it: undo your own way with the message's Undo."
 msgstr ""
 
+#. interface
+#: crates/ui-egui/src/nora/dictated.rs
+msgid "The message changed since: use its own Undo."
+msgstr ""
+
 #. android
 #: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/ComposerScreen.kt
 #, fuzzy
@@ -24928,6 +25043,11 @@ msgstr "İleti artık orada değil"
 #, fuzzy
 msgid "The message says nothing of where it came from."
 msgstr "İleti nereden geldiği hakkında hiçbir şey söylemiyor."
+
+#. interface
+#: crates/ui-egui/src/nora/dictated.rs
+msgid "The message starts with its signature: leave a line above it first."
+msgstr ""
 
 #. interface
 #: crates/ui-egui/src/nora/assist.rs
@@ -25005,8 +25125,18 @@ msgid "The messages of the folder in view, as .mbox"
 msgstr "Görünümdeki klasörün iletileri, .mbox olarak"
 
 #. interface
+#: crates/ui-egui/src/nora/dictated.rs
+msgid "The microphone did not work."
+msgstr ""
+
+#. interface
 #: crates/ui-egui/src/nora/assist.rs
 msgid "The microphone is blocked. Allow it for this page, then try again."
+msgstr ""
+
+#. interface
+#: crates/ui-egui/src/nora/dictated.rs
+msgid "The microphone is refused."
 msgstr ""
 
 #. android
@@ -28671,10 +28801,15 @@ msgid "Try Signing In Again"
 msgstr "Yeniden Oturum Açmayı Dene"
 
 #. interface
-#: crates/ui-egui/src/account_setup/help.rs crates/ui-egui/src/backstage.rs crates/ui-egui/src/exchanges_pane.rs crates/ui-egui/src/nav.rs crates/ui-egui/src/nora/sorting_view.rs crates/ui-egui/src/reading/remote.rs crates/ui-egui/src/reading/unsubscribe.rs crates/ui-egui/src/report_problem.rs
+#: crates/ui-egui/src/account_setup/help.rs crates/ui-egui/src/backstage.rs crates/ui-egui/src/exchanges_pane.rs crates/ui-egui/src/nav.rs crates/ui-egui/src/nora/dictated_view.rs crates/ui-egui/src/nora/sorting_view.rs crates/ui-egui/src/reading/remote.rs crates/ui-egui/src/reading/unsubscribe.rs crates/ui-egui/src/report_problem.rs
 #, fuzzy
 msgid "Try again"
 msgstr "Yeniden dene"
+
+#. interface
+#: crates/ui-egui/src/nora/dictated.rs
+msgid "Try again, a little closer to the microphone."
+msgstr ""
 
 #. interface
 #: crates/ui-egui/src/nora/starters.rs
@@ -28830,7 +28965,7 @@ msgid "Underline"
 msgstr "Altı Çizili"
 
 #. android, command label, interface, name
-#: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/MailListScreen.kt crates/engine/src/cmd/edit.rs crates/ui-egui/src/light_chrome.rs crates/ui-egui/src/mail_view/done.rs crates/ui-egui/src/menubar.rs crates/ui-egui/src/nora/assist.rs crates/ui-egui/src/nora/sorting_view.rs crates/ui-egui/src/send_later.rs
+#: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/MailListScreen.kt crates/engine/src/cmd/edit.rs crates/ui-egui/src/light_chrome.rs crates/ui-egui/src/mail_view/done.rs crates/ui-egui/src/menubar.rs crates/ui-egui/src/nora/assist.rs crates/ui-egui/src/nora/dictated_view.rs crates/ui-egui/src/nora/sorting_view.rs crates/ui-egui/src/send_later.rs
 #, fuzzy
 msgid "Undo"
 msgstr "Geri Al"
@@ -30139,6 +30274,11 @@ msgid "Writing the mailbox in the clear…"
 msgstr "Posta kutusu şifrelenmeden yazılıyor…"
 
 #. interface
+#: crates/ui-egui/src/nora/dictated_view.rs
+msgid "Writing…"
+msgstr ""
+
+#. interface
 #: crates/ui-egui/src/forms.rs
 #, fuzzy
 msgid "YYYY-MM-DD"
@@ -30416,6 +30556,26 @@ msgstr "Sertifikalarınız ve anahtarlarınız"
 #, fuzzy
 msgid "Your data was removed"
 msgstr "Verileriniz kaldırıldı"
+
+#. interface
+#: crates/ui-egui/src/nora/dictated_view.rs
+msgid "Your dictation"
+msgstr ""
+
+#. interface
+#: crates/ui-egui/src/nora/dictated.rs
+msgid "Your dictation could not be put in the message. It stays here."
+msgstr ""
+
+#. interface
+#: crates/ui-egui/src/nora/dictated.rs
+msgid "Your dictation is kept: it comes back when you open this message again."
+msgstr ""
+
+#. interface
+#: crates/ui-egui/src/nora/dictated.rs
+msgid "Your dictation is not in the message yet. Insert it, or put it aside, then send."
+msgstr ""
 
 #. interface
 #: crates/ui-egui/src/account_setup/oauth_settings.rs
@@ -30703,6 +30863,11 @@ msgid "Your plan:"
 msgstr ""
 
 #. interface
+#: crates/ui-egui/src/nora/dictated.rs
+msgid "Your recording is kept."
+msgstr ""
+
+#. interface
 #: crates/ui-egui/src/nora/flow.rs
 msgid "Your reply starts with its signature: leave a line above it for Nora's draft, and ask her again."
 msgstr ""
@@ -30749,12 +30914,17 @@ msgid "Your text changed meanwhile: Nora's version wasn't put in."
 msgstr ""
 
 #. interface
+#: crates/ui-egui/src/nora/dictated_view.rs
+msgid "Your text is coming."
+msgstr ""
+
+#. interface
 #: crates/ui-egui/src/nora/assist.rs
 msgid "Your text is longer than Nora reads of it ({count} characters): she can't write over it whole, only above or after it."
 msgstr ""
 
 #. interface
-#: crates/ui-egui/src/nora/own_text.rs
+#: crates/ui-egui/src/nora/dictated.rs crates/ui-egui/src/nora/own_text.rs
 msgid "Your text is too long for Nora: {n} characters at most."
 msgstr ""
 
@@ -32299,7 +32469,7 @@ msgid "it takes the window off the message the owner is writing"
 msgstr "pencereyi, sahibinin yazmakta olduğu iletiden ayırır"
 
 #. interface
-#: crates/ui-egui/src/nora/assist.rs crates/ui-egui/src/nora/flow.rs crates/ui-egui/src/nora/ready.rs crates/ui-egui/src/nora/sorting.rs crates/ui-egui/src/reading/remote.rs
+#: crates/ui-egui/src/nora/assist.rs crates/ui-egui/src/nora/dictated.rs crates/ui-egui/src/nora/flow.rs crates/ui-egui/src/nora/ready.rs crates/ui-egui/src/nora/sorting.rs crates/ui-egui/src/reading/remote.rs
 #, fuzzy
 msgid "it took too long"
 msgstr "çok uzun sürdü"
@@ -34211,7 +34381,7 @@ msgid "the connection couldn't be set up"
 msgstr "bağlantı kurulamadı"
 
 #. interface
-#: crates/ui-egui/src/nora/assist.rs crates/ui-egui/src/nora/flow.rs crates/ui-egui/src/nora/ready.rs crates/ui-egui/src/nora/sorting.rs
+#: crates/ui-egui/src/nora/assist.rs crates/ui-egui/src/nora/dictated.rs crates/ui-egui/src/nora/flow.rs crates/ui-egui/src/nora/ready.rs crates/ui-egui/src/nora/sorting.rs
 msgid "the connection stopped before Nora answered"
 msgstr ""
 

@@ -133,11 +133,17 @@ msgstr "Ein Port ist eine Zahl von 1 bis 65535"
 msgid "A short note with the link to that page, to paste into mail or chat. MailCraft sends nothing itself."
 msgstr "Eine kurze Nachricht mit dem Link zu dieser Seite, zum Einfügen in eine E-Mail oder einen Chat. MailCraft sendet selbst nichts."
 
+msgid "A signature is open in File › Signatures: close it first."
+msgstr "Eine Signatur ist offen unter Datei › Signaturen: Schliessen Sie sie zuerst."
+
 msgid "A Teams meeting is made by an account's server, and this calendar is kept on this computer only."
 msgstr "Eine Teams-Besprechung wird vom Server des Kontos erstellt, und dieser Kalender wird nur auf diesem Computer aufbewahrt."
 
 msgid "Address book"
 msgstr "Adressbuch"
+
+msgid "Allow it for this page, then click Dictate."
+msgstr "Erlauben Sie es für diese Seite, dann klicken Sie auf «Diktieren»."
 
 msgid "An administrator can restore it."
 msgstr "Ein Administrator kann sie wiederherstellen."
@@ -235,6 +241,9 @@ msgstr "Mit dem Absender chatten"
 msgid "Chat with the Sender in Synk"
 msgstr "Mit dem Absender in Synk chatten"
 
+msgid "Click Dictate to try again."
+msgstr "Klicken Sie auf «Diktieren», um es erneut zu versuchen."
+
 msgid "Close Anyway"
 msgstr "Trotzdem schliessen"
 
@@ -243,6 +252,9 @@ msgstr "Zu sendende Kontaktänderungen"
 
 msgid "contacts"
 msgstr "Kontakte"
+
+msgid "Continue dictating"
+msgstr "Weiter diktieren"
 
 msgid "Correct"
 msgstr "Korrigieren"
@@ -324,6 +336,42 @@ msgstr "Dunkelrot"
 
 msgid "days"
 msgstr "Tage"
+
+msgid "Dictation inserted. Your original text stays available while this page is open."
+msgstr "Diktat eingefügt. Ihr ursprünglicher Text bleibt verfügbar, solange diese Seite offen ist."
+
+msgid "Dictation put aside. It is not in the message."
+msgstr "Diktat beiseitegelegt. Es ist nicht in der Nachricht."
+
+msgid "I could not write what you said."
+msgstr "Ich konnte nicht schreiben, was Sie gesagt haben."
+
+msgid "I could not write what you said: {reason}"
+msgstr "Ich konnte nicht schreiben, was Sie gesagt haben: {reason}"
+
+msgid "I heard nothing."
+msgstr "Ich habe nichts gehört."
+
+msgid "I stop by myself when you go quiet."
+msgstr "Ich halte selbst an, wenn Sie still sind."
+
+msgid "Insert as is"
+msgstr "Unverändert einfügen"
+
+msgid "Insert this version"
+msgstr "Diese Version einfügen"
+
+msgid "Listening…"
+msgstr "Ich höre zu…"
+
+msgid "My dictation"
+msgstr "Mein Diktat"
+
+msgid "Nora is reworking your text…"
+msgstr "Nora überarbeitet Ihren Text…"
+
+msgid "Nora's version"
+msgstr "Noras Version"
 
 msgid "permanently delete '{subject}'"
 msgstr "„{subject}“ endgültig löschen"
@@ -760,6 +808,9 @@ msgstr "Notiz anheften"
 msgid "Pinned notes"
 msgstr "Angeheftete Notizen"
 
+msgid "Previous dictation"
+msgstr "Vorheriges Diktat"
+
 msgid "Previous Month"
 msgstr "Vorheriger Monat"
 
@@ -768,6 +819,9 @@ msgstr "Violett"
 
 msgid "Purple category"
 msgstr "Kategorie Violett"
+
+msgid "Put aside"
+msgstr "Beiseitelegen"
 
 msgid "Read it back"
 msgstr "Nochmals durchlesen"
@@ -801,6 +855,15 @@ msgstr "Mit Nora antworten"
 
 msgid "Restart to update is the owner's click."
 msgstr "Das Neustarten zum Aktualisieren ist Sache Ihrer Organisation."
+
+msgid "Review my dictation"
+msgstr "Mein Diktat prüfen"
+
+msgid "Rework again"
+msgstr "Erneut überarbeiten"
+
+msgid "Rework with Nora"
+msgstr "Mit Nora überarbeiten"
 
 msgid "Right"
 msgstr "Rechts"
@@ -858,6 +921,9 @@ msgstr "Rechtschreibung und Grammatik Ihres Textes"
 
 msgid "Starting style analysis…"
 msgstr "Stilanalyse wird gestartet…"
+
+msgid "Stopped after 3 s of silence. Click the microphone to go on."
+msgstr "Nach 3 s Stille angehalten. Klicken Sie auf das Mikrofon, um weiterzumachen."
 
 msgid "Teal"
 msgstr "Petrol"
@@ -1048,6 +1114,9 @@ msgstr "das Postfach ist voll"
 msgid "the mailbox on the server is full"
 msgstr "das Postfach auf dem Server ist voll"
 
+msgid "The message changed since: use its own Undo."
+msgstr "Die Nachricht hat sich seither geändert: Verwenden Sie deren eigenes «Rückgängig»."
+
 msgid "The message didn't come from the server in time."
 msgstr "Die Nachricht ist nicht rechtzeitig vom Server eingetroffen."
 
@@ -1078,11 +1147,20 @@ msgstr "die Nachricht ist grösser, als der Server annimmt ({size})"
 msgid "the message is too large for the server"
 msgstr "die Nachricht ist für den Server zu gross"
 
+msgid "The message starts with its signature: leave a line above it first."
+msgstr "Die Nachricht beginnt mit ihrer Signatur: Lassen Sie zuerst oben eine Zeile frei."
+
 msgid "The message was closed before Nora's version came back."
 msgstr "Die Nachricht wurde geschlossen, bevor die Fassung von Nora zurückkam."
 
 msgid "The message's folder isn't known here yet: try again in a moment."
 msgstr "Der Ordner der Nachricht ist hier noch nicht bekannt: Versuchen Sie es gleich nochmals."
+
+msgid "The microphone did not work."
+msgstr "Das Mikrofon hat nicht funktioniert."
+
+msgid "The microphone is refused."
+msgstr "Der Zugriff auf das Mikrofon ist verweigert."
 
 msgid "The next read brings the server's card too."
 msgstr "Die nächste Abfrage holt auch die Karte des Servers."
@@ -1549,6 +1627,9 @@ msgstr "Übersetzen"
 msgid "Translated by Nora into {language}"
 msgstr "Von Nora übersetzt: {language}"
 
+msgid "Try again, a little closer to the microphone."
+msgstr "Versuchen Sie es noch einmal, etwas näher am Mikrofon."
+
 msgid "Turned off by your organisation"
 msgstr "Von Ihrer Organisation deaktiviert"
 
@@ -1600,6 +1681,9 @@ msgstr "Schreiben Sie Ihre Notiz…"
 msgid "Write your text first: Nora works on it."
 msgstr "Schreiben Sie zuerst Ihren Text: Nora kümmert sich darum."
 
+msgid "Writing…"
+msgstr "Ich schreibe…"
+
 msgid "Yearly"
 msgstr "Jährlich"
 
@@ -1618,6 +1702,18 @@ msgstr "Sie sind ohne Anmeldung von der Microsoft-Seite zurückgekehrt: Sie habe
 msgid "You may read this note, not change it."
 msgstr "Sie können diese Notiz lesen, aber nicht ändern."
 
+msgid "Your dictation"
+msgstr "Ihr Diktat"
+
+msgid "Your dictation could not be put in the message. It stays here."
+msgstr "Ihr Diktat konnte nicht in die Nachricht eingefügt werden. Es bleibt hier."
+
+msgid "Your dictation is kept: it comes back when you open this message again."
+msgstr "Ihr Diktat bleibt erhalten: Es erscheint wieder, wenn Sie diese Nachricht erneut öffnen."
+
+msgid "Your dictation is not in the message yet. Insert it, or put it aside, then send."
+msgstr "Ihr Diktat ist noch nicht in der Nachricht. Einfügen oder beiseitelegen, dann senden."
+
 msgid "your Neoffice session has ended. Reload the page and sign in again."
 msgstr "Ihre Neoffice-Sitzung ist beendet. Laden Sie die Seite neu und melden Sie sich erneut an."
 
@@ -1632,6 +1728,9 @@ msgstr "Danach lässt Ihre Organisation nur einen Administrator neue Programme g
 
 msgid "Your organisation's administrator has to approve this once"
 msgstr "Der Administrator Ihrer Organisation muss das einmal genehmigen"
+
+msgid "Your recording is kept."
+msgstr "Ihre Aufnahme bleibt erhalten."
 
 msgid "Your reply starts with its signature: leave a line above it for Nora's draft, and ask her again."
 msgstr "Ihre Antwort beginnt mit der Signatur: Lassen Sie darüber eine Zeile für Noras Entwurf frei und fragen Sie Nora erneut."
@@ -1650,6 +1749,9 @@ msgstr "Ihre Rechte erlauben Ihnen nicht, diesen Kontakt zu löschen"
 
 msgid "Your text changed meanwhile: Nora's version wasn't put in."
 msgstr "Ihr Text hat sich inzwischen geändert: Die Version von Nora wurde nicht eingefügt."
+
+msgid "Your text is coming."
+msgstr "Ihr Text kommt."
 
 msgid "Your text is too long for Nora: {n} characters at most."
 msgstr "Ihr Text ist für Nora zu lang: höchstens {n} Zeichen."

@@ -3,8 +3,9 @@
 // //// Neoffice — added file (no upstream equivalent): the message being written, as plain as the one read.
 
 //! In a hosting page's tab without the rows over the content (light_chrome.rs) a message is written as Spark has it: nothing over
-//! it but the way back and what it is; at its foot what Nora does with it, then one row: Send, the attachment, the text's format
-//! (« Aa », a row of its own when asked for, `ui.composeFormat`), the signature, a link, a picture; at its right « … », which has
+//! it but the way back and what it is; at its foot what Nora does with it, then one row: Send, the microphone (nora/dictated.rs), the
+//! attachment, the text's format (« Aa », a row of its own when asked for, `ui.composeFormat`), the signature, a link, a picture, as
+//! many of them as the row has room for; at its right « … », which has
 //! all the ribbon's tabs held (ribbon/compose_row.rs), and the bin. A window of its own keeps upstream's ribbon, as does the
 //! program that keeps its mail.
 
@@ -26,8 +27,11 @@ const FORMAT_H: f32 = 40.0;
 const SEND_H: f32 = 32.0;
 /// An icon of the foot.
 const ICON: f32 = 18.0;
-/// The narrowest foot that has the link and the picture beside the rest (they are behind « … » in a narrower one).
+/// The narrowest foot that has the link and the picture beside the rest (they are behind « … » in a narrower one, a phone's, whose
+/// microphone is a finger wide), the narrowest that has the signature, and the narrowest that has the text's format.
 const ROOMY: f32 = 460.0;
+const SIGNED: f32 = 360.0;
+const TIGHT: f32 = 290.0;
 
 /// Whether the message being written is shown so: in the window's own pane (`window` is `None`).
 pub(super) fn on(app: &MailApp, window: Option<u64>) -> bool {
@@ -149,6 +153,8 @@ pub(super) fn foot(app: &mut MailApp, ui: &mut Ui) {
             ui.spacing_mut().item_spacing = vec2(0.0, 0.0);
             ui.set_min_width(ui.available_width());
             if app.services.nora.is_some() {
+                let narrow = ui.available_width() < ROOMY;
+                crate::nora::assist::dictated::card(app, ui, narrow);
                 crate::nora::band_at_foot(app, ui);
             }
             if app.ui.compose_format {
@@ -168,6 +174,8 @@ fn actions(app: &mut MailApp, ui: &mut Ui, t: &Tokens, r: Rect) {
         ui.spacing_mut().item_spacing.x = 4.0;
         send(app, ui, t);
         crate::send_later::arrow(ui, app);
+        ui.add_space(4.0);
+        crate::nora::assist::dictated::pill(app, ui, r.width() < ROOMY);
         ui.add_space(6.0);
         if icon(app, ui, "attach", tl!("Attach"), "composeAttach").clicked() {
             let _ = app.run("ui.attach", json!({}));
@@ -175,20 +183,24 @@ fn actions(app: &mut MailApp, ui: &mut Ui, t: &Tokens, r: Rect) {
         if app.services.recent_attachments.is_some() {
             crate::recent_attachments::arrow(ui, app);
         }
-        let format = icon(app, ui, "font", tl!("Format Text"), "composeFormat");
-        if app.ui.compose_format {
-            // (On: the signal's line under it, as the window's other marks.)
-            let line = Rect::from_center_size(pos2(format.rect.center().x, format.rect.max.y + 2.0), vec2(16.0, 2.0));
-            ui.painter().rect_filled(line, 1.0, t.selection_edge);
+        if r.width() >= TIGHT {
+            let format = icon(app, ui, "font", tl!("Format Text"), "composeFormat");
+            if app.ui.compose_format {
+                // (On: the signal's line under it, as the window's other marks.)
+                let line = Rect::from_center_size(pos2(format.rect.center().x, format.rect.max.y + 2.0), vec2(16.0, 2.0));
+                ui.painter().rect_filled(line, 1.0, t.selection_edge);
+            }
+            if format.clicked() {
+                let _ = app.run("ui.composeFormat", json!({}));
+            }
         }
-        if format.clicked() {
-            let _ = app.run("ui.composeFormat", json!({}));
+        if r.width() >= SIGNED {
+            let signature = icon(app, ui, "signature", tl!("Signature"), "composeSignatures");
+            compose_row::popup(app, &signature, |ui, app| {
+                ui.set_min_width(200.0);
+                menu_contents(ui, app, Menu::Signature);
+            });
         }
-        let signature = icon(app, ui, "signature", tl!("Signature"), "composeSignatures");
-        compose_row::popup(app, &signature, |ui, app| {
-            ui.set_min_width(200.0);
-            menu_contents(ui, app, Menu::Signature);
-        });
         if r.width() >= ROOMY {
             for (name, said, command, hit) in
                 [("insertLink", tl!("Link"), "compose.link", "composeLink"), ("picture", tl!("Insert Picture"), "insert.picture", "composePicture")]
@@ -205,8 +217,14 @@ fn actions(app: &mut MailApp, ui: &mut Ui, t: &Tokens, r: Rect) {
             let _ = app.run("compose.discard", json!({}));
         }
         let more = icon(app, ui, "more", tl!("More"), "composeMore");
-        let roomy = r.width() >= ROOMY;
-        compose_row::popup(app, &more, |ui, app| compose_row::more(ui, app, roomy));
+        let foot = r.width();
+        compose_row::popup(app, &more, |ui, app| {
+            if foot < TIGHT && ui.button(tl!("Format Text")).clicked() {
+                let _ = app.run("ui.composeFormat", json!({}));
+                ui.close();
+            }
+            compose_row::more(ui, app, foot >= ROOMY, foot >= SIGNED);
+        });
     });
 }
 

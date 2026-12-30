@@ -234,6 +234,7 @@ impl MailApp {
     pub(crate) fn poll_nora(&mut self) {
         flow::poll(self);
         assist::poll(self);
+        assist::dictated::poll(self);
         ready::poll(self);
         sorting::poll(self);
     }

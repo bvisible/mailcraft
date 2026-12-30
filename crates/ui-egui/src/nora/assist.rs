@@ -284,7 +284,7 @@ pub(crate) fn in_message_place(app: &MailApp) -> bool {
 
 /// Whether the pane holds a text of Nora's that is in no message: leaving the page would lose it.
 pub(crate) fn holds_text(app: &MailApp) -> bool {
-    !app.nora.assist.unwritten.is_empty()
+    !app.nora.assist.unwritten.is_empty() || dictated::holds_text(app)
 }
 
 /// Whether what is typed goes into the pane's text box: the window's shortcuts don't run from it (Ctrl+Enter
@@ -911,6 +911,7 @@ fn voice_words() -> VoiceWords {
         denied: tl!("The microphone is blocked. Allow it for this page, then try again.").into(),
         no_microphone: tl!("No microphone found on this computer.").into(),
         failed: tl!("The dictation did not work. Try again, or type your request.").into(),
+        cut: tl!("Stopped after 3 s of silence. Click the microphone to go on.").into(),
     }
 }
 
@@ -1454,23 +1455,29 @@ fn select(app: &mut MailApp, text: &str, occurrence: u32) -> Result<Value, Strin
     Ok(json!({"selected": text, "from": from, "changed": false}))
 }
 
+/// Take `change` out of its message, if the message still is as it left it: whether it did. Never a step that is another's.
+fn take_back(app: &mut MailApp, change: &Change) -> bool {
+    let body = |app: &MailApp| app.session.composing_by_id(change.compose).map(|c| c.body.text().clone());
+    if body(app).as_ref() != Some(&change.after) {
+        return false;
+    }
+    // (In the message it went in, also when the person went back to another beside it.)
+    let _ = app.execute("compose.undo", json!({"compose": change.compose}));
+    // The step taken back must be that one: anything else is put back as it was.
+    let back = body(app);
+    let undone = back.as_ref() == Some(&change.before);
+    if !undone && back.as_ref() != Some(&change.after) {
+        let _ = app.execute("compose.redo", json!({"compose": change.compose}));
+    }
+    undone
+}
+
 /// The pane's Undo: Nora's last write taken back, only while the message it went into is still as she left it
 /// (the person's typing since is theirs, and the composer's own Undo is there for it).
 fn undo(app: &mut MailApp) -> Result<Value, String> {
     let Some(change) = app.nora.assist.changes.pop() else { return Err(tl!("Nora has written nothing here to take back.").to_string()) };
-    let body = |app: &MailApp| app.session.composing_by_id(change.compose).map(|c| c.body.text().clone());
-    let still = body(app);
-    if still.as_ref() != Some(&change.after) {
+    if !take_back(app, &change) {
         // What she wrote before lies under the person's typing too.
-        app.nora.assist.changes.clear();
-        return Err(tl!("The message changed since Nora wrote in it: undo your own way with the message's Undo.").to_string());
-    }
-    // (In the message she wrote in, also when the person went back to theirs beside it.)
-    app.execute("compose.undo", json!({"compose": change.compose}))?;
-    // The step taken back must be hers: anything else is put back as it was.
-    let back = body(app);
-    if back.as_ref() != Some(&change.before) {
-        let _ = app.execute("compose.redo", json!({"compose": change.compose}));
         app.nora.assist.changes.clear();
         return Err(tl!("The message changed since Nora wrote in it: undo your own way with the message's Undo.").to_string());
     }
@@ -1479,6 +1486,8 @@ fn undo(app: &mut MailApp) -> Result<Value, String> {
 
 #[path = "aim.rs"]
 pub(super) mod aim;
+#[path = "dictated.rs"]
+pub(crate) mod dictated;
 #[path = "unwritten.rs"]
 mod unwritten;
 

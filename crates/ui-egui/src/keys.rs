@@ -787,6 +787,10 @@ pub fn global_shortcuts(app: &mut MailApp, ctx: &egui::Context) {
     if crate::nora::assist::has_keys(app) {
         return;
     }
+    // //// Neoffice — Escape stops a dictation that listens, its words kept, before it closes the message they are for (nora/dictated.rs).
+    if crate::nora::assist::dictated::takes_escape(app, ctx) {
+        return;
+    }
     if !takes_commands(app) {
         // Escape closes File when it is on top: not when a dialog, a menu or a window is over
         // it, and not on the repeats of a held Escape (#393, #406).

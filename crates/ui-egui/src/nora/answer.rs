@@ -38,6 +38,8 @@ pub(crate) enum Task {
     Ready,
     /// « Trier avec Nora » ([`super::sorting`]).
     Sort,
+    /// Writing down what the person dictated ([`super::assist::dictated`]).
+    Dictation,
 }
 
 impl Task {
@@ -50,6 +52,7 @@ impl Task {
             Task::Style => tl!("Nora couldn't learn your style: {reason}"),
             Task::Ready => tl!("Nora couldn't prepare replies: {reason}"),
             Task::Sort => tl!("Nora couldn't do it: {reason}"),
+            Task::Dictation => tl!("I could not write what you said: {reason}"),
         };
         fmt(template, &[("reason", reason)])
     }
@@ -134,6 +137,20 @@ pub(crate) fn rewritten(answer: &NoraAnswer, field: &str) -> Result<Option<Strin
         Some(new) if new.contains(TRUNCATED) => Err(task.failed(tl!("the server cut the text short"))),
         Some(new) => bounded(new, task).map(Some),
         None => Err(task.failed(&reason(&body, answer.status))),
+    }
+}
+
+/// What the server wrote down of a dictation: `None` when it heard nothing in it; or what to tell the person.
+pub(crate) fn dictated(answer: &NoraAnswer) -> Result<Option<String>, String> {
+    let task = Task::Dictation;
+    let body = parse(answer, task)?;
+    if flag(&body, "success") != Some(true) {
+        let why = text(&body, "error").map_or_else(|| reason(&body, answer.status), clean);
+        return Err(task.failed(&why));
+    }
+    match text(&body, "text").filter(|words| !craft_nora::protocol::is_phantom_transcript(words)) {
+        Some(words) => bounded(words, task).map(Some),
+        None => Ok(None),
     }
 }
 

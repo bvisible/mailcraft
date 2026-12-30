@@ -9,7 +9,7 @@
 use egui::{Rect, Ui};
 use serde_json::json;
 
-use super::{Item, Menu, Tab, describe_tab, entry, format_text, group_entries, ribbon_popup, simplified};
+use super::{Item, Menu, Tab, describe_tab, entry, format_text, group_entries, menu_contents, ribbon_popup, simplified};
 use crate::MailApp;
 use crate::theme::Tokens;
 
@@ -44,9 +44,16 @@ pub(crate) fn groups(app: &MailApp, name: &str, keep: impl Fn(&str) -> bool) -> 
     tab
 }
 
-/// The menu of « … »; `roomy`: the foot has the link and the picture itself.
-pub(crate) fn more(ui: &mut Ui, app: &mut MailApp, roomy: bool) {
+/// The menu of « … »; `roomy`: the foot has the link and the picture itself; `signed`: and the signature.
+pub(crate) fn more(ui: &mut Ui, app: &mut MailApp, roomy: bool, signed: bool) {
     ui.set_min_width(220.0);
+    if !signed {
+        ui.menu_button(tl!("Signature"), |ui| {
+            ui.set_min_width(200.0);
+            menu_contents(ui, app, Menu::Signature);
+            app.hit.add("ribbonPopup", 0, ui.min_rect());
+        });
+    }
     if !roomy {
         crate::widgets::mi(ui, app, "Link", "compose.link", json!({}));
         crate::widgets::mi(ui, app, "Insert Picture", "insert.picture", json!({}));

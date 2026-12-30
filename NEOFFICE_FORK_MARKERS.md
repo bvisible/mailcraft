@@ -480,6 +480,15 @@ A file this fork adds says so in its first lines. `.github/workflows/neoffice-ma
   reply she opens while the person is writing another opens beside it, theirs untouched and one click away, and waits behind
   it while they type; a refusal is said to the person without her commands' names (craft-libs `8f393d60`,
   `with_refusal_words`).
+- `crates/ui-egui/src/nora/dictated.rs` and `nora/dictated_view.rs` (tests in `nora/dictated_tests.rs`) — a message dictated: the
+  microphone beside Send (in a window with the ribbon, in Nora's row under the subject), offered where the host carries a recording
+  to `nora.api.stt.transcribe`. What was said is never written in the message by itself: it stands on a card over the message's
+  actions, to read, to have reworked by Nora (« improve », the recipe of her row) and to insert, one step Undo takes back, at the
+  caret of the owner's own text. The dictation is kept beside her version and after it was inserted, as long as the page is open;
+  a Send waits while a dictation is neither inserted nor put aside, and leaving the page asks. The microphone is craft-nora-ui's
+  (`Voice`, craft-libs `ceebfd10`), which stops by itself after 3 s of silence. Marked hunks: `lib.rs` (Send held back, a message
+  that goes), `keys.rs` (Escape), `compose/editor.rs` (what was just inserted is lit), `compose/light.rs` and
+  `ribbon/compose_row.rs` (the foot: a phone's has the signature and the text's format behind « … »).
 - In a hosting page's tab (nothing kept here, `Session::keeps_local` false): the mark at the top left of the title bar is
   Neoffice's icon (`crates/ui-egui/src/host_mark.rs`, the hunk in `chrome.rs`), `assets/neoffice/neoffice-icon-64.png`,
   the design system's `assets/logo/favicon.png` (`bvisible/neoffice-design-system`) copied byte for byte, and the browser

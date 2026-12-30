@@ -61,6 +61,8 @@ serde_json = { workspace = true }
 toml = "1"
 
 [dev-dependencies]
+# //// Neoffice — the tests of a dictation (src/nora/dictated_tests.rs) hand the microphone a recording: there is none outside a browser.
+craft-nora-ui = { workspace = true, features = ["test-support"] }
 proptest = { workspace = true }
 tempfile = { workspace = true }
 toml = "1"

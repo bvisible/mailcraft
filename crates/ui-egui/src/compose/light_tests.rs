@@ -86,12 +86,30 @@ fn a_message_is_written_with_nothing_over_it_but_the_way_back_and_its_actions_at
 
 #[test]
 fn on_a_phone_everything_stays_in_the_window() {
-    let mut h = window(390.0, writing);
-    let screen = Rect::from_min_size(egui::Pos2::ZERO, vec2(390.0, 800.0));
-    for hit in ["composeBack", "composeSend", "composeAttach", "composeFormat", "composeMore", "composeDiscard", "noraAsk"] {
-        assert!(screen.contains_rect(at(&h, hit)), "{hit}: {:?}", at(&h, hit));
+    let microphone = |app: &mut MailApp| {
+        app.nora.dictated.speaks_in_tests();
+        writing(app);
+    };
+    // (The window's own menu takes 72 of them: a phone in a hosting page's own menu has the first, a window drawn that narrow the other.)
+    for (width, format) in [(440.0, true), (390.0, false)] {
+        let h = window(width, microphone);
+        let screen = Rect::from_min_size(egui::Pos2::ZERO, vec2(width, 800.0));
+        let row = ["composeSend", "dictate", "composeAttach", "composeFormat", "composeMore", "composeDiscard"];
+        let row: Vec<&str> = row.into_iter().filter(|hit| format || *hit != "composeFormat").collect();
+        for hit in row.iter().chain(&["composeBack", "noraAsk"]) {
+            assert!(screen.contains_rect(at(&h, hit)), "{hit}: {:?}", at(&h, hit));
+        }
+        for pair in row.windows(2) {
+            assert!(at(&h, pair[0]).max.x <= at(&h, pair[1]).min.x, "{pair:?} at {width}: {:?} {:?}", at(&h, pair[0]), at(&h, pair[1]));
+        }
+        assert!(!has(&h, "composeLink") && !has(&h, "composeSignatures"), "the link and the signature are behind « … »");
     }
-    assert!(at(&h, "composeSend").max.x < at(&h, "composeAttach").min.x && !has(&h, "composeLink"), "the link is behind « … »");
+    let mut h = window(440.0, microphone);
+    let screen = Rect::from_min_size(egui::Pos2::ZERO, vec2(440.0, 800.0));
+    click(&mut h, "composeMore");
+    let held = |word: &str| h.query_all_by_label_contains(word).count() > 0;
+    assert!(held("Signature") && held("Link"), "{:?}", h.state().hit.rect("ribbonPopup", 0));
+    click(&mut h, "composeMore");
     click(&mut h, "composeFormat");
     assert!(screen.contains_rect(at(&h, "composeFormatRow")));
 }

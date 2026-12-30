@@ -205,6 +205,8 @@ pub(crate) struct Nora {
     /// « Trier avec Nora »: what the server says of each mailbox's filing, the flow in her pane, the activation card
     /// ([`super::sorting`]).
     pub(crate) sorting: super::sorting::Sorting,
+    /// What the person dictated for the messages being written ([`super::assist::dictated`]).
+    pub(crate) dictated: super::assist::dictated::Dictated,
 }
 
 impl Nora {

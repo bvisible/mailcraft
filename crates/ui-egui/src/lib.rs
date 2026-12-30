@@ -3851,6 +3851,11 @@ impl MailApp {
         if nora::forward::too_soon(self, id, &params) {
             return Ok(json!({"pending": "cameForward"}));
         }
+        // //// Neoffice — what the person dictated and has not put in the message yet holds their Send back: it would go without it.
+        if let Some(why) = nora::assist::dictated::holds_back(self, id, &params) {
+            self.status(why.clone());
+            return Err(why);
+        }
         // (Whether one occurrence or the series was meant when a recurring item was opened.)
         let params = dialogs::as_opened(self, id, params);
         // A print's header in the interface language.
@@ -4282,6 +4287,8 @@ impl MailApp {
         let r = self.session.run(id, &params);
         // //// Neoffice — which message took the place of one that went (`nora/forward.rs`).
         nora::forward::note(self, &before);
+        // //// Neoffice — a message that goes takes what was dictated for it along (`nora/dictated.rs`).
+        nora::assist::dictated::after_command(self, id, &params);
         if r.is_ok() {
             signature_files::after_command(self, id, &params, signature_change);
         }

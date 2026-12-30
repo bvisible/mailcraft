@@ -1861,6 +1861,11 @@ pub(crate) fn show_doc(app: &mut MailApp, ui: &mut Ui, which: Which, min_height:
     // A signature's picture beside the text takes no height of its own: drawn while any of it shows.
     let first =
         layout.lead.filter(|&l| l < first && layout.paras.get(l).is_some_and(|p| origin.y + p.top + p.height() >= clip.min.y)).unwrap_or(first);
+    // //// Neoffice — the dictated text that just went in, lit for a moment (nora/dictated.rs).
+    let lit = if which == Which::Message { crate::nora::assist::dictated::lit(app) } else { None };
+    if lit.is_some() {
+        ctx.request_repaint_after(std::time::Duration::from_millis(100));
+    }
     let mut checks = 0;
     let mut marks = 0;
     let as_you_type = app.ui.check_spelling_as_you_type;
@@ -1872,6 +1877,10 @@ pub(crate) fn show_doc(app: &mut MailApp, ui: &mut Ui, which: Which, min_height:
         let at = origin + vec2(p.indent(), p.top);
         if !sel.is_empty() && sel.start() <= p.end() && sel.end() >= p.start {
             paint_selection(painter, p, at, sel, fill);
+        }
+        // //// Neoffice — (as the selection is drawn, on the design system's wash for a dictated text.)
+        if let Some((from, to)) = lit.filter(|(from, to)| *from <= p.end() && *to >= p.start) {
+            paint_selection(painter, p, at, Selection { anchor: from, head: to }, crate::nora::look::tone(&t).fill);
         }
         painter.galley(at, p.galley.clone(), t.text);
         if app.ui.show_formatting_marks {

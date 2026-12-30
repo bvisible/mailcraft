@@ -44,6 +44,11 @@ pub(crate) fn band(app: &mut MailApp, ui: &mut Ui, indent: f32) {
     let r = pills(app, ui, Margin { left: indent.clamp(0.0, 127.0) as i8, right: 12, top: 4, bottom: 4 }, false);
     let t = Tokens::get(ui.ctx());
     ui.painter().line_segment([pos2(r.min.x + 16.0, r.max.y), pos2(r.max.x - 12.0, r.max.y)], Stroke::new(1.0, t.border));
+    // What the person dictates for the message, over it.
+    egui::Frame::NONE.inner_margin(Margin { left: 16, right: 12, top: 0, bottom: 0 }).show(ui, |ui| {
+        let narrow = ui.available_width() < 420.0;
+        super::assist::dictated::card(app, ui, narrow);
+    });
 }
 
 /// The band at the foot of the message, over its actions.
@@ -102,6 +107,9 @@ fn pills(app: &mut MailApp, ui: &mut Ui, margin: Margin, foot: bool) -> egui::Re
                 if mine.show(app, ui, &t, app.nora.asking(Kind::Style), doing, tip) {
                     let _ = app.run(command, json!({}));
                 }
+            }
+            if !foot {
+                super::assist::dictated::pill(app, ui, false);
             }
             // What she is doing, or what came of it.
             if let Some(doing) = doing {

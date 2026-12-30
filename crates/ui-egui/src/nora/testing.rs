@@ -66,8 +66,13 @@ impl Calls {
     /// Every call so far, each one of the six methods (or of the ready replies' two) with a plain object of arguments,
     /// never a `cmd` (Neodesk's shell refuses it), and small.
     pub(crate) fn all_fit(&self) {
+        self.all_fit_but("");
+    }
+
+    /// [`Calls::all_fit`], leaving out the calls of `method`, whose arguments have their own test.
+    pub(crate) fn all_fit_but(&self, method: &str) {
         // The calls of « Trier avec Nora » have their own test (sorting_tests.rs): numbers and lists among their arguments.
-        for (call, _) in self.0.borrow().iter().filter(|(call, _)| !SORTING_METHODS.contains(&call.method)) {
+        for (call, _) in self.0.borrow().iter().filter(|(call, _)| call.method != method && !SORTING_METHODS.contains(&call.method)) {
             // (What `ui.noraSummarize` asks is asked in her conversation, as what is typed there.)
             let chat = call.method.starts_with("nora.api.chat.");
             assert!(chat || METHODS.contains(&call.method) || READY_METHODS.contains(&call.method), "{}", call.method);

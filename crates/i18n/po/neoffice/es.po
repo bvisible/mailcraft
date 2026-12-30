@@ -133,11 +133,17 @@ msgstr "Un puerto es un número del 1 al 65535"
 msgid "A short note with the link to that page, to paste into mail or chat. MailCraft sends nothing itself."
 msgstr "Un mensaje breve con el enlace a esta página, para pegar en un correo o en un chat. MailCraft no envía nada por sí mismo."
 
+msgid "A signature is open in File › Signatures: close it first."
+msgstr "Hay una firma abierta en Archivo › Firmas: ciérrela primero."
+
 msgid "A Teams meeting is made by an account's server, and this calendar is kept on this computer only."
 msgstr "Una reunión de Teams la crea el servidor de la cuenta, y este calendario solo se guarda en este equipo."
 
 msgid "Address book"
 msgstr "Libreta de direcciones"
+
+msgid "Allow it for this page, then click Dictate."
+msgstr "Permítalo para esta página y luego haga clic en «Dictar»."
 
 msgid "An administrator can restore it."
 msgstr "Un administrador puede restaurarlo."
@@ -238,6 +244,9 @@ msgstr "Chatear con el remitente"
 msgid "Chat with the Sender in Synk"
 msgstr "Chatear con el remitente en Synk"
 
+msgid "Click Dictate to try again."
+msgstr "Haga clic en «Dictar» para volver a intentarlo."
+
 msgid "Close Anyway"
 msgstr "Cerrar de todos modos"
 
@@ -246,6 +255,9 @@ msgstr "Modificaciones de contactos por enviar"
 
 msgid "contacts"
 msgstr "contactos"
+
+msgid "Continue dictating"
+msgstr "Seguir dictando"
 
 msgid "Correct"
 msgstr "Corregir"
@@ -327,6 +339,42 @@ msgstr "Rojo oscuro"
 
 msgid "days"
 msgstr "días"
+
+msgid "Dictation inserted. Your original text stays available while this page is open."
+msgstr "Dictado insertado. Su texto original sigue disponible mientras esta página esté abierta."
+
+msgid "Dictation put aside. It is not in the message."
+msgstr "Dictado dejado aparte. No está en el mensaje."
+
+msgid "I could not write what you said."
+msgstr "No pude escribir lo que dijo."
+
+msgid "I could not write what you said: {reason}"
+msgstr "No pude escribir lo que dijo: {reason}"
+
+msgid "I heard nothing."
+msgstr "No oí nada."
+
+msgid "I stop by myself when you go quiet."
+msgstr "Me detengo solo cuando usted se calla."
+
+msgid "Insert as is"
+msgstr "Insertar tal cual"
+
+msgid "Insert this version"
+msgstr "Insertar esta versión"
+
+msgid "Listening…"
+msgstr "Escuchando…"
+
+msgid "My dictation"
+msgstr "Mi dictado"
+
+msgid "Nora is reworking your text…"
+msgstr "Nora está reelaborando su texto…"
+
+msgid "Nora's version"
+msgstr "Versión de Nora"
 
 msgid "permanently delete '{subject}'"
 msgstr "eliminar definitivamente «{subject}»"
@@ -778,6 +826,9 @@ msgstr "Rosa"
 msgid "Pinned notes"
 msgstr "Notas ancladas"
 
+msgid "Previous dictation"
+msgstr "Dictado anterior"
+
 msgid "Previous Month"
 msgstr "Mes anterior"
 
@@ -786,6 +837,9 @@ msgstr "Morado"
 
 msgid "Purple category"
 msgstr "Categoría morada"
+
+msgid "Put aside"
+msgstr "Dejar aparte"
 
 msgid "Read it back"
 msgstr "Vuelva a leerlo"
@@ -819,6 +873,15 @@ msgstr "Responder con Nora"
 
 msgid "Restart to update is the owner's click."
 msgstr "Reiniciar para actualizar corresponde a su organización."
+
+msgid "Review my dictation"
+msgstr "Revisar mi dictado"
+
+msgid "Rework again"
+msgstr "Reelaborar de nuevo"
+
+msgid "Rework with Nora"
+msgstr "Reelaborar con Nora"
 
 msgid "Right"
 msgstr "A la derecha"
@@ -876,6 +939,9 @@ msgstr "Ortografía y gramática de su texto"
 
 msgid "Starting style analysis…"
 msgstr "Iniciando el análisis del estilo…"
+
+msgid "Stopped after 3 s of silence. Click the microphone to go on."
+msgstr "Detenido tras 3 s de silencio. Haga clic en el micrófono para continuar."
 
 msgid "Teal"
 msgstr "Verde azulado"
@@ -1066,6 +1132,9 @@ msgstr "el buzón está lleno"
 msgid "the mailbox on the server is full"
 msgstr "el buzón del servidor está lleno"
 
+msgid "The message changed since: use its own Undo."
+msgstr "El mensaje ha cambiado desde entonces: use su propio «Deshacer»."
+
 msgid "The message didn't come from the server in time."
 msgstr "El mensaje no llegó del servidor a tiempo."
 
@@ -1096,11 +1165,20 @@ msgstr "el mensaje es mayor de lo que admite el servidor ({size})"
 msgid "the message is too large for the server"
 msgstr "el mensaje es demasiado grande para el servidor"
 
+msgid "The message starts with its signature: leave a line above it first."
+msgstr "El mensaje empieza con su firma: deje primero una línea encima."
+
 msgid "The message was closed before Nora's version came back."
 msgstr "El mensaje se cerró antes de que llegara la versión de Nora."
 
 msgid "The message's folder isn't known here yet: try again in a moment."
 msgstr "La carpeta del mensaje aún no se conoce aquí: vuelva a intentarlo en un momento."
+
+msgid "The microphone did not work."
+msgstr "El micrófono no funcionó."
+
+msgid "The microphone is refused."
+msgstr "Se ha denegado el micrófono."
 
 msgid "The next read brings the server's card too."
 msgstr "La próxima lectura traerá también la ficha del servidor."
@@ -1567,6 +1645,9 @@ msgstr "Traducir"
 msgid "Translated by Nora into {language}"
 msgstr "Traducido por Nora: {language}"
 
+msgid "Try again, a little closer to the microphone."
+msgstr "Inténtelo de nuevo, un poco más cerca del micrófono."
+
 msgid "Turned off by your organisation"
 msgstr "Desactivado por su organización"
 
@@ -1618,6 +1699,9 @@ msgstr "Escriba su nota…"
 msgid "Write your text first: Nora works on it."
 msgstr "Escriba primero su texto: Nora se ocupa de ello."
 
+msgid "Writing…"
+msgstr "Escribiendo…"
+
 msgid "Yearly"
 msgstr "Anual"
 
@@ -1636,6 +1720,18 @@ msgstr "Ha vuelto de la página de Microsoft sin iniciar sesión: allí rechazó
 msgid "You may read this note, not change it."
 msgstr "Puede leer esta nota, pero no modificarla."
 
+msgid "Your dictation"
+msgstr "Su dictado"
+
+msgid "Your dictation could not be put in the message. It stays here."
+msgstr "Su dictado no se pudo poner en el mensaje. Se queda aquí."
+
+msgid "Your dictation is kept: it comes back when you open this message again."
+msgstr "Su dictado se conserva: vuelve cuando abra de nuevo este mensaje."
+
+msgid "Your dictation is not in the message yet. Insert it, or put it aside, then send."
+msgstr "Su dictado todavía no está en el mensaje. Insértelo o déjelo aparte, y luego envíe."
+
 msgid "your Neoffice session has ended. Reload the page and sign in again."
 msgstr "su sesión de Neoffice ha terminado. Actualice la página e inicie sesión de nuevo."
 
@@ -1650,6 +1746,9 @@ msgstr "Después, su organización solo permite a un administrador aprobar un nu
 
 msgid "Your organisation's administrator has to approve this once"
 msgstr "El administrador de su organización debe aprobarlo una vez"
+
+msgid "Your recording is kept."
+msgstr "Su grabación se conserva."
 
 msgid "Your reply starts with its signature: leave a line above it for Nora's draft, and ask her again."
 msgstr "Su respuesta empieza con su firma: deje una línea encima para el borrador de Nora, y vuelva a pedírselo."
@@ -1668,6 +1767,9 @@ msgstr "Sus derechos no le permiten eliminar este contacto"
 
 msgid "Your text changed meanwhile: Nora's version wasn't put in."
 msgstr "Su texto cambió entretanto: la versión de Nora no se insertó."
+
+msgid "Your text is coming."
+msgstr "Su texto llega."
 
 msgid "Your text is too long for Nora: {n} characters at most."
 msgstr "Su texto es demasiado largo para Nora: {n} caracteres como máximo."

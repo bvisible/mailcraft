@@ -6,8 +6,56 @@ msgstr ""
 "Content-Type: text/plain; charset=UTF-8\n"
 "Plural-Forms: nplurals=2; plural=(n != 1);\n"
 
+msgid "A signature is open in File › Signatures: close it first."
+msgstr "Er staat een handtekening open onder Bestand › Handtekeningen: sluit die eerst."
+
+msgid "Allow it for this page, then click Dictate."
+msgstr "Sta het toe voor deze pagina en klik dan op «Dicteren»."
+
+msgid "Click Dictate to try again."
+msgstr "Klik op «Dicteren» om het opnieuw te proberen."
+
+msgid "Continue dictating"
+msgstr "Verder dicteren"
+
+msgid "Dictation inserted. Your original text stays available while this page is open."
+msgstr "Dictaat ingevoegd. Uw oorspronkelijke tekst blijft beschikbaar zolang deze pagina open is."
+
+msgid "Dictation put aside. It is not in the message."
+msgstr "Dictaat opzijgezet. Het staat niet in het bericht."
+
+msgid "I could not write what you said."
+msgstr "Ik kon niet schrijven wat u zei."
+
+msgid "I could not write what you said: {reason}"
+msgstr "Ik kon niet schrijven wat u zei: {reason}"
+
+msgid "I heard nothing."
+msgstr "Ik heb niets gehoord."
+
+msgid "I stop by myself when you go quiet."
+msgstr "Ik stop vanzelf wanneer u stil bent."
+
+msgid "Insert as is"
+msgstr "Ongewijzigd invoegen"
+
+msgid "Insert this version"
+msgstr "Deze versie invoegen"
+
+msgid "Listening…"
+msgstr "Ik luister…"
+
 msgid "Main"
 msgstr "Primair"
+
+msgid "My dictation"
+msgstr "Mijn dictaat"
+
+msgid "Nora is reworking your text…"
+msgstr "Nora herwerkt uw tekst…"
+
+msgid "Nora's version"
+msgstr "Versie van Nora"
 
 msgid "Notifications"
 msgstr "Meldingen"
@@ -21,6 +69,21 @@ msgstr "Alles archiveren ({count})"
 msgid "Archive {count} messages?"
 msgstr "{count} berichten archiveren?"
 
+msgid "Previous dictation"
+msgstr "Vorig dictaat"
+
+msgid "Put aside"
+msgstr "Opzijzetten"
+
+msgid "Review my dictation"
+msgstr "Mijn dictaat bekijken"
+
+msgid "Rework again"
+msgstr "Opnieuw herwerken"
+
+msgid "Rework with Nora"
+msgstr "Herwerken met Nora"
+
 msgid "Select all"
 msgstr "Alles selecteren"
 
@@ -29,6 +92,24 @@ msgstr "Selectie wissen"
 
 msgid "Set Streams"
 msgstr "Streams instellen"
+
+msgid "Stopped after 3 s of silence. Click the microphone to go on."
+msgstr "Gestopt na 3 s stilte. Klik op de microfoon om verder te gaan."
+
+msgid "The message changed since: use its own Undo."
+msgstr "Het bericht is sindsdien veranderd: gebruik de eigen «Ongedaan maken»."
+
+msgid "The message starts with its signature: leave a line above it first."
+msgstr "Het bericht begint met de handtekening: laat er eerst een regel boven vrij."
+
+msgid "The microphone did not work."
+msgstr "De microfoon werkte niet."
+
+msgid "The microphone is refused."
+msgstr "De toegang tot de microfoon is geweigerd."
+
+msgid "Try again, a little closer to the microphone."
+msgstr "Probeer het opnieuw, iets dichter bij de microfoon."
 
 # The words of Nora's pane since craft-libs 32473870 (its own head, greeting and line of what she is doing; the
 # microphone's, for the day the pane offers it).
@@ -270,11 +351,26 @@ msgstr "Inschakelen en het plan bekijken"
 msgid "Undo this filing"
 msgstr "Dit ordenen ongedaan maken"
 
+msgid "Writing…"
+msgstr "Ik schrijf…"
+
 msgid "You moved “{folder}”: I remember this folder."
 msgstr "U hebt “{folder}” verplaatst: ik onthoud deze map."
 
 msgid "You read this mailbox: only the person in charge of it changes how Nora files it."
 msgstr "U leest deze postbus: alleen de verantwoordelijke ervan wijzigt hoe Nora hem ordent."
+
+msgid "Your dictation"
+msgstr "Uw dictaat"
+
+msgid "Your dictation could not be put in the message. It stays here."
+msgstr "Uw dictaat kon niet in het bericht worden geplaatst. Het blijft hier."
+
+msgid "Your dictation is kept: it comes back when you open this message again."
+msgstr "Uw dictaat wordt bewaard: het komt terug wanneer u dit bericht opnieuw opent."
+
+msgid "Your dictation is not in the message yet. Insert it, or put it aside, then send."
+msgstr "Uw dictaat staat nog niet in het bericht. Voeg het in of zet het opzij en verstuur dan."
 
 msgid "Your plan, validated on {date}:"
 msgstr "Uw plan, goedgekeurd op {date}:"
@@ -290,6 +386,12 @@ msgstr "gedeeltelijk teruggedraaid"
 
 msgid "undone"
 msgstr "teruggedraaid"
+
+msgid "Your recording is kept."
+msgstr "Uw opname wordt bewaard."
+
+msgid "Your text is coming."
+msgstr "Uw tekst komt eraan."
 
 msgid "{every} · next run at {time}"
 msgstr "{every} · volgende ronde om {time}"

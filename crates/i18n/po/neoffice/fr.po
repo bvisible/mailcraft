@@ -7,6 +7,108 @@ msgstr ""
 "Content-Type: text/plain; charset=UTF-8\n"
 "Plural-Forms: nplurals=2; plural=(n > 1);\n"
 
+msgid "A signature is open in File › Signatures: close it first."
+msgstr "Une signature est ouverte dans Fichier › Signatures : fermez-la d’abord."
+
+msgid "Allow it for this page, then click Dictate."
+msgstr "Autorisez-le pour cette page, puis cliquez sur « Dicter »."
+
+msgid "Click Dictate to try again."
+msgstr "Cliquez sur « Dicter » pour réessayer."
+
+msgid "Continue dictating"
+msgstr "Continuer à dicter"
+
+msgid "Dictation inserted. Your original text stays available while this page is open."
+msgstr "Dictée insérée. Votre texte d’origine reste disponible tant que cette page est ouverte."
+
+msgid "Dictation put aside. It is not in the message."
+msgstr "Dictée mise de côté. Elle n’est pas dans le message."
+
+msgid "I could not write what you said."
+msgstr "Je n’ai pas pu écrire ce que vous avez dit."
+
+msgid "I could not write what you said: {reason}"
+msgstr "Je n’ai pas pu écrire ce que vous avez dit : {reason}"
+
+msgid "I heard nothing."
+msgstr "Je n’ai rien entendu."
+
+msgid "I stop by myself when you go quiet."
+msgstr "Je m’arrête seul quand vous vous taisez."
+
+msgid "Insert as is"
+msgstr "Insérer tel quel"
+
+msgid "Insert this version"
+msgstr "Insérer cette version"
+
+msgid "Listening…"
+msgstr "J’écoute…"
+
+msgid "My dictation"
+msgstr "Ma dictée"
+
+msgid "Nora is reworking your text…"
+msgstr "Nora retravaille votre texte…"
+
+msgid "Nora's version"
+msgstr "Version de Nora"
+
+msgid "Previous dictation"
+msgstr "Dictée précédente"
+
+msgid "Put aside"
+msgstr "Mettre de côté"
+
+msgid "Review my dictation"
+msgstr "Revoir ma dictée"
+
+msgid "Rework again"
+msgstr "Retravailler encore"
+
+msgid "Rework with Nora"
+msgstr "Retravailler avec Nora"
+
+msgid "Stopped after 3 s of silence. Click the microphone to go on."
+msgstr "Coupé après 3 s de silence. Un clic sur le micro continue."
+
+msgid "The message changed since: use its own Undo."
+msgstr "Le message a changé depuis : utilisez son « Annuler »."
+
+msgid "The message starts with its signature: leave a line above it first."
+msgstr "Le message commence par sa signature : laissez d’abord une ligne au-dessus."
+
+msgid "The microphone did not work."
+msgstr "Le micro n’a pas fonctionné."
+
+msgid "The microphone is refused."
+msgstr "Le micro est refusé."
+
+msgid "Try again, a little closer to the microphone."
+msgstr "Réessayez, un peu plus près du micro."
+
+msgid "Writing…"
+msgstr "J’écris…"
+
+msgid "Your dictation"
+msgstr "Votre dictée"
+
+msgid "Your dictation could not be put in the message. It stays here."
+msgstr "Votre dictée n’a pas pu être mise dans le message. Elle reste ici."
+
+msgid "Your dictation is kept: it comes back when you open this message again."
+msgstr "Votre dictée est gardée : elle revient quand vous rouvrez ce message."
+
+msgid "Your dictation is not in the message yet. Insert it, or put it aside, then send."
+msgstr "Votre dictée n’est pas encore dans le message. Insérez-la ou mettez-la de côté, puis envoyez."
+
+msgid "Your recording is kept."
+msgstr "Votre enregistrement est gardé."
+
+msgid "Your text is coming."
+msgstr "Votre texte arrive."
+
 # A numeric date day first, with dots, as in Switzerland (`21.10.2026`).
 msgid "{month}/{day}/{year}"
 msgstr "{day}.{month}.{year}"

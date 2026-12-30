@@ -42,6 +42,14 @@ pub(crate) fn own_text(body: &RichText) -> OwnText {
     OwnText { text: given.trim_end().to_string(), chars }
 }
 
+/// How far into the body the person writes: the characters before the first paragraph that isn't their own text, the blank ones under
+/// it counted. `None` when the body starts with one that isn't.
+pub(crate) fn room(body: &RichText) -> Option<usize> {
+    let end = own_end(body.paragraphs());
+    let own = body.paragraphs().iter().take(end).map(Paragraph::chars).sum::<usize>();
+    (end > 0).then(|| own.saturating_add(end.saturating_sub(1)))
+}
+
 /// The first paragraph that isn't the person's own text, or the number of paragraphs.
 fn own_end(paragraphs: &[Paragraph]) -> usize {
     for (i, p) in paragraphs.iter().enumerate() {
