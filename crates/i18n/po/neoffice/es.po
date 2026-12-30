@@ -22,6 +22,21 @@ msgstr "«{title}» del {day} se quitará del calendario «{calendar}»."
 msgid "\"{title}\" will be removed from Neoffice's notes."
 msgstr "«{title}» se eliminará de las notas de Neoffice."
 
+msgid "A dictation from a message you closed is kept here."
+msgstr "Aquí se conserva un dictado de un mensaje que cerró."
+
+msgid "Nora couldn't be reached."
+msgstr "No se pudo contactar con Nora."
+
+msgid "The microphone stopped when you left this page: what you were saying was not kept."
+msgstr "El micrófono se detuvo al salir de esta página: lo que estaba diciendo no se conservó."
+
+msgid "What you said is not written down yet. Try again or close it, then send."
+msgstr "Lo que dijo todavía no está escrito. Vuelva a intentarlo o ciérrelo, y luego envíe el mensaje."
+
+msgid "Your dictation is kept: it comes back in your next new message."
+msgstr "Su dictado se conserva: vuelve en su próximo mensaje nuevo."
+
 msgid "'{subject}' may have been sent, although it was taken out of the Outbox meanwhile. Look in Sent."
 msgstr "«{subject}» puede que se haya enviado, aunque entretanto se haya sacado de la Bandeja de salida. Consulte la carpeta Enviado."
 
@@ -142,8 +157,8 @@ msgstr "Una reunión de Teams la crea el servidor de la cuenta, y este calendari
 msgid "Address book"
 msgstr "Libreta de direcciones"
 
-msgid "Allow it for this page, then click Dictate."
-msgstr "Permítalo para esta página y luego haga clic en «Dictar»."
+msgid "Allow it for this page, then click the microphone."
+msgstr "Permítalo para esta página y luego haga clic en el micrófono."
 
 msgid "An administrator can restore it."
 msgstr "Un administrador puede restaurarlo."
@@ -244,8 +259,8 @@ msgstr "Chatear con el remitente"
 msgid "Chat with the Sender in Synk"
 msgstr "Chatear con el remitente en Synk"
 
-msgid "Click Dictate to try again."
-msgstr "Haga clic en «Dictar» para volver a intentarlo."
+msgid "Click the microphone to try again."
+msgstr "Haga clic en el micrófono para volver a intentarlo."
 
 msgid "Close Anyway"
 msgstr "Cerrar de todos modos"

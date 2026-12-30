@@ -111,6 +111,7 @@ pub(crate) fn card(app: &mut MailApp, ui: &mut Ui, narrow: bool) {
     let (key, listening) = (card.key, listens(app, card.key));
     if listening {
         app.nora.dictated.voice.drawn(ui.ctx());
+        app.nora.dictated.drawn = true;
     }
     let t = Tokens::get(ui.ctx());
     let mut out = Out::default();
@@ -329,14 +330,17 @@ fn ring(ui: &Ui, t: &Tokens, center: egui::Pos2, left: f32) {
 
 /// The line of what went wrong, or of why it stopped; `alone`: with no text under it, it has the way out itself.
 fn said(ui: &mut Ui, t: &Tokens, card: &Card, line: &Line, alone: bool, out: &mut Out) {
+    let mut place = egui::UiBuilder::new();
     if let Some(since) = line.since {
         let left = CUT_SAID_MS - (now_ms() - since);
-        if left <= 0.0 {
-            return;
+        if left > 0.0 {
+            ui.ctx().request_repaint_after(std::time::Duration::from_millis(left as u64 + 20));
+        } else {
+            // Its place stays: nothing of the card moves under the pointer by itself.
+            place = place.invisible();
         }
-        ui.ctx().request_repaint_after(std::time::Duration::from_millis(left as u64 + 20));
     }
-    ui.horizontal_wrapped(|ui| {
+    let row = |ui: &mut Ui| {
         let color = if line.error { t.red } else { t.accent_text };
         say(ui, &line.text, medium(13.0), color);
         if !line.hint.is_empty() {
@@ -348,7 +352,8 @@ fn said(ui: &mut Ui, t: &Tokens, card: &Card, line: &Line, alone: bool, out: &mu
         if alone && link(ui, t, out, tl!("Close"), "dictateAside").clicked() {
             out.act = Some(Act::Aside);
         }
-    });
+    };
+    ui.scope_builder(place, |ui| ui.horizontal_wrapped(row));
 }
 
 /// The two choices: Nora's hand on it, or in the message as it reads.
@@ -402,6 +407,8 @@ fn choice(ui: &mut Ui, t: &Tokens, out: &mut Out, words: &str, main: bool, narro
 fn kept(app: &MailApp, ui: &mut Ui, t: &Tokens, card: &Card, out: &mut Out) {
     let words = if card.put.is_some() {
         tl!("Dictation inserted. Your original text stays available while this page is open.")
+    } else if card.stray {
+        tl!("A dictation from a message you closed is kept here.")
     } else {
         tl!("Dictation put aside. It is not in the message.")
     };

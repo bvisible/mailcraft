@@ -60,6 +60,9 @@ impl Task {
 
 /// No answer came from the network: why, in a few words.
 pub(crate) fn not_reached(reason: &str) -> String {
+    if reason == crate::i18n::run_words::NO_REASON {
+        return tl!("Nora couldn't be reached.").to_string();
+    }
     fmt(tl!("Nora couldn't be reached: {reason}"), &[("reason", &clean(reason))])
 }
 

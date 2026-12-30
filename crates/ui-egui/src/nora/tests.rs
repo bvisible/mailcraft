@@ -156,6 +156,9 @@ fn no_network_is_said_as_such() {
     assert_eq!(answer::translation(&lost, "fr"), Err("Nora couldn't be reached: Failed to fetch".to_string()));
     assert_eq!(answer::rewritten(&lost, "corrected_text"), Err("Nora couldn't be reached: Failed to fetch".to_string()));
     assert_eq!(answer::style_started(&lost), Err("Nora couldn't be reached: Failed to fetch".to_string()));
+    // Nothing said why: the sentence ends there, in one language.
+    let mute = NoraAnswer { id: 1, status: 0, body: crate::i18n::run_words::NO_REASON.into() };
+    assert_eq!(answer::draft(&mute), Err("Nora couldn't be reached.".to_string()));
 }
 
 #[test]

@@ -3853,7 +3853,6 @@ impl MailApp {
         }
         // //// Neoffice — what the person dictated and has not put in the message yet holds their Send back: it would go without it.
         if let Some(why) = nora::assist::dictated::holds_back(self, id, &params) {
-            self.status(why.clone());
             return Err(why);
         }
         // (Whether one occurrence or the series was meant when a recurring item was opened.)

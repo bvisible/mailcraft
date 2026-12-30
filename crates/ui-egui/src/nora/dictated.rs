@@ -10,14 +10,15 @@
 //! comes back with it. All of it lives as long as the page: nothing is written anywhere until it is in the message.
 //!
 //! The microphone is the one of Nora's pane ([`Voice`]): it stops by itself, and is let go as soon as the card that says it listens
-//! is no longer drawn. Nothing is sent, and nobody but the person's own clicks starts any of this.
+//! is no longer drawn, what was said until then written down for that card (a page out of sight drops it, as every microphone of
+//! the house does, and the card says so). Nothing is sent, and nobody but the person's own clicks starts any of this.
 
 use std::sync::mpsc::{Receiver, TryRecvError};
 
 use craft_nora::protocol::{base64, transcribe_body};
 use craft_nora_ui::{Cut, Recorded, Voice};
 use mailcraft_engine::ComposeMode;
-use mailcraft_model::Id;
+use mailcraft_model::{Id, RichText};
 use serde_json::{Value, json};
 
 use super::super::answer::{self, Task};
@@ -34,6 +35,8 @@ pub(crate) use view::{card, pill};
 /// How long the line that says why the recording stopped stays, and how long what was just added is lit (milliseconds).
 const CUT_SAID_MS: f64 = 4_000.0;
 const LIT_MS: f64 = 2_000.0;
+/// How many frames in a row the card that listens may be missing from (a window that lays itself out again) before it stops.
+const UNSEEN: u8 = 3;
 /// The most dictations kept, the oldest already in its message let go first.
 const MAX_CARDS: usize = 20;
 
@@ -43,6 +46,9 @@ pub(crate) struct Dictated {
     voice: Voice,
     /// The card the microphone is open for.
     speaks_for: u64,
+    /// That card was drawn since the last look: the person sees that it listens. And how many looks in a row it was not.
+    drawn: bool,
+    unseen: u8,
     /// The last one of a message is the one it shows.
     cards: Vec<Card>,
     asked: Vec<Asked>,
@@ -63,8 +69,15 @@ struct Card {
     mine: bool,
     /// Shown whole; else one line that leads back to it.
     open: bool,
+    /// The person put it aside: it holds nothing back.
+    aside: bool,
+    /// Dictated for a new message they closed before anything was kept of it: it stands beside the next new one, and is none of its
+    /// business until they look at it.
+    stray: bool,
     /// In the message: what putting it there changed.
     put: Option<Change>,
+    /// What it changed before it was taken back, for the message's own Redo.
+    undone: Option<Change>,
     line: Option<Line>,
     /// What was recorded and could not be written down, and its type.
     tape: Option<(String, String)>,
@@ -150,12 +163,31 @@ impl Dictated {
 
 impl Card {
     fn new(key: u64, place: Place) -> Self {
-        Card { key, place, said: String::new(), nora: None, mine: true, open: true, put: None, line: None, tape: None, added: None }
+        Card {
+            key,
+            place,
+            said: String::new(),
+            nora: None,
+            mine: true,
+            open: true,
+            aside: false,
+            stray: false,
+            put: None,
+            undone: None,
+            line: None,
+            tape: None,
+            added: None,
+        }
     }
 
     /// Nothing in it that could be lost.
     fn is_empty(&self) -> bool {
         self.said.trim().is_empty() && self.tape.is_none()
+    }
+
+    /// Shown whole, for the message it stands beside.
+    fn unfold(&mut self) {
+        (self.open, self.aside, self.stray) = (true, false, false);
     }
 
     /// The text it shows, which is the one that goes in.
@@ -174,6 +206,11 @@ impl Place {
             Some(draft) => c.draft == Some(draft),
             None => c.draft.is_none() && c.mode == self.mode && c.source == self.source,
         }
+    }
+
+    /// A new message nothing was kept of: closed, nothing tells it from the next one.
+    fn nameless(&self) -> bool {
+        self.draft.is_none() && self.source.is_none()
     }
 }
 
@@ -207,34 +244,49 @@ fn writes(app: &MailApp, card: u64) -> bool {
     asking(app, card, What::Write) || (dictated.speaks_for == card && dictated.voice.transcribing())
 }
 
-/// A dictation that is in no message yet, and that nobody put aside.
+/// A dictation of this message that is not in it yet, and that nobody put aside: shown, or behind another one.
 fn waits(app: &MailApp, card: &Card) -> bool {
-    card.open && card.put.is_none() && (!card.is_empty() || listens(app, card.key) || writes(app, card.key))
+    !card.aside && !card.stray && card.put.is_none() && (!card.is_empty() || listens(app, card.key) || writes(app, card.key))
 }
 
 /// Whether something the person dictated is nowhere but on a card (`unsent.rs`): one they put aside no longer counts once its
 /// message is closed.
 pub(crate) fn holds_text(app: &MailApp) -> bool {
-    app.nora.dictated.cards.iter().any(|card| card.put.is_none() && (!card.is_empty() || writes(app, card.key)) && (card.open || !card.place.closed))
+    let kept = |card: &Card| !card.is_empty() || listens(app, card.key) || writes(app, card.key);
+    app.nora.dictated.cards.iter().any(|card| card.put.is_none() && kept(card) && !(card.aside && card.place.closed))
 }
 
-/// Why the person's Send waits: what they dictated for the message is not in it. The card says it too.
+/// Why the person's Send waits: what they dictated for the message is not in it. Its card says so, and comes to the front if it was
+/// behind another one.
 pub(crate) fn holds_back(app: &mut MailApp, id: &str, params: &Value) -> Option<String> {
     if !app.by_hand || !matches!(id, "compose.send" | "compose.sendLater") {
         return None;
     }
     let compose = app.session.compose_named(params)?.id;
-    let of_it = |card: &&Card| !card.place.closed && card.place.compose == compose;
-    let key = app.nora.dictated.cards.iter().rev().find(of_it).filter(|card| waits(app, card))?.key;
-    let why = tl!("Your dictation is not in the message yet. Insert it, or put it aside, then send.").to_string();
+    let of_it = |card: &&Card| !card.place.closed && card.place.compose == compose && waits(app, card);
+    let key = app.nora.dictated.cards.iter().rev().find(of_it)?.key;
     // (While it is being said or written down the card has other things to say.)
-    if !listens(app, key)
-        && !writes(app, key)
-        && let Some(card) = card_mut(app, key)
-    {
-        card.line = Some(Line { text: why.clone(), hint: "", error: false, since: None });
+    let busy = listens(app, key) || writes(app, key);
+    let cards = &mut app.nora.dictated.cards;
+    if let Some(at) = cards.iter().position(|card| card.key == key) {
+        let card = cards.remove(at);
+        cards.push(card);
     }
-    Some(why)
+    let mut why = tl!("Your dictation is not in the message yet. Insert it, or put it aside, then send.");
+    if let Some(card) = cards.last_mut() {
+        card.unfold();
+        // A recording nobody could write down has nothing to insert.
+        if card.said.trim().is_empty() && !busy {
+            why = tl!("What you said is not written down yet. Try again or close it, then send.");
+        }
+        if !busy {
+            card.line = Some(Line { text: why.to_string(), hint: "", error: false, since: None });
+        }
+    }
+    if busy || shown(app).is_none_or(|card| card.key != key) {
+        app.status(why);
+    }
+    Some(why.to_string())
 }
 
 /// Escape while it listens stops the recording, its words kept, and nothing else.
@@ -266,9 +318,10 @@ pub(crate) fn after_command(app: &mut MailApp, id: &str, params: &Value) {
 
 /// Where each card's message is now. `gone`: one no longer open was sent or thrown away.
 fn follow(app: &mut MailApp, gone: bool) {
+    let busy = (!app.nora.dictated.voice.settled()).then_some(app.nora.dictated.speaks_for);
     let session = &app.session;
     let dictated = &mut app.nora.dictated;
-    let mut closed = false;
+    let (mut closed, mut nameless) = (false, false);
     dictated.cards.retain_mut(|card| {
         if card.place.closed {
             return true;
@@ -278,31 +331,64 @@ fn follow(app: &mut MailApp, gone: bool) {
             return true;
         }
         card.place.closed = true;
-        // Once in its message, a dictation has nothing left to keep it for when that message is closed.
-        let keep = !gone && card.put.is_none() && !card.is_empty();
-        closed |= keep && card.open;
+        // Once in its message, a dictation has nothing left to keep it for when that message is closed. One that merely stood beside
+        // a message that goes does not go with it.
+        let keep = (!gone || card.stray) && card.put.is_none() && (!card.is_empty() || busy == Some(card.key));
+        closed |= keep && !card.aside && !card.stray;
+        nameless |= card.place.nameless();
         keep
     });
+    // The microphone goes with its message: what was said until then is kept for it, unless the message is gone.
+    match dictated.cards.iter().find(|card| busy == Some(card.key)) {
+        Some(card) if card.place.closed => dictated.voice.stop(),
+        None if busy.is_some() => dictated.voice.cancel(),
+        _ => {}
+    }
+    dictated.asked.retain(|asked| dictated.cards.iter().any(|card| card.key == asked.card));
     // One opened again finds what was dictated for it.
     for c in session.all_composing() {
         if dictated.cards.iter().any(|card| !card.place.closed && card.place.compose == c.id) {
             continue;
         }
         for card in dictated.cards.iter_mut().filter(|card| card.place.closed && card.place.is(c)) {
+            if card.place.nameless() {
+                (card.stray, card.open) = (true, false);
+            }
             card.place = Place { compose: c.id, closed: false, draft: c.draft, mode: c.mode, source: c.source };
         }
     }
-    if closed {
+    if closed && nameless {
+        app.status(tl!("Your dictation is kept: it comes back in your next new message."));
+    } else if closed {
         app.status(tl!("Your dictation is kept: it comes back when you open this message again."));
+    }
+}
+
+/// The message's own Undo took a card's text out of it, or its Redo put it back: the card stands as the message does.
+fn settle(app: &mut MailApp) {
+    let session = &app.session;
+    for card in app.nora.dictated.cards.iter_mut().filter(|card| !card.place.closed) {
+        let reads = |doc: &RichText| session.composing_by_id(card.place.compose).is_some_and(|c| c.body.text() == doc);
+        if card.put.as_ref().is_some_and(|put| reads(&put.before)) {
+            card.undone = card.put.take();
+            card.unfold();
+        } else if card.put.is_none() && card.undone.as_ref().is_some_and(|undone| reads(&undone.after)) {
+            card.put = card.undone.take();
+            (card.open, card.line) = (false, None);
+        }
     }
 }
 
 /// Once a frame: the microphone, and what the server answered.
 pub(crate) fn poll(app: &mut MailApp) {
-    if app.nora.dictated.cards.is_empty() {
+    let drawn = std::mem::take(&mut app.nora.dictated.drawn);
+    // (With no card left the microphone may still have something to end: it would stay taken for every message after.)
+    if app.nora.dictated.cards.is_empty() && app.nora.dictated.voice.settled() {
         return;
     }
     follow(app, false);
+    settle(app);
+    watch(app, drawn);
     let time = app.ctx.as_ref().map_or(0.0, |ctx| ctx.input(|i| i.time));
     if let Some(recorded) = app.nora.dictated.voice.poll(time) {
         let card = app.nora.dictated.speaks_for;
@@ -341,6 +427,27 @@ pub(crate) fn poll(app: &mut MailApp) {
     app.nora.dictated.cards.retain(|card| !empty.contains(&card.key));
 }
 
+/// Something else is shown in the card's place, or Nora's pane opened the microphone it has: the one here stops, and what was said
+/// until then is written down.
+fn watch(app: &mut MailApp, drawn: bool) {
+    let other = app.nora.assist.panel.dictation_under_way();
+    let Some(ctx) = app.ctx.clone() else { return };
+    let dictated = &mut app.nora.dictated;
+    dictated.unseen = if drawn { 0 } else { dictated.unseen.saturating_add(1) };
+    if dictated.voice.listening() {
+        if dictated.unseen > 0 {
+            ctx.request_repaint();
+        }
+        if other || dictated.unseen >= UNSEEN {
+            dictated.voice.stop();
+        }
+    }
+    // (The recorder drops a recording nobody sees: this one is on its way to being stopped, and is kept.)
+    if dictated.unseen > 0 && !dictated.voice.settled() {
+        dictated.voice.drawn(&ctx);
+    }
+}
+
 /// The recording is over.
 fn over(app: &mut MailApp, key: u64, recorded: Recorded) {
     let refused = |text: &'static str, hint: &'static str| Some(Line::error(text, hint));
@@ -351,13 +458,14 @@ fn over(app: &mut MailApp, key: u64, recorded: Recorded) {
             return write_down(app, key);
         }
         Recorded::Nothing => refused(tl!("I heard nothing."), tl!("Try again, a little closer to the microphone.")),
-        Recorded::Denied => refused(tl!("The microphone is refused."), tl!("Allow it for this page, then click Dictate.")),
+        Recorded::Denied => refused(tl!("The microphone is refused."), tl!("Allow it for this page, then click the microphone.")),
         Recorded::Missing => refused(tl!("No microphone found on this computer."), ""),
-        Recorded::Failed => refused(tl!("The microphone did not work."), tl!("Click Dictate to try again.")),
-        // The page went out of sight, or the card did: nothing is written, and there is nothing to say.
-        Recorded::Away => None,
+        Recorded::Failed => refused(tl!("The microphone did not work."), tl!("Click the microphone to try again.")),
+        // The page went out of sight: the microphone was let go at once, and nothing of the recording is kept.
+        Recorded::Away => refused(tl!("The microphone stopped when you left this page: what you were saying was not kept."), ""),
     };
-    if let Some(card) = card_mut(app, key) {
+    // (Its message closed since, nobody is there to be told, and with nothing in it the card goes.)
+    if let Some(card) = card_mut(app, key).filter(|card| !card.place.closed) {
         card.line = line;
     }
 }
@@ -379,18 +487,26 @@ fn write_down(app: &mut MailApp, key: u64) {
     let Some((audio, mime)) = card.tape.clone() else { return };
     let fits = audio.len() <= MAX_DICTATION;
     if !fits || !ask(app, key, DICTATION, transcribe_body(&audio, &mime, spoken_language()), What::Write) {
-        app.nora.dictated.voice.finished();
+        free(app, key);
         if let Some(card) = card_mut(app, key) {
             card.line = Some(Line::error(tl!("I could not write what you said."), ""));
         }
     }
 }
 
+/// The microphone is free again once the recording of the card it was open for is dealt with; why it stopped, if by itself.
+fn free(app: &mut MailApp, key: u64) -> Option<Cut> {
+    let dictated = &mut app.nora.dictated;
+    if dictated.speaks_for != key {
+        return None;
+    }
+    dictated.voice.finished();
+    dictated.voice.cut()
+}
+
 /// What the server wrote down goes after what is there.
 fn written_down(app: &mut MailApp, key: u64, answer: Result<NoraAnswer, &'static str>) {
-    let dictated = &mut app.nora.dictated;
-    dictated.voice.finished();
-    let cut = dictated.voice.cut();
+    let cut = free(app, key);
     let words = answer.map_err(|why| Task::Dictation.failed(why)).and_then(|answer| answer::dictated(&answer));
     let Some(card) = card_mut(app, key) else { return };
     match words {
@@ -453,14 +569,15 @@ fn reworked(app: &mut MailApp, key: u64, answer: Result<NoraAnswer, &'static str
     }
 }
 
-/// Open the microphone for the message being written: after what its card says, or for a new one when that is in the message already.
+/// Open the microphone for the message being written: after what its card says while that one is open, or for a new one when it is in
+/// the message already or was put aside.
 fn speak(app: &mut MailApp) {
     let (Some(ctx), Some(c)) = (app.ctx.clone(), app.session.compose.as_ref()) else { return };
     if !offered(app) || !app.nora.dictated.voice.settled() {
         return;
     }
     let place = Place { compose: c.id, closed: false, draft: c.draft, mode: c.mode, source: c.source };
-    let going_on = shown(app).filter(|card| card.put.is_none() && !asking(app, card.key, What::Rework)).map(|card| card.key);
+    let going_on = shown(app).filter(|card| card.open && card.put.is_none() && !asking(app, card.key, What::Rework)).map(|card| card.key);
     // Her pane's microphone and this one are never open together.
     super::stop_dictation(app);
     let dictated = &mut app.nora.dictated;
@@ -474,10 +591,11 @@ fn speak(app: &mut MailApp) {
         dictated.cards.push(Card::new(dictated.last, place));
         dictated.last
     });
-    dictated.speaks_for = key;
+    (dictated.speaks_for, dictated.drawn, dictated.unseen) = (key, true, 0);
     dictated.voice.start(&ctx);
     if let Some(card) = card_mut(app, key) {
-        (card.open, card.line) = (true, None);
+        card.unfold();
+        card.line = None;
     }
 }
 
@@ -498,12 +616,7 @@ fn insert(app: &mut MailApp, key: u64) -> Result<(), String> {
         return Err(tl!("The message starts with its signature: leave a line above it first.").to_string());
     };
     let at = c.body.selection().end().min(room);
-    let whole = before.text();
-    let (mut left, mut right) = (whole.chars().skip(at.saturating_sub(1)), whole.chars().skip(at));
-    // A blank line keeps a text of several paragraphs apart from what is on the same line, a space a sentence.
-    let apart = if text.contains("\n\n") { "\n\n" } else { " " };
-    let apart = |next: Option<char>| if next.is_some_and(|c| !c.is_whitespace()) { apart } else { "" };
-    let put = format!("{}{text}{}", apart(left.next().filter(|_| at > 0)), apart(right.next()));
+    let put = set_apart(&before.text(), at, room, &text);
     app.execute("compose.select", json!({"from": at, "to": at, "compose": compose})).map_err(|_| not_put())?;
     app.execute("edit.paste", json!({"text": put, "compose": compose})).map_err(|_| not_put())?;
     let Some(after) = app.session.composing_by_id(compose).map(|c| c.body.text().clone()) else { return Err(not_put()) };
@@ -514,13 +627,30 @@ fn insert(app: &mut MailApp, key: u64) -> Result<(), String> {
     let to = at + change.after.len().saturating_sub(change.before.len());
     app.nora.dictated.lit = Some(Lit { change: change.clone(), from: at, to, since: now_ms() });
     if let Some(card) = card_mut(app, key) {
-        (card.put, card.open, card.line) = (Some(change), false, None);
+        (card.put, card.undone, card.open, card.line) = (Some(change), None, false, None);
     }
     // Typing goes on after it. Not on a touch screen, where the keyboard would come up over the text to read.
     if app.ctx.as_ref().is_some_and(|ctx| !ctx.input(egui::InputState::has_touch_screen)) {
         app.want_body_focus();
     }
     Ok(())
+}
+
+/// `text` as it goes in at `at` of a message whose own text ends at `room`: a blank line, or a space for a sentence that goes on a
+/// line, between it and what is around it.
+fn set_apart(whole: &str, at: usize, room: usize, text: &str) -> String {
+    let near: Vec<char> = whole.chars().skip(at.saturating_sub(2)).take(at.min(2) + 2).collect();
+    let (left, right) = near.split_at(at.min(2).min(near.len()));
+    let (left, right) = (|n: usize| left.len().checked_sub(n).and_then(|i| left.get(i)).copied(), |n: usize| right.get(n).copied());
+    let line = |c: Option<char>| c.is_none_or(|c| c == '\n');
+    // On a line of its own: the lines next to it stay blank. (What comes after the person's text, a signature, the mail they answer,
+    // too when they go on at the end of a line.)
+    let alone = line(left(1)) && line(right(0));
+    let above = if alone && left(1).is_some() && !line(left(2)) { "\n" } else { "" };
+    let under = if (alone || at == room) && right(0) == Some('\n') && !line(right(1)) { "\n" } else { "" };
+    let apart = if text.contains("\n\n") { "\n\n" } else { " " };
+    let apart = |next: Option<char>| if next.is_some_and(|c| !c.is_whitespace()) { apart } else { "" };
+    format!("{above}{}{text}{}{under}", apart(left(1)), apart(right(0)))
 }
 
 fn not_put() -> String {
@@ -534,7 +664,8 @@ fn undo(app: &mut MailApp, key: u64) {
     app.nora.dictated.lit = None;
     let Some(card) = card_mut(app, key) else { return };
     if undone {
-        card.open = true;
+        card.undone = Some(change);
+        card.unfold();
     } else {
         card.put = Some(change);
         app.status(tl!("The message changed since: use its own Undo."));
@@ -575,6 +706,7 @@ fn act(app: &mut MailApp, act: Act) {
                 card.open = false;
                 cards.insert(first, card);
             }
+            // (Seen again, not taken up again: one put aside still holds nothing back.)
             if let Some(key) = shown(app).map(|card| card.key)
                 && let Some(card) = card_mut(app, key)
             {
@@ -584,11 +716,11 @@ fn act(app: &mut MailApp, act: Act) {
         Act::Review | Act::Aside | Act::Show { .. } | Act::Edit(_) => {
             let Some(card) = card_mut(app, key) else { return };
             match act {
-                Act::Review => card.open = true,
-                Act::Aside => (card.open, card.line) = (false, None),
+                Act::Review => card.unfold(),
+                Act::Aside => (card.open, card.aside, card.line) = (false, card.put.is_none(), None),
                 Act::Show { mine } => card.mine = mine,
                 Act::Edit(text) => {
-                    card.added = None;
+                    (card.added, card.undone) = (None, None);
                     match &mut card.nora {
                         Some(nora) if !card.mine => *nora = text,
                         _ => card.said = text,

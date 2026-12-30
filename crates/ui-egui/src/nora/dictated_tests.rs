@@ -328,6 +328,40 @@ fn send_waits_until_the_dictation_is_in_the_message_or_put_aside() {
     assert!(h.state().nora.dictated.cards.is_empty() && !holds_text(h.state()));
 }
 
+/// A second dictation put behind the one that is in: Send finds it, and the card that waits comes to the front.
+#[test]
+fn send_waits_for_a_dictation_that_is_behind_another() {
+    for send in ["compose.send", "compose.sendLater"] {
+        let (mut h, calls) = window(1280.0, writing);
+        dictate(&mut h, &calls, SAID);
+        click(&mut h, "dictateInsert");
+        dictate(&mut h, &calls, "à bientôt");
+        click(&mut h, "dictatePrevious");
+        assert_eq!(the_card(&h).said, SAID, "the one that is in the message is shown");
+        let app = h.state_mut();
+        app.by_hand = true;
+        assert!(holds_back(app, send, &json!({})).is_some(), "{send} would go without it");
+        app.by_hand = false;
+        h.run_steps(2);
+        assert_eq!(the_card(&h).said, "à bientôt");
+        assert!(the_card(&h).open && line(&h).starts_with("Your dictation is not in the message yet"));
+        assert!(!status(h.state()).starts_with("Your dictation"), "said once, on its card");
+    }
+}
+
+#[test]
+fn a_recording_nobody_could_write_down_holds_send_back_with_its_own_words() {
+    let (mut h, calls) = window(1280.0, writing);
+    record(&mut h);
+    answer(&mut h, &calls, DICTATION, 0, json!("no reason given"));
+    click(&mut h, "composeSend");
+    assert!(line(&h).starts_with("What you said is not written down yet"), "{}", line(&h));
+    assert!(has(&h, "dictateRetry") && has(&h, "dictateAside") && !has(&h, "dictateInsert"));
+    click(&mut h, "dictateRetry");
+    answer(&mut h, &calls, DICTATION, 200, words(SAID));
+    assert_eq!(the_card(&h).said, SAID);
+}
+
 #[test]
 fn put_aside_it_comes_back_by_a_click() {
     let (mut h, calls) = window(1280.0, writing);
@@ -362,6 +396,146 @@ fn a_closed_message_finds_its_dictation_again_and_another_does_not() {
     assert!(h.state().nora.dictated.cards.is_empty());
 }
 
+/// The person goes back while it listens: the microphone is let go, what they said until then waits for the message, and the
+/// microphone is there for every other one.
+#[test]
+fn closed_while_it_listens_what_was_said_is_kept_and_the_microphone_is_free() {
+    let (mut h, calls) = window(1280.0, |app| {
+        app.execute("mail.reply", json!({})).unwrap();
+    });
+    click(&mut h, "dictate");
+    let now = h.ctx.input(|i| i.time);
+    h.state_mut().nora.dictated.voice.begin_for_test(now);
+    h.run_steps(30);
+    h.state_mut().execute("compose.close", json!({})).unwrap();
+    h.run_steps(2);
+    assert!(!h.state().nora.dictated.voice.listening(), "let go with its message");
+    assert!(status(h.state()).starts_with("Your dictation is kept"), "{}", status(h.state()));
+    h.state_mut().nora.dictated.voice.inject(Recorded::Audio { bytes: b"ABCD".to_vec(), mime: "audio/webm".into() });
+    h.run_steps(2);
+    answer(&mut h, &calls, DICTATION, 200, words(SAID));
+    assert!(h.state().nora.dictated.voice.settled());
+    writing(h.state_mut());
+    h.run_steps(2);
+    dictate(&mut h, &calls, "à bientôt");
+    assert_eq!(the_card(&h).said, "à bientôt");
+    h.state_mut().execute("compose.close", json!({"discard": true})).unwrap();
+    h.state_mut().execute("mail.reply", json!({})).unwrap();
+    h.run_steps(2);
+    assert_eq!(the_card(&h).said, SAID);
+}
+
+#[test]
+fn thrown_away_while_it_listens_a_message_lets_the_microphone_go() {
+    let (mut h, calls) = window(1280.0, writing);
+    click(&mut h, "dictate");
+    h.state_mut().execute("compose.close", json!({"discard": true})).unwrap();
+    h.run_steps(2);
+    assert!(h.state().nora.dictated.voice.settled() && h.state().nora.dictated.cards.is_empty());
+    // What was still being written down for one thrown away reaches no other.
+    writing(h.state_mut());
+    h.run_steps(2);
+    record(&mut h);
+    h.state_mut().execute("compose.close", json!({"discard": true})).unwrap();
+    h.run_steps(2);
+    assert!(!reply(&calls, DICTATION, 200, &words(SAID)) && h.state().nora.dictated.voice.settled());
+}
+
+/// Something else shown in the message's place, which stays open: nobody sees that it listens.
+#[test]
+fn where_its_card_is_no_longer_drawn_it_stops_and_keeps_what_was_said() {
+    let (mut h, calls) = window(1280.0, writing);
+    click(&mut h, "dictate");
+    h.state_mut().execute("view.calendar", json!({})).unwrap();
+    h.run_steps(4);
+    assert!(!h.state().nora.dictated.voice.listening());
+    h.state_mut().nora.dictated.voice.inject(Recorded::Audio { bytes: b"ABCD".to_vec(), mime: "audio/webm".into() });
+    h.run_steps(2);
+    answer(&mut h, &calls, DICTATION, 200, words(SAID));
+    h.state_mut().execute("view.mail", json!({})).unwrap();
+    h.run_steps(3);
+    assert_eq!(the_card(&h).said, SAID);
+}
+
+#[test]
+fn a_page_out_of_sight_drops_the_recording_and_says_so() {
+    let (mut h, calls) = window(1280.0, writing);
+    dictate(&mut h, &calls, SAID);
+    click(&mut h, "dictate");
+    h.state_mut().nora.dictated.voice.inject(Recorded::Away);
+    h.run_steps(2);
+    assert!(line(&h).starts_with("The microphone stopped when you left this page"), "{}", line(&h));
+    assert_eq!(the_card(&h).said, SAID, "what was there stays");
+}
+
+/// Nora's pane has a microphone too: opened, it is the only one.
+#[test]
+fn the_pane_s_microphone_and_this_one_are_never_open_together() {
+    let (mut h, calls) = window(1440.0, |app| {
+        writing(app);
+        app.nora.assist.panel.pretend_microphone();
+        app.execute("ui.noraAssistant", json!({"open": true})).unwrap();
+    });
+    click(&mut h, "dictate");
+    assert!(h.state().nora.dictated.voice.listening());
+    h.get_by_label("Dictate").click();
+    h.run_steps(3);
+    assert!(h.state().nora.assist.panel.dictation_under_way() && !h.state().nora.dictated.voice.listening());
+    h.state_mut().nora.dictated.voice.inject(Recorded::Audio { bytes: b"ABCD".to_vec(), mime: "audio/webm".into() });
+    h.run_steps(2);
+    answer(&mut h, &calls, DICTATION, 200, words(SAID));
+    assert_eq!(the_card(&h).said, SAID, "what was said until then is kept");
+    click(&mut h, "dictate");
+    assert!(h.state().nora.dictated.voice.listening() && !h.state().nora.assist.panel.dictation_under_way(), "and the other way round");
+}
+
+/// A new message closed before anything was kept of it is nobody's: its dictation is offered beside the next one, no more.
+#[test]
+fn a_dictation_of_a_new_message_that_is_gone_is_only_offered_to_the_next() {
+    let empty = |app: &mut MailApp| app.run("mail.new", json!({})).map(|_| ()).unwrap();
+    let (mut h, calls) = window(1280.0, empty);
+    dictate(&mut h, &calls, SAID);
+    h.state_mut().execute("compose.close", json!({})).unwrap();
+    h.run_steps(2);
+    assert!(status(h.state()).ends_with("in your next new message."), "{}", status(h.state()));
+    empty(h.state_mut());
+    h.run_steps(2);
+    assert!(!the_card(&h).open && has(&h, "dictateReview"), "in one line");
+    h.state_mut().by_hand = true;
+    assert_eq!(holds_back(h.state_mut(), "compose.send", &json!({})), None, "it was not dictated for this one");
+    h.state_mut().by_hand = false;
+    assert!(h.state().unsent_work(), "it is still nowhere else");
+    // Sent or thrown away, this one doesn't take it along.
+    h.state_mut().execute("compose.close", json!({"discard": true})).unwrap();
+    empty(h.state_mut());
+    h.run_steps(2);
+    dictate(&mut h, &calls, "à bientôt");
+    assert_eq!(the_card(&h).said, "à bientôt", "a dictation of its own");
+    click(&mut h, "dictatePrevious");
+    assert_eq!(the_card(&h).said, SAID);
+}
+
+/// Closed by its arrow, a message goes to Drafts: opened from there, it finds its dictation.
+#[test]
+fn a_draft_opened_again_finds_its_dictation() {
+    let (mut h, calls) = window(1280.0, writing);
+    typed(h.state_mut(), "Salut Maya");
+    dictate(&mut h, &calls, SAID);
+    crate::dialogs::leave_message(h.state_mut(), "save", "compose.close", json!({}));
+    h.run_steps(2);
+    let app = h.state_mut();
+    assert!(app.session.compose.is_none());
+    let draft = app.session.mailbox.messages.iter().find(|(_, m)| m.subject == "Jeudi").map(|(id, _)| *id).expect("a draft");
+    app.execute("mail.new", json!({})).unwrap();
+    h.run_steps(2);
+    assert!(shown(h.state()).is_none(), "it is that draft's");
+    h.state_mut().execute("compose.close", json!({"discard": true})).unwrap();
+    h.state_mut().execute("mail.editDraft", json!({"id": draft})).unwrap();
+    h.run_steps(2);
+    assert_eq!(the_card(&h).said, SAID);
+    assert!(the_card(&h).open);
+}
+
 #[test]
 fn words_that_come_once_the_message_is_closed_wait_for_it() {
     let (mut h, calls) = window(1280.0, |app| {
@@ -390,6 +564,59 @@ fn its_undo_takes_back_only_what_it_put_in() {
     h.run_steps(2);
     assert!(!has(&h, "dictateUndo"), "the person's typing is theirs: the message's own Undo is there for it");
     assert!(h.state().nora.assist.changes.is_empty(), "none of it is a write of Nora's");
+}
+
+/// The message's own Undo and Redo: the card says what the message holds.
+#[test]
+fn the_card_follows_the_message_s_undo_and_redo() {
+    let (mut h, calls) = window(1280.0, writing);
+    typed(h.state_mut(), "Salut");
+    dictate(&mut h, &calls, SAID);
+    click(&mut h, "dictateInsert");
+    h.state_mut().execute("compose.undo", json!({})).unwrap();
+    h.run_steps(2);
+    assert_eq!(body(h.state()), "Salut");
+    assert!(the_card(&h).open && has(&h, "dictateInsert"), "back on its card");
+    click(&mut h, "composeSend");
+    assert!(h.state().session.compose.is_some(), "it would have gone without it");
+    h.state_mut().execute("compose.redo", json!({})).unwrap();
+    h.run_steps(2);
+    assert!(body(h.state()).contains(SAID) && !the_card(&h).open && the_card(&h).put.is_some());
+}
+
+/// On a line of its own, what goes in keeps a blank line between it and the lines around it.
+#[test]
+fn a_blank_line_stays_between_it_and_the_text_around_it() {
+    for (whole, at, room, as_put) in [
+        ("", 0, 0, "à jeudi"),
+        ("Salut.\n\n----- Original -----", 7, 7, "\nà jeudi\n"),
+        ("Salut.\n\n----- Original -----", 6, 7, " à jeudi"),
+        ("\nAda Lovelace", 0, 0, "à jeudi\n"),
+        ("\n\nAda Lovelace", 0, 1, "à jeudi"),
+        ("Salut.\nAda Lovelace", 6, 6, " à jeudi\n"),
+        ("Un.\n\nDeux.", 4, 11, "\nà jeudi\n"),
+        ("Un.\n\n\n\nDeux.", 5, 13, "à jeudi"),
+        ("Un deux", 3, 7, "à jeudi "),
+    ] {
+        assert_eq!(set_apart(whole, at, room, "à jeudi"), as_put, "{whole:?} at {at}");
+    }
+}
+
+/// The line that says it stopped by itself goes after a moment; what is under the pointer stays where it is.
+#[test]
+fn nothing_of_the_card_moves_when_its_line_goes() {
+    let (mut h, calls) = window(1280.0, writing);
+    dictate(&mut h, &calls, SAID);
+    let key = the_card(&h).key;
+    let say = |h: &mut Window, ago: f64| {
+        let line = Line { text: "Stopped".into(), hint: "", error: false, since: Some(now_ms() - ago) };
+        card_mut(h.state_mut(), key).unwrap().line = Some(line);
+        h.run_steps(2);
+        (at(h, "dictation"), at(h, "dictateAside"), at(h, "dictateInsert"))
+    };
+    let said = say(&mut h, 0.0);
+    assert!(h.query_by_label("Stopped").is_some());
+    assert_eq!(say(&mut h, CUT_SAID_MS + 1_000.0), said);
 }
 
 #[test]

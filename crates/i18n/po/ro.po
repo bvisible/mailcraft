@@ -875,6 +875,11 @@ msgid "A desktop alert for the mail this rule acts on as it arrives, while MailC
 msgstr "O alertă pe desktop pentru e-mailurile asupra cărora acționează această regulă la sosire, cât timp MailCraft nu este fereastra din față, chiar și când cea pentru e-mailurile noi este oprită în Fișier › Opțiuni"
 
 #. interface
+#: crates/ui-egui/src/nora/dictated_view.rs
+msgid "A dictation from a message you closed is kept here."
+msgstr ""
+
+#. interface
 #: crates/ui-egui/src/spelling.rs
 #, fuzzy
 msgid "A dictionary word is letters, digits, apostrophes and hyphens, up to 64 characters."
@@ -2178,7 +2183,7 @@ msgstr "Permiteți trimiterea din cutii poștale partajate"
 
 #. interface
 #: crates/ui-egui/src/nora/dictated.rs
-msgid "Allow it for this page, then click Dictate."
+msgid "Allow it for this page, then click the microphone."
 msgstr ""
 
 #. android
@@ -4922,11 +4927,6 @@ msgid "Clear the flag"
 msgstr "Ștergere marcaj"
 
 #. interface
-#: crates/ui-egui/src/nora/dictated.rs
-msgid "Click Dictate to try again."
-msgstr ""
-
-#. interface
 #: crates/ui-egui/src/reading.rs
 msgid "Click for what {name} can be opened with; double-click to open it"
 msgstr ""
@@ -4936,6 +4936,11 @@ msgstr ""
 #, fuzzy
 msgid "Click here to choose the certificate or key to sign with, or turn Sign off"
 msgstr "Faceți clic aici pentru a alege certificatul sau cheia de semnare sau dezactivați Semnare"
+
+#. interface
+#: crates/ui-egui/src/nora/dictated.rs
+msgid "Click the microphone to try again."
+msgstr ""
 
 #. interface
 #: crates/ui-egui/src/reading.rs
@@ -15158,6 +15163,11 @@ msgid "Nora couldn't answer: {reason}"
 msgstr ""
 
 #. interface
+#: crates/ui-egui/src/nora/answer.rs
+msgid "Nora couldn't be reached."
+msgstr ""
+
+#. interface
 #: crates/ui-egui/src/nora/answer.rs crates/ui-egui/src/nora/assist.rs
 msgid "Nora couldn't be reached: {reason}"
 msgstr ""
@@ -25178,6 +25188,11 @@ msgstr ""
 msgid "The microphone is refused."
 msgstr ""
 
+#. interface
+#: crates/ui-egui/src/nora/dictated.rs
+msgid "The microphone stopped when you left this page: what you were saying was not kept."
+msgstr ""
+
 #. android
 #: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/SettingsPages.kt
 #, fuzzy
@@ -29893,6 +29908,11 @@ msgid "What you expected (optional)"
 msgstr "Ce vă așteptați (opțional)"
 
 #. interface
+#: crates/ui-egui/src/nora/dictated.rs
+msgid "What you said is not written down yet. Try again or close it, then send."
+msgstr ""
+
+#. interface
 #: crates/ui-egui/src/reading/signature.rs
 #, fuzzy
 msgid "What you see isn't what was signed: treat it with care."
@@ -30629,6 +30649,11 @@ msgstr ""
 #. interface
 #: crates/ui-egui/src/nora/dictated.rs
 msgid "Your dictation could not be put in the message. It stays here."
+msgstr ""
+
+#. interface
+#: crates/ui-egui/src/nora/dictated.rs
+msgid "Your dictation is kept: it comes back in your next new message."
 msgstr ""
 
 #. interface

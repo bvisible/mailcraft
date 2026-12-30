@@ -22,6 +22,21 @@ msgstr "„{title}“ am {day} wird aus dem Kalender „{calendar}“ entfernt."
 msgid "\"{title}\" will be removed from Neoffice's notes."
 msgstr "„{title}“ wird aus den Notizen von Neoffice entfernt."
 
+msgid "A dictation from a message you closed is kept here."
+msgstr "Ein Diktat aus einer Nachricht, die Sie geschlossen haben, wird hier aufbewahrt."
+
+msgid "Nora couldn't be reached."
+msgstr "Nora ist nicht erreichbar."
+
+msgid "The microphone stopped when you left this page: what you were saying was not kept."
+msgstr "Das Mikrofon hat sich beim Verlassen dieser Seite ausgeschaltet: Was Sie sagten, wurde nicht gespeichert."
+
+msgid "What you said is not written down yet. Try again or close it, then send."
+msgstr "Was Sie gesagt haben, ist noch nicht niedergeschrieben. Versuchen Sie es erneut oder schliessen Sie es, dann senden Sie die Nachricht."
+
+msgid "Your dictation is kept: it comes back in your next new message."
+msgstr "Ihr Diktat bleibt erhalten: Es erscheint in Ihrer nächsten neuen Nachricht wieder."
+
 msgid "'{subject}' may have been sent, although it was taken out of the Outbox meanwhile. Look in Sent."
 msgstr "„{subject}“ wurde möglicherweise gesendet, obwohl es inzwischen aus dem Postausgang entfernt wurde. Sehen Sie im Ordner „Gesendet“ nach."
 
@@ -142,8 +157,8 @@ msgstr "Eine Teams-Besprechung wird vom Server des Kontos erstellt, und dieser K
 msgid "Address book"
 msgstr "Adressbuch"
 
-msgid "Allow it for this page, then click Dictate."
-msgstr "Erlauben Sie es für diese Seite, dann klicken Sie auf «Diktieren»."
+msgid "Allow it for this page, then click the microphone."
+msgstr "Erlauben Sie es für diese Seite und klicken Sie dann auf das Mikrofon."
 
 msgid "An administrator can restore it."
 msgstr "Ein Administrator kann sie wiederherstellen."
@@ -241,8 +256,8 @@ msgstr "Mit dem Absender chatten"
 msgid "Chat with the Sender in Synk"
 msgstr "Mit dem Absender in Synk chatten"
 
-msgid "Click Dictate to try again."
-msgstr "Klicken Sie auf «Diktieren», um es erneut zu versuchen."
+msgid "Click the microphone to try again."
+msgstr "Klicken Sie auf das Mikrofon, um es erneut zu versuchen."
 
 msgid "Close Anyway"
 msgstr "Trotzdem schliessen"

@@ -7,14 +7,17 @@ msgstr ""
 "Content-Type: text/plain; charset=UTF-8\n"
 "Plural-Forms: nplurals=2; plural=(n > 1);\n"
 
+msgid "A dictation from a message you closed is kept here."
+msgstr "Une dictée d’un message que vous avez fermé est gardée ici."
+
 msgid "A signature is open in File › Signatures: close it first."
 msgstr "Une signature est ouverte dans Fichier › Signatures : fermez-la d’abord."
 
-msgid "Allow it for this page, then click Dictate."
-msgstr "Autorisez-le pour cette page, puis cliquez sur « Dicter »."
+msgid "Allow it for this page, then click the microphone."
+msgstr "Autorisez-le pour cette page, puis cliquez sur le micro."
 
-msgid "Click Dictate to try again."
-msgstr "Cliquez sur « Dicter » pour réessayer."
+msgid "Click the microphone to try again."
+msgstr "Cliquez sur le micro pour réessayer."
 
 msgid "Continue dictating"
 msgstr "Continuer à dicter"
@@ -48,6 +51,9 @@ msgstr "J’écoute…"
 
 msgid "My dictation"
 msgstr "Ma dictée"
+
+msgid "Nora couldn't be reached."
+msgstr "Impossible de joindre Nora."
 
 msgid "Nora is reworking your text…"
 msgstr "Nora retravaille votre texte…"
@@ -85,8 +91,14 @@ msgstr "Le micro n’a pas fonctionné."
 msgid "The microphone is refused."
 msgstr "Le micro est refusé."
 
+msgid "The microphone stopped when you left this page: what you were saying was not kept."
+msgstr "Le micro s’est arrêté lorsque vous avez quitté cette page : ce que vous disiez n’a pas été gardé."
+
 msgid "Try again, a little closer to the microphone."
 msgstr "Réessayez, un peu plus près du micro."
+
+msgid "What you said is not written down yet. Try again or close it, then send."
+msgstr "Ce que vous avez dit n’est pas encore écrit. Réessayez ou fermez la dictée, puis envoyez."
 
 msgid "Writing…"
 msgstr "J’écris…"
@@ -96,6 +108,9 @@ msgstr "Votre dictée"
 
 msgid "Your dictation could not be put in the message. It stays here."
 msgstr "Votre dictée n’a pas pu être mise dans le message. Elle reste ici."
+
+msgid "Your dictation is kept: it comes back in your next new message."
+msgstr "Votre dictée est gardée : elle revient dans votre prochain nouveau message."
 
 msgid "Your dictation is kept: it comes back when you open this message again."
 msgstr "Votre dictée est gardée : elle revient quand vous rouvrez ce message."
