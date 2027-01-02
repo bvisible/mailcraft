@@ -3714,7 +3714,9 @@ pub fn show(app: &mut MailApp, ctx: &egui::Context) {
             // The stored mailbox's commands, greyed in the list and picked all the same: why.
             app.status(why);
         } else {
-            let _ = app.run(&id, json!({}));
+            // //// Neoffice — what wants a parameter nobody can type here opens its page or its window, and the message's Cut, Copy and
+            // //// Neoffice — Paste use the clipboard (host_later.rs); upstream ran each bare, and « `name` (string) is required » was said.
+            let _ = crate::host_later::run_found(app, ctx, &id);
         }
     }
 }

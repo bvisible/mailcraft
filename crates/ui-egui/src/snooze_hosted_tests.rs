@@ -483,7 +483,7 @@ fn a_refusal_of_the_server_is_said_to_the_person() {
 }
 
 /// Search Commands names Snooze as its button does where the server keeps « Plus tard », and picking it opens the window of
-/// times (upstream's name, « Reporter », ran it without a time, which is refused); elsewhere it is upstream's.
+/// times (upstream's name, « Reporter », ran it without a time, which is refused); on a desktop it is upstream's.
 #[test]
 fn search_commands_names_it_as_its_button_does_and_opens_its_window() {
     for (hosted, server) in [(true, true), (true, false), (false, false)] {
@@ -491,10 +491,13 @@ fn search_commands_names_it_as_its_button_does_and_opens_its_window() {
         let first = drawn(&mut w)[0];
         click(&mut w, "message", first);
         let listed = crate::dialogs::all_commands(w.state());
-        let label = |id: &str| listed.iter().find(|c| c.0 == id).map(|c| c.1.clone()).unwrap();
+        let label = |id: &str| listed.iter().find(|c| c.0 == id).map(|c| c.1.clone());
         let kept = hosted && server;
-        assert_eq!(label("mail.snooze"), if kept { "Later" } else { "Snooze" }, "hosted: {hosted}, server: {server}");
-        assert_eq!(label("mail.unsnooze"), if kept { "Bring Back Now" } else { "Return Now" }, "hosted: {hosted}, server: {server}");
+        // (In a hosting page's tab whose server keeps none, it isn't found: nothing there could ask for its time.)
+        let snooze = if kept { Some("Later") } else { (!hosted).then_some("Snooze") };
+        assert_eq!(label("mail.snooze").as_deref(), snooze, "hosted: {hosted}, server: {server}");
+        let back = if kept { "Bring Back Now" } else { "Return Now" };
+        assert_eq!(label("mail.unsnooze").as_deref(), Some(back), "hosted: {hosted}, server: {server}");
         w.state_mut().dialog = Some(crate::dialogs::Dialog::Commands { query: "mail.snooze".into(), selected: 0 });
         w.run_steps(2);
         testing::key(&mut w, Key::Enter);

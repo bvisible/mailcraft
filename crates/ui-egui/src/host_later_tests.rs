@@ -5,6 +5,8 @@
 //! Send, not in the ribbon, not in Search Commands, their windows don't open, and the commands refuse whoever asks; the
 //! program that keeps its mail offers them all, and Undo Send stays everywhere.
 
+use std::collections::{BTreeSet, HashSet};
+
 use egui_kittest::Harness;
 use mailcraft_engine::Session;
 use mailcraft_engine::cmd::kept_here::{LATER, NO_LATER_HERE, NO_SUBSCRIPTIONS_HERE, SUBSCRIBED};
@@ -283,5 +285,117 @@ fn a_rule_of_a_hosting_pages_tab_is_said_to_be_kept_with_the_mailboxes() {
         let mark = crate::forms::rules::mark(&app, &rule, account);
         assert_eq!(mark == "Kept with your mailboxes", hosted, "{mark}");
         assert_eq!(mark.contains("this computer"), !hosted, "{mark}");
+    }
+}
+
+/// The hosting page's tab a person searches a command in: something of every kind is selected and, when `writing`, a message is
+/// being written.
+fn busy(writing: bool) -> MailApp {
+    let (mut app, account) = app(true);
+    if writing {
+        write(&mut app, account);
+    }
+    let mailbox = &app.session.mailbox;
+    let message = mailbox.messages_in(app.session.view.folder).find(|m| !m.draft).map(|m| m.id);
+    let (contact, event, task) =
+        (mailbox.contacts.keys().next().copied(), mailbox.events.keys().next().copied(), mailbox.tasks.keys().next().copied());
+    assert!(message.is_some() && contact.is_some() && event.is_some() && task.is_some(), "the sample has something of every kind");
+    app.session.sel.messages = message.into_iter().collect();
+    (app.session.sel.contact, app.session.sel.event, app.session.sel.task) = (contact, event, task);
+    // (As the browser build: a file it makes is downloaded, never asked a place for.)
+    app.services.download = Some(Box::new(|_, _| Ok(())));
+    app
+}
+
+/// Nobody can give a parameter in Search Commands: whatever it offers runs, asks in a window of its own, opens the page where it is
+/// done, or says in words why it can't now; it never answers that a parameter is missing. Seen red on 0.19.0 with 107 commands.
+#[test]
+fn nothing_search_commands_offers_in_a_hosting_pages_tab_asks_for_a_parameter() {
+    let asks = |said: &String| said.starts_with("bad parameters") || said.contains('`');
+    let (mut wanting, mut ran, mut greyed) = (Vec::new(), HashSet::new(), BTreeSet::new());
+    for writing in [false, true] {
+        let listed: Vec<String> = crate::dialogs::all_commands(&busy(writing)).into_iter().map(|c| c.0).collect();
+        assert!(listed.len() > 150, "Search Commands still finds what a person does: {}", listed.len());
+        for id in listed {
+            let mut app = busy(writing);
+            let off = app.session.registry.get(&id).is_some_and(|spec| (spec.enabled)(&app.session).is_some());
+            if let Some(said) = crate::host_later::run_found(&mut app, &egui::Context::default(), &id).err().filter(asks) {
+                wanting.push(format!("{id} (writing: {writing}): {said}"));
+            }
+            if off {
+                greyed.insert(id)
+            } else {
+                ran.insert(id)
+            };
+        }
+    }
+    // What neither of the two could run is asked of the command itself: greyed here, it may run in another mailbox. (Those that ask in
+    // a window, or for a file, do it before the command is run.)
+    let picks_a_file = ["file.open", "file.import", "file.importFolderTree", "file.importPst"];
+    for id in greyed.iter().filter(|id| !ran.contains(*id) && !picks_a_file.contains(&id.as_str())) {
+        let mut app = busy(true);
+        let Some(run) = app.session.registry.get(id).map(|spec| spec.run) else { continue };
+        if crate::dialogs::input_dialog(id, &json!({})).is_none()
+            && let Some(said) = run(&mut app.session, &json!({})).err().map(|e| e.to_string()).filter(asks)
+        {
+            wanting.push(format!("{id} (greyed here): {said}"));
+        }
+    }
+    assert!(wanting.is_empty(), "{} command(s) ask for a parameter nobody can give:\n{}", wanting.len(), wanting.join("\n"));
+}
+
+/// Save Mailbox As, found there or chosen in File, hands the mailbox over as one downloaded file.
+#[test]
+fn save_mailbox_as_downloads_it_in_a_browser() {
+    let (mut app, _) = app(true);
+    let got = std::rc::Rc::new(std::cell::RefCell::new(Vec::new()));
+    let kept = got.clone();
+    app.services.download = Some(Box::new(move |name, bytes| {
+        kept.borrow_mut().push((name.to_string(), bytes.len()));
+        Ok(())
+    }));
+    app.run("file.saveAs", json!({})).unwrap();
+    let got = got.borrow();
+    assert!(got.len() == 1 && got[0].0.ends_with(".mailcraft") && got[0].1 > 0, "{got:?}");
+}
+
+/// Type `query` in Search Commands and press Enter on its first result.
+fn search_and_enter(app: MailApp, query: &str) -> Harness<'static, MailApp> {
+    let mut h = window(app);
+    h.state_mut().execute("ui.dismissReminder", json!({"all": true})).unwrap();
+    h.state_mut().execute("ui.dialog", json!({"name": "commands", "query": query})).unwrap();
+    h.run_steps(3);
+    h.key_press(egui::Key::Enter);
+    h.run_steps(4);
+    h
+}
+
+/// « signatures » (and « signature ») then Enter opens the signatures page, and nothing is said of a parameter; the page has one
+/// entry in Search Commands.
+#[test]
+fn a_search_for_signatures_opens_their_page() {
+    for query in ["signatures", "signature"] {
+        let h = search_and_enter(app(true).0, query);
+        let app = h.state();
+        assert!(app.ui.backstage && app.ui.backstage_page == "signatures", "{query}: {}", app.ui.backstage_page);
+        assert!(app.refused.is_none() && app.dialog.is_none(), "{query}: {:?}", app.refused);
+    }
+    for hosted in [false, true] {
+        let listed = crate::dialogs::all_commands(&app(hosted).0);
+        let of_the_page = listed.iter().filter(|c| c.0.starts_with("signature.")).count();
+        assert_eq!(of_the_page == 1, hosted, "{of_the_page} (hosted: {hosted})");
+    }
+}
+
+/// What has a page or a window of its own opens it from Search Commands.
+#[test]
+fn a_command_found_opens_the_page_or_the_window_where_it_is_done() {
+    for (query, page) in [("account.edit", "info"), ("sync.waitBeforeSending", "options")] {
+        let h = search_and_enter(app(true).0, query);
+        assert!(h.state().ui.backstage && h.state().ui.backstage_page == page, "{query}: {}", h.state().ui.backstage_page);
+    }
+    for (query, name) in [("rules.add", "rules"), ("category.set", "categories"), ("junk.add", "junkOptions")] {
+        let h = search_and_enter(app(true).0, query);
+        assert_eq!(h.state().dialog.as_ref().map(|d| d.name()), Some(name), "{query}");
     }
 }

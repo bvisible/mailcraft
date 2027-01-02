@@ -175,6 +175,9 @@ pub(crate) fn intercept(app: &mut MailApp, id: &str, params: &Value) -> Option<R
 
 /// Run an export without a path and hand its bytes to the browser.
 fn download(app: &mut MailApp, id: &str, params: Value) -> Result<Value, String> {
+    // //// Neoffice — Save Mailbox As with no file of its own yet is Save, which hands the same one file back: `file.saveAs` wants the
+    // //// Neoffice — `path` a browser has none of, and its tile, its menu and Search Commands all answered « `path` (string) is required ».
+    let id = if id == "file.saveAs" && app.session.path.is_none() { "file.save" } else { id };
     let r = app.execute(id, params)?;
     let (Some(name), Some(data)) = (r.get("name").and_then(Value::as_str), r.get("data").and_then(Value::as_str)) else { return Ok(r) };
     let bytes = base64_lite::decode(data).ok_or_else(|| "the export wasn't readable".to_string())?;

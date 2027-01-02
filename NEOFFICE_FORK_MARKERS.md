@@ -990,6 +990,10 @@ A file this fork adds says so in its first lines. `.github/workflows/neoffice-ma
   `dialogs.rs`); and nothing that acts on a calendar
   subscribed to on the web, where none can be (`host_later.rs`, `SUBSCRIPTION_LEFTOVERS`). The fork's commands that only a
   hosting page's code runs (« Plus tard »'s and the Inbox tabs' records and answers) are in it nowhere (`HOST_PLUMBING`).
+  Nothing it offers there asks for a parameter, which nobody can type into it: a command that wants one opens the page or the window
+  where it is done (`opens`: « Signatures », « Account », the rules, the categories, Junk Options…), Cut, Copy and Paste use the
+  clipboard as the ribbon's do (`run_found`, called by `dialogs.rs`), and the others are left out (`WANT_PARAMS`; Snooze where the
+  server keeps no « Plus tard »). A test of `host_later_tests.rs` runs all it lists and refuses a new one: put it in one or the other.
 - This file.
 - In a hosting page's tab, two of upstream's choices are not taken: `crates/ui-egui/src/compose.rs` keeps the Cc line and a
   quiet Bcc link on the To line, as before upstream 0.17 (what Options › Show Fields ticks is not kept from one visit to the

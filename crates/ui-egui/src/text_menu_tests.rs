@@ -556,6 +556,26 @@ fn the_classic_composer_ribbon_copies_cuts_and_pastes_the_body() {
     assert_eq!(held.reads, 1);
 }
 
+// //// Neoffice — Search Commands' Copy, Cut and Paste use the clipboard, as the ribbon's do (host_later.rs `run_found`): upstream ran
+// //// Neoffice — them bare, where Paste asks for the text to paste.
+#[test]
+fn search_commands_copies_cuts_and_pastes_the_body() {
+    let board = Board::holding("replacement");
+    let mut h = writing("draft text", Some(&board));
+    h.state_mut().execute("ui.dismissReminder", json!({"all": true})).unwrap();
+    h.state_mut().execute("compose.select", json!({"from": 0, "to": 10})).unwrap();
+    settle(&mut h, 4);
+    for (command, body) in [("edit.copy", "draft text"), ("edit.cut", ""), ("edit.paste", "replacement")] {
+        h.state_mut().execute("ui.dialog", json!({"name": "commands", "query": command})).unwrap();
+        settle(&mut h, 3);
+        keys(&mut h, Modifiers::NONE, Key::Enter);
+        settle(&mut h, 5);
+        assert!(h.state().dialog.is_none() && h.state().refused.is_none(), "{command}: {:?}", h.state().refused);
+        assert_eq!(plain(&h), body, "{command}");
+    }
+    assert_eq!(board.0.borrow().reads, 1);
+}
+
 #[test]
 fn the_classic_composer_ribbon_uses_the_focused_header_field() {
     for pop_out in [false, true] {
