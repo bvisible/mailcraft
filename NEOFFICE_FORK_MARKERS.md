@@ -1014,7 +1014,9 @@ the marker check does not know as one that takes comments:
   `serde_json` and `egui` under them, the workspace's egui 0.37, and the browser's `js-sys`, `wasm-bindgen`,
   `wasm-bindgen-futures` and `web-sys` of the panel's microphone, already in the tree) and the dependencies of
   `mailcraft-ui-egui` on them (Nora's pane); and no `mailcraft-jmap` package of upstream's (`crates/jmap` is left out of
-  the workspace since 0.13.0, the apps' `mailcraft-jmap` being the fork's client); nothing else.
+  the workspace since 0.13.0, the apps' `mailcraft-jmap` being the fork's client); `zbus` and `zbus_macros` 5.19.3, ahead of
+  upstream's 5.19.2, for RUSTSEC-2026-0752 (Linux desktop only, not in the browser build: take upstream's once it is 5.19.3 or
+  later); nothing else.
 - `crates/i18n/po/messages.pot`, `crates/i18n/po/fr.po`, `crates/i18n/po/de.po`, `crates/i18n/po/es.po`,
   `crates/i18n/po/it.po`, `crates/i18n/po/nl.po` (upstream's Dutch, 0.8.1 on), `crates/i18n/po/ro.po` and
   `crates/i18n/po/zh_CN.po` (upstream's Romanian and Simplified Chinese, 0.13.0 on), `crates/i18n/po/cs.po`,
